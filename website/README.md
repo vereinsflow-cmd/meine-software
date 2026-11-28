@@ -27,8 +27,9 @@ Werkzeuge und Prüfungen: Die Anwendung ignoriert `website/` (Prettier, ESLint, 
 | `assets/css/site.css`                 | Die ganze Gestaltung, eine Datei für alle Seiten; Farben, Schrift, Abstände und Kurven als Variablen oben in `:root`, das Inhaltsverzeichnis im Kopfkommentar. Laptop und Telefon stehen darin **wörtlich** wie im Stand `c112a20` (zwischen den Markern `@@geraete-…`, Keyframes am Dateiende) |
 | `assets/js/frueh.js`                  | Nur Startseite: setzt `html.js` vor dem ersten Zeichnen – die Strecken der gepinnten Bühnen haben dann schon ihre Höhe, wenn der Browser die Scrollposition wiederherstellt (keine Verschiebung) |
 | `assets/js/bewegung.js`               | Nur Startseite: startet die selbstlaufende Explosion (Schwellen 20 / 4 px, vor- und rückwärts, umkehrbar), meldet „zerlegt in Ruhe“ (`.ist-zerlegt`, nur dann heben sich die Ebenen mit der Maus heraus) und begleitet die Bewegung beim Scrollen (die Bewegung selbst steht in `site.css`): Bilder vorab dekodieren, `will-change` nur nahe am Fenster, Rückfall für Browser ohne scroll-driven animations (`currentTime` je Bild), Leseposition beim Umschalten von „Bewegung anhalten“ bzw. „Bewegung reduzieren“ halten |
+| `assets/js/funktionen.js`             | Nur Startseite: Kapitel 4 „Funktionen“ als Reiter (WAI-ARIA Tabs, automatische Aktivierung): Klick, Pfeiltasten mit Umlauf, Pos1/Ende; nur der gewählte Reiter ist mit Tab erreichbar, danach sein Feld; die übrigen Felder sind `inert`. Überblenden in `site.css` (Abschnitt 17), bei „Bewegung reduzieren“ und „Bewegung anhalten“ sofortiger Wechsel. Ohne Skript stehen alle dreizehn Felder untereinander |
 | `assets/js/site.js`                   | Alle Seiten: Menü (unter 900 px, mit `inert`, Esc, Fokus zurück), aktiver Abschnitt in Kopfleiste und Menü (`aria-current`), Einblenden (`.erscheint`), Frage per Sprungmarke öffnen, E-Mail-Adresse kopieren, Schalter „Bewegung anhalten“ (`html.ist-ruhig`, Ereignis `vf:ruhe`); dazu wörtlich der Start der Geräte-Bewegung (Zeilen 107–140 aus `c112a20`). Ohne Skript bleibt alles nutzbar |
-| `assets/img/app/`                     | Aufnahmen der Anwendung: in den Geräten von heute die hellen Bilder vom 22.10.2026 (`…-light-…`, `tools/capture-screenshots.mjs`), dazu die Bilder der Pro-Gestaltung aus den Original-Aufnahmen vom 16.11.2026 (Ebenen der Explosion, Schichtkarte, Helferplan, dunkle Telefonbilder; `tools/bilder-pro.mjs`) – je Bild die Breiten, die die Seite zeigt (siehe „Hinweise zu den Aufnahmen“) |
+| `assets/img/app/`                     | Aufnahmen der Anwendung: in den Geräten von heute die hellen Bilder vom 22.10.2026 (`…-light-…`, `tools/capture-screenshots.mjs`), dazu die Bilder der Pro-Gestaltung aus den Original-Aufnahmen vom 16.11.2026 (Ebenen der Explosion, Helferplan, dunkle Telefonbilder; `tools/bilder-pro.mjs`) – je Bild die Breiten, die die Seite zeigt (siehe „Hinweise zu den Aufnahmen“) |
 | `assets/img/`, `assets/brand/`        | Logo (Seite, `logo.svg`), Logo für die Bestätigungs-E-Mail (`logo-mail.png`, `@2x`), Logo-Vorlagen (Presse, Präsentationen) und Vorschaubild `og-image.png` – alles aus dem Logo-Paket (siehe „Logo“) |
 | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest` | Symbole für Browser-Tab, Lesezeichen und Startbildschirm (aus dem Logo-Paket); das Web-Manifest nennt Name und Symbole |
 | `robots.txt`, `sitemap.xml`           | Für Suchmaschinen (Domain `https://vereins-flow.com`)                                         |
@@ -87,8 +88,8 @@ erscheinen in der Konsole des Browsers. (`index.html` lässt sich zur schnellen 
    `src/modules/donations`, `docs/SECURITY.md`). Noch geplant und deshalb in der FAQ als „geplant“: Zuwendungsbestätigungen
    (die Anwendung hat bisher nur den „Beleg bis 300 €“), öffentliche Veranstaltungsseite, Push und mobile Apps; Lastschrift
    (SEPA) nennt die Seite bewusst nicht. Kommen Funktionen hinzu, die FAQ (auch die Frage zur Planung) und die Zahl der
-   Bereiche anpassen („13“ und „Dreizehn Bereiche“ unter „Funktionen“: neun Karten und vier Chips unter „Dazu“, je Bereich
-   ein Popover). Preise und Vertragsbedingungen stehen bewusst **nicht** auf der Seite. Die Fußzeile nennt Absender, E-Mail und
+   Bereiche anpassen („13“ und „Die dreizehn Bereiche“ unter „Funktionen“: je Bereich ein Reiter und ein Feld, Kennungen
+   `fn-reiter-N`/`fn-feld-N` fortlaufend). Preise und Vertragsbedingungen stehen bewusst **nicht** auf der Seite. Die Fußzeile nennt Absender, E-Mail und
    Telefon wie das Impressum – ändern sie sich, alle Kopien der Fußzeile nachziehen (siehe „Seiten des Skripts“).
 5. `node tools/check-site.mjs --strict` muss ohne Meldung durchlaufen.
 
@@ -117,7 +118,7 @@ Der Ordner (ohne `tools/`, `upload/`, `README.md`, `Vorschau-starten.cmd` und `V
   Darum nie Stildatei oder Skripte vom Webspace zurück in den Ordner kopieren.
   Wurden `assets/css/site.css` oder die Skripte in `assets/js/` geändert, vorher die Versionsnummer an ihren Links in allen
   HTML-Dateien und in `newsletter.php` (`VF_STYLESHEET`, `VF_SKRIPT`) erhöhen (`?v=` mit dem Datum und einer laufenden
-  Nummer, derzeit `?v=2026112801` an der Stildatei und `?v=2026111602` an `site.js`, `?v=20260927-2` an `frueh.js`; Module, die andere
+  Nummer, derzeit `?v=2026112805` an der Stildatei und an `funktionen.js`, `?v=2026112804` an `bewegung.js`, `?v=2026111602` an `site.js`, `?v=20260927-2` an `frueh.js`; Module, die andere
   Module importieren, tragen die Nummer auch dort). Sonst liefern Browser und der Zwischenspeicher von
   IONOS bis zu einen Tag lang die alte Datei aus (sie dürfen CSS und JS einen Tag lang zwischenspeichern, siehe `.htaccess`).
   HTML-Seiten fragt der Browser dagegen bei jedem Aufruf nach (`Cache-Control: no-cache`, unverändert kommt nur „304“) –
@@ -152,7 +153,7 @@ fehlt Edge, nimmt `capture-screenshots.mjs` das Chromium von Playwright).
 | `node tools/paket-bauen.mjs`               | Baut `upload/vereinsflow-website.zip` für den Webspace Explorer (Stildatei und Skripte ohne Kommentare; ohne Abhängigkeiten) |
 | `node tools/hochladen.mjs <Server> <Benutzer>` | Lädt die Website per SFTP nach `/public` – dieselben Dateien wie das Paket, die Stildatei ebenso bereinigt (Passwort wird im Terminal abgefragt, auf dem Server wird nichts gelöscht) |
 | `node tools/demo-vorbereiten.mjs`          | Füllt den Demo-Verein der Aufnahme-Datenbank `vf_website` für die Bilder auf (siehe unten); `--entfernen` nimmt alles wieder heraus. Arbeitet mit keiner anderen Datenbank |
-| `node tools/bilder-pro.mjs`                | Erzeugt die Bilder der Pro-Gestaltung (Ebenen der Explosion, Schichtkarte, Helferplan, dunkle Telefonbilder) als WebP in den Breiten der Seite aus den Original-Aufnahmen (PNG) des Entwurfs `apple-pro/_bilder` (`--quelle`, `VF_BILDER`); Ausschnitte der Ebenen wie im Entwurf 02; `--nur <Name>`, `--pruefen` |
+| `node tools/bilder-pro.mjs`                | Erzeugt die Bilder der Pro-Gestaltung (Ebenen der Explosion, Helferplan, dunkle Telefonbilder) als WebP in den Breiten der Seite aus den Original-Aufnahmen (PNG) des Entwurfs `apple-pro/_bilder` (`--quelle`, `VF_BILDER`); Ausschnitte der Ebenen wie im Entwurf 02; `--nur <Name>`, `--pruefen` |
 | `node tools/capture-screenshots.mjs`       | Nimmt die Anwendungsbilder neu auf (Demo-App muss laufen: `npm run dev:all` oder eine zweite Instanz, siehe unten, mit `VF_APP_URL`; Demo vorbereitet; `--only dashboard`; Bilder, die die Seite nicht zeigt, nur mit `--only <Name>`; `--scheme dark` nimmt dunkel auf, wird derzeit nicht verwendet). Die Seite zeigt davon seit 16.11.2026 nur noch `dashboard`, `phone-schichten` (182–624) und `laptop-finanzen-uebersicht` in den Geräten |
 | `node tools/make-logo-assets.mjs <Logo-Paket>` | Übernimmt Logo-Dateien, Favicons, Vorschaubild und Mail-Logo aus dem Logo-Paket (Ordner `02-website`) und prüft Bildgrößen und die `width`/`height` der Logo-`<img>` (siehe „Logo“); `--pruefen` nur prüfen; ohne Abhängigkeiten |
 | `node tools/make-og-image.mjs <ziel.png>`  | Erzeugt eine zweite Fassung des Vorschaubilds mit den beiden Telefonen (`tools/og-template.html`, mit `site.css`, dem Logo und den Telefonbildern); `--ersetzen` statt eines Ziels ersetzt `assets/img/og-image.png` aus dem Logo-Paket. Braucht `phone-dashboard` und `phone-helferplanung`, die die Seite seit 16.11.2026 nicht mehr zeigt – vorher mit `capture-screenshots.mjs --only …` erzeugen; die Vorlage nutzt noch Klassen der Gestaltung B4 |
@@ -162,7 +163,7 @@ fehlt Edge, nimmt `capture-screenshots.mjs` das Chromium von Playwright).
 | `node tools/geraete-standbild.mjs`         | (Seit 16.11.2026 nicht mehr auf der Seite.) Rendert das Schlussbild des früheren Finales aus dem Markup der Startseite und der wörtlichen Gerätebewegung: Laptop zugeklappt bei 1,08 s, Telefon in der Endlage mit ausgeschaltetem Bildschirm, durchsichtiger Hintergrund, WebP mit Alpha in 720, 1080 und 1440 px (jede Breite eigens gezeichnet); meldet die Lage des Zeichens auf dem Deckel in Prozent (für `.zeichen-ziel`/`.zeichen-licht` in `site.css`). `--vorschau <Ordner>` schreibt nur PNG-Bilder |
 | `node tools/kopf-fuss-pruefen.mjs`         | Prüft, dass Kopfleiste und Fußzeile auf allen fünf Seiten gleich sind (bis auf Pfade, `data-navi`/`data-kapitel` und den Schalter „Bewegung anhalten“ der Startseite), die Symbole dafür in jeder Seite stehen und im Markup von `newsletter.php` kein Hochkomma steht |
 | `node tools/fahrt-messen.mjs`              | Misst, wie flüssig die gepinnten Bühnen laufen (Explosion in Kapitel 1, großes Telefon in Kapitel 6; `--strecke explosion\|telefon\|beide`): Chrome (headless mit GPU, Spur über CDP; der Energiesparmodus von Chrome ist im Messprofil aus, sonst 30 Bilder/s im Akkubetrieb unter 20 %) und WebKit, kalter und warmer Zwischenspeicher. Explosion (selbstlaufend): ein kleiner Anstoß mit dem Mausrad, dann die gezeigten Bilder, bis der Ablauf fertig ist (`anstoss`, rückwärts `anstoss-zurueck`, mit Weiterscrollen `anstoss-weiter`). Telefon: Mausrad wie ein Trackpad und schnell, Gesten des Browsers (`geste`, `geste-schnell`) und rückwärts (`trackpad-zurueck`, `schnell-zurueck`), je von kurz vor dem Pinnen bis hinter das Lösen der Bühne. Tabellen: gezeigte Bilder und Lücken > 16,7 / 33 / 100 ms, verpasste Bilder je Abschnitt der Strecke (Phasen wie die Keyframes; Explosion nach der Zeit ihres Ablaufs) und je Ursache, Hauptthread je Bild (BeginMainFrame, PrePaint), Long Animation Frames, Rasterung, Dekodierung, Pipeline-Kompilierung im GPU-Prozess, Ebenen mit Gründen, Neuzeichnen und Neurastern nach einem ersten Durchgang (Explosion: auch nach dem Ende des Ablaufs), Animationen der Bühnen außerhalb des Compositors. Die Gegenprobe `ohnebewegung` lässt in der Explosion statt ihrer einen winzigen Taktgeber gleicher Dauer laufen (sonst zeichnete der Browser nach dem Anstoß nichts). `--gegenprobe a,b` (Liste: `--gegenproben`) misst zusätzlich mit abgeschalteter Wirkung, nur im eingebauten Server; weitere Schalter (`--browser`, `--fenster 1280x740@2`, `--runden`, `--json`, `--trace`) im Kopfkommentar |
-| `node tools/b4-pruefen.mjs [schnell]`      | Browserprüfung der Startseite in Chromium, WebKit und „ohne scroll-driven Animationen“, mit und ohne „Bewegung reduzieren“, 320 bis 1920 px: Konsole und CSP, seitliches Scrollen, Text im Fenster bzw. Kasten (je Zeile, auch auf den Unterseiten und in Zwischenstufen der Bewegung), je Kapitel genau ein passender Eintrag mit `aria-current` in der Kopfleiste, Geräte in Ruhe, CLS, eine h1; die selbstlaufende Explosion (oben zerlegt mit Beschriftung, nach kleinem Scrollen nach 1 s dazwischen und im Gleichschritt, danach zusammengesetzt, gelöst hinter der kurzen Strecke, oben rückwärts wieder zerlegt, Richtungswechsel mitten im Ablauf ohne Sprung, Laden mitten auf der Seite sofort zusammengesetzt, Bühne klebt unter der Kopfleiste); die Bewegung beim Scrollen an mehreren Stellen jeder Zeitleiste (Telefon gedreht → gerade, Schichtliste, Feld der Glocke; Wörter der Aussage hellen nacheinander auf; Metall-„13“ neigt sich); Endlage und eingeklappte Strecken bei „Bewegung reduzieren“ und ohne JavaScript; „Bewegung anhalten“ und „Bewegung reduzieren“ zur Laufzeit an mehreren Stellen ohne Sprung; dazu die Größe aller Skripte in `assets/js/` und der Stildatei im Paket (über dem Ziel ein Fehler) |
+| `node tools/b4-pruefen.mjs [schnell]`      | Browserprüfung der Startseite in Chromium, WebKit und „ohne scroll-driven Animationen“, mit und ohne „Bewegung reduzieren“, 320 bis 1920 px: Konsole und CSP, seitliches Scrollen, Text im Fenster bzw. Kasten (je Zeile, auch auf den Unterseiten und in Zwischenstufen der Bewegung), je Kapitel genau ein passender Eintrag mit `aria-current` in der Kopfleiste, Geräte in Ruhe, CLS, eine h1; die selbstlaufende Explosion (oben zerlegt mit Beschriftung, nach kleinem Scrollen nach 1 s dazwischen und im Gleichschritt, danach zusammengesetzt, gelöst hinter der kurzen Strecke, oben rückwärts wieder zerlegt, Richtungswechsel mitten im Ablauf ohne Sprung, Laden mitten auf der Seite sofort zusammengesetzt, Bühne klebt unter der Kopfleiste); die Bewegung beim Scrollen an mehreren Stellen jeder Zeitleiste (Telefon gedreht → gerade, Schichtliste, Feld der Glocke; Wörter der Aussage hellen nacheinander auf; Metall-„13“ neigt sich); Endlage und eingeklappte Strecken bei „Bewegung reduzieren“ und ohne JavaScript (ohne JavaScript dazu Kapitel 4 ohne Reiter, alle 13 Felder sichtbar); die Reiter in Kapitel 4 je Browser in 320, 390 und 1440 px (13 Reiter und 13 Felder, ARIA-Verweise und `aria-orientation`, genau ein gewählter Reiter mit `tabindex` 0 und genau sein Feld sichtbar, die übrigen `inert`; jeder Bereich per Klick ohne Überlauf; Pfeiltasten mit Umlauf, Pos1/Ende, sichtbarer Fokus, Tab ins Feld und zurück; Überblenden mit Bewegung, sofortiger Wechsel bei „Bewegung anhalten“ und „Bewegung reduzieren“); „Bewegung anhalten“ und „Bewegung reduzieren“ zur Laufzeit an mehreren Stellen ohne Sprung; dazu die Größe aller Skripte in `assets/js/` und der Stildatei im Paket (über dem Ziel ein Fehler) |
 
 Hinweise zu den Aufnahmen:
 
@@ -218,9 +219,20 @@ Hinweise zu den Aufnahmen:
   - Die Bilder der Pro-Gestaltung kommen aus den Original-Aufnahmen des Entwurfs `apple-pro/_bilder` vom 16.11.2026
     (Seed-Daten ohne `demo-vorbereiten.mjs`: 24 Mitglieder, „Sommerfest 2026“ am 28.11.2026, „9 von 21 Plätzen besetzt“;
     Namen wie unten nur im Bild ersetzt), erzeugt mit `tools/bilder-pro.mjs`: die fünf Ebenen und die Grundplatte der
-    Explosion (`ebene-*-light`, `uebersicht-light`), die Schichtkarte (Kapitel 4), der Helferplan (Kapitel 5) und die
-    dunklen Telefonbilder (`handy-tagesablauf-dark`, `handy-schichtliste-dark`, Kapitel 6). Lossy WebP (Qualität 82 bzw.
-    86), leicht nachgeschärft.
+    Explosion (`ebene-*-light`, `uebersicht-light`), der Helferplan (Kapitel 5) und die dunklen Telefonbilder
+    (`handy-tagesablauf-dark`, `handy-schichtliste-dark`, Kapitel 6). Lossy WebP (Qualität 82 bzw. 86), leicht
+    nachgeschärft. Die Schichtkarte (`schichtkarte-light`, bis 28.11.2026 die große Kachel in Kapitel 4) steht auf keiner
+    Seite mehr; ihre drei Dateien sind am 28.11.2026 aus dem Ordner genommen (im Git-Verlauf vorhanden, in
+    `tools/bilder-pro.mjs` als Kommentar wieder eintragbar).
+  - Kapitel 4 („Nahaufnahme“, seit 28.11.2026) braucht **keine eigenen Bilder**, es zeigt vorhandene in denselben
+    Breiten: Helferschichten `ebene-schichten-light` (am Handy `handy-tagesablauf-dark`), Mitglieder
+    `ebene-mitglieder-light`, Kalender `ebene-termine-light`, Finanzen `laptop-finanzen-uebersicht-light`, Benachrichtigungen
+    `handy-schichtliste-dark` mit dem Feld der Glocke als HTML. Ausschnitte entstehen nur per CSS (`.fn-a-…` in `site.css`
+    Abschnitt 8: Seitenverhältnis des Rahmens, Breite und Verschiebung des Bildes in Prozent seiner Maße): Nachrichten aus
+    `ebene-nachrichten-light`, Auswertungen und Suche aus `uebersicht-light`, Aufgaben aus `dashboard-light`, Abteilungen
+    aus `ebene-mitglieder-light`; stammt ein Ausschnitt aus einer anderen Ansicht, sagt die Bildunterschrift „Im Bild: …“.
+    Veranstaltungen, Dokumente und Hilfe zeigen ihr Symbol im Logo-Verlauf (`#fn-verlauf`). Ändert sich eines dieser Bilder,
+    die Ausschnitte nachmessen.
   - Damit zeigen die Bilder Demo-Daten aus **zwei Ständen** (Geräte von heute: 22.10.2026, Pro-Bilder: 16.11.2026). Wer
     das angleichen will, nimmt die Bilder der Geräte am selben Tag wie die Pro-Bilder neu auf (und passt Alt-Texte und
     „13.944,47 €“ an).
@@ -393,7 +405,7 @@ der Beispiel-Verein TSV Musterstadt 1898 e.V.; die 21 Plätze sind ausdrücklich
 | 1 Einstieg | `#top` | h1 „Ihr Verein in einer App.“; die App als sechs Glas-Ebenen aus echten Aufnahmen (01 Mitglieder, 02 Termine, 03 Helferschichten, 04 Finanzen, 05 Nachrichten, 06 Übersicht – beschriftet, am Handy als Legende), die sich zum Laptop `.rechner` zusammensetzen; „Alles greift ineinander.“; darunter „Demo anfragen“, „Beim Start benachrichtigen“ und der Hinweis auf die Demodaten | selbstlaufend (seit 26.11.2026): oben zerlegt; sobald man ein kleines Stück scrollt, läuft der Zusammenbau von selbst ab (2,5 s: Beschriftung aus, Ebenen fahren zusammen – isometrisch → frontal –, Laptop entsteht, „Alles greift ineinander.“ erscheint), ganz oben wieder rückwärts auseinander; die Bühne klebt dabei eine halbe Fensterhöhe lang unter der Kopfleiste → zusammengesetzt. Zerlegt in Ruhe, mit Maus und ab 900 px (seit 28.11.2026): Zeiger auf einer Ebene oder ihrer Beschriftung hebt sie heraus, die Ebenen darüber rücken nach oben, die übrigen werden dunkler (`site.css` Abschnitt 17, „Herausheben“) |
 | 2 Ausgangslage | `#ausgangslage` | „Vereinsarbeit ist Ehrenamt. Die Verwaltung sollte es nicht schwerer machen. Aus Listen, Chats und Rundmails …“ als große Aussage | Wörter (`.aw`) hellen auf → alle hell |
 | 3 Die Geräte von heute | (Tafel `#im-detail`) | „Bringt Vereinsarbeit in Fluss.“, Laptop und Telefon wörtlich (drehen sich ins Bild, sobald sie zur Hälfte sichtbar sind, dann ihre Pose −17° bzw. −24°), drei Aussagen, Tafel „Zahlen, die dem Vorstand helfen“ | wie bisher (CSS-Animationen, `site.js`) |
-| 4 Funktionen | `#funktionen` | Metall-„13“, „Bereiche, die zusammenarbeiten.“, dreizehn Kacheln (Helferschichten groß, mit der Schichtkarte) | Neigung und Glanz der Zahl → ruhig |
+| 4 Funktionen | `#funktionen` | Metall-„13“, „Bereiche, die zusammenarbeiten.“; seit 28.11.2026 „Nahaufnahme“ (Variante 3 der Entwürfe vom 28.11.2026): links die 13 Bereiche als Pillen (Reiter), rechts eine Bühne aus Glas mit Name, Zeile und Aufnahme, Ausschnitt oder Symbol des gewählten Bereichs; am Handy alle Pillen umbrochen über der Bühne; ohne Skript alle dreizehn Felder untereinander (`assets/js/funktionen.js`) | Neigung und Glanz der Zahl → ruhig; beim Wählen blendet das Feld über (0,4–0,6 s, ganze Aufnahmen setzen sich leicht vergrößert → Normalgröße) → bei „Bewegung reduzieren“ / „Bewegung anhalten“ sofortiger Wechsel |
 | 5 Helferplanung | `#helferschichten` | Metall-„21“ „Plätze beim Sommerfest.“ (Beispiel aus der Demo), der Helferplan mit drei Marken (Neue Schicht, Eintragen, Drucken), drei Schritte | wie Kapitel 4 |
 | 6 Unterwegs | `#unterwegs` | großes Telefon `.telefon` mit dunklen Aufnahmen, „Ein Tipp. Eingetragen.“ und der Text von heute, das aufgeklappte Feld der Glocke (eine Benachrichtigung **in** VereinsFlow, keine Mitteilung des Telefons); Metall-„24“ „Stunden vorher: die Erinnerung.“ mit dem Hinweis auf Glocke und E-Mail | am Rechner gepinnt (anderthalb Fensterhöhen): Telefon richtet sich auf, Bildschirm wechselt zur Schichtliste, fast gerade klappt das Feld der Glocke auf; am Handy ohne Pinnen beim Durchscrollen → gerade |
 | 7 Finanzen | `#finanzen` | Laptop der Finanzen wörtlich (dreht sich ins Bild, steht frontal), Text, Kontostand, vier Punkte | wie bisher |
@@ -452,6 +464,12 @@ Startseite – der Schalter „Bewegung anhalten“.
   ineinander.“). Wechselt der Zustand zur Laufzeit, rechnet `bewegung.js` die Leseposition um (zwischen den Strecken
   bleibt alles, wo es war; in einer Strecke bleibt die Bühne oben bzw. steht in der Endlage) – Safari kennt kein
   Scroll-Anchoring. Die Geräte von heute (Kapitel 3 und 7) bewegen sich wie bisher.
+- **Kapitel 4 (Reiter):** Übergänge nur mit Skript, ohne „Bewegung reduzieren“ und ohne „Bewegung anhalten“ (`site.css`
+  Abschnitt 17): Pillen 250 ms, das alte Feld blendet in 0,4 s aus, das neue in 0,6 s ein, ganze Aufnahmen setzen sich in
+  0,9 s (Maßstab 1,03 → 1), Symbole erscheinen in 0,8 s (`fn-symbol`). Sonst wechselt das Feld sofort. Die Übergänge
+  gelten erst ab `.ist-bereit`, das `funktionen.js` nach dem Ereignis `load` setzt: Safari wendet die Stildatei mitunter
+  erst nach den verzögerten Skripten an, und mit Übergängen von Anfang an liefen beim Laden alle Felder einmal durch (alle
+  13 kurz übereinander sichtbar).
 - Kurven `--ease-out`, `--ease-in-out`; Dauern: Druck 120 ms, Hover 150 ms, Pose 0,9 s.
 
 ### Laptop und Telefon
@@ -479,8 +497,8 @@ Startseite – der Schalter „Bewegung anhalten“.
 - Flüssigkeit: `node tools/fahrt-messen.mjs` (Messwerte vom 16.11.2026 im Protokoll des Umbaus): Die Bewegung läuft in
   Chromium auf dem Compositor (Hauptthread je Bild um 1 ms, keine Long Animation Frames), nach einem ersten Durchgang wird
   beim Scrollen keine große Ebene neu gerastert.
-- **Größen** (16.11.2026, mit Bewegung): Skripte 19 KB Quelltext, im Paket 10,8 KB, übertragen (gzip) 3,9 KB; Stildatei
-  240 KB Quelltext, im Paket 158 KB, übertragen 30 KB (davon gut 95 KB im Paket die wörtlichen Gerätebereiche).
+- **Größen** (28.11.2026, mit Bewegung, Hover und Reitern in Kapitel 4): Skripte 30 KB Quelltext, im Paket 16,0 KB, übertragen (gzip) 5,8 KB; Stildatei
+  275 KB Quelltext, im Paket 179 KB, übertragen 34 KB (davon gut 95 KB im Paket die wörtlichen Gerätebereiche).
   `tools/b4-pruefen.mjs` meldet einen Fehler, wenn das Paket die Ziele überschreitet (Skripte 80 / 26 KB, Stildatei
   215 / 45 KB).
 
@@ -491,7 +509,8 @@ Startseite – der Schalter „Bewegung anhalten“.
 Seiten gleich) und `node tools/b4-pruefen.mjs` (Browser-Matrix: Chromium, WebKit, ohne scroll-driven Animationen, mit und
 ohne „Bewegung reduzieren“, 320 bis 1920 px; je Textzeile, ob sie aus dem Fenster oder aus einem abschneidenden Kasten
 läuft – auch auf Impressum, Datenschutz und Fehlerseite und in Zwischenstufen der Bewegung –, die Zustände der Bühnen an
-mehreren Scroll-Stellen, Endlage ohne Bewegung und ohne JavaScript, Umschalten zur Laufzeit ohne Sprung und die Größe des
+mehreren Scroll-Stellen, Endlage ohne Bewegung und ohne JavaScript, Umschalten zur Laufzeit ohne Sprung, die Reiter in
+Kapitel 4 (ARIA, Klick, Tastatur, Fokus, Überblenden bzw. sofortiger Wechsel, ohne JavaScript alle Felder) und die Größe des
 Pakets; `schnell` nur 390 und 1440 px). Flüssigkeit: `node tools/fahrt-messen.mjs` (siehe „Werkzeuge“).
 Hinweis zu WebKit in Playwright: Bildschirmfotos dort fügen ein eigenes Stylesheet ein, das die CSP der Seite ablehnt –
 die Meldung „Refused to apply a stylesheet …“ kommt dann vom Werkzeug, nicht von der Seite.

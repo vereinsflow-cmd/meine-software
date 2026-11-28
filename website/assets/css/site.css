@@ -9,7 +9,7 @@
      5. Kapitel 1 · Explosion „Ihr Verein in einer App.“ (Endlage; die Bewegung steht in Abschnitt 17)
      6. Kapitel 2 · Aussage
      7. Kapitel 3 · Die Geräte von heute (Text und Bühne; Größen der Geräte in Abschnitt 16)
-     8. Kapitel 4 · 13 Bereiche
+     8. Kapitel 4 · Funktionen „Nahaufnahme“: 13 Bereiche als Reiter (Pillen) und Bühne
      9. Kapitel 5 · Helferplanung
     10. Kapitel 6 · Unterwegs: großes Telefon (.telefon) und Metall-„24“
     11. Kapitel 7 · Finanzen
@@ -18,9 +18,9 @@
     14. Unterseiten (Impressum, Datenschutz, 404, Seiten von newsletter.php)
     15. GERÄTE WÖRTLICH (Laptop und Telefon wie in c112a20, eingesetzt von tools/geraete-css.mjs – nicht von Hand ändern)
     16. Geräte in der neuen Seite: Hüllen .geraet, .pose, .k03-buehne und Größen (--sw, --pw) je Kapitel
-    17. Bewegung (nur prefers-reduced-motion: no-preference): Pose der Geräte, Übergänge, die selbstlaufende Explosion
-        samt Herausheben der Ebenen mit der Maus und die Bewegung beim Scrollen (Aussage, Metall-Zahlen, großes
-        Telefon): Strecken, Zeitleisten, Keyframes
+    17. Bewegung (nur prefers-reduced-motion: no-preference): Pose der Geräte, Übergänge (auch das Überblenden der Felder
+        in Kapitel 4), die selbstlaufende Explosion samt Herausheben der Ebenen mit der Maus und die Bewegung beim
+        Scrollen (Aussage, Metall-Zahlen, großes Telefon): Strecken, Zeitleisten, Keyframes
     18. Bevorzugungen (weniger Bewegung, weniger Transparenz, erzwungene Farben) und Druck
     19. Ganz am Ende, wörtlich: die Keyframes der Geräte (tools/make-showcase-keyframes.mjs ersetzt sie dort)
    Regeln:
@@ -1524,7 +1524,11 @@ svg.icon {
 }
 
 /* ==========================================================================
-   8. Kapitel 4 · 13 Bereiche: Zahl, Überschrift, darunter das Kachelraster (große Kachel Helferschichten 2 × 2)
+   8. Kapitel 4 · Funktionen „Nahaufnahme“ (seit 28.11.2026; Zahl und Überschrift .zahl-kopf auch in Kapitel 5, 8, 9):
+      unter der Metall-„13“ links die 13 Bereiche als Pillen (Reiter), rechts die Bühne mit dem gewählten Feld. Die
+      Felder liegen übereinander in einer Rasterzelle (die Bühne ist so hoch wie das höchste Feld) und wechseln über
+      .ist-aktiv (assets/js/funktionen.js); das Überblenden steht in Abschnitt 17. Ohne Skript (html ohne .js): keine
+      Reiter, alle dreizehn Felder untereinander. Präfix fn-.
    ========================================================================== */
 .zahl-kopf {
   text-align: center;
@@ -1551,120 +1555,457 @@ svg.icon {
   background: radial-gradient(60% 40% at 50% 8%, rgb(58 96 220 / 20%), rgb(58 96 220 / 0%) 70%);
 }
 
-.bereiche {
+.fn-nah {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: clamp(48px, 6vw, 80px);
+  grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
+  gap: clamp(24px, 3.4vw, 52px);
+  margin-top: clamp(56px, 7vw, 96px);
 }
 
-.bereich {
+/* Pillen (Reiter): gewählt heller, mit Lichtkante und dem Symbol im Logo-Verlauf (#fn-verlauf im Symbol-Sprite) */
+.fn-liste {
+  position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 184px;
-  padding: 24px 22px 24px;
-  border-radius: 22px;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fn-pille {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 20px 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(143 176 255 / 7%);
+  box-shadow: inset 0 0 0 1px var(--linie);
+  color: var(--text);
+  font: 600 1rem / 1.2 var(--f-text);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fn-pille svg.i {
+  width: 20px;
+  height: 20px;
+  color: var(--himmel);
+}
+
+.fn-pille[aria-selected="true"] {
+  background: rgb(143 176 255 / 19%);
+  box-shadow: inset 0 0 0 1px var(--linie-stark), 0 8px 24px -12px rgb(34 211 238 / 45%);
+  color: var(--hell);
+}
+
+.fn-pille[aria-selected="true"] svg.i {
+  stroke: url(#fn-verlauf);
+}
+
+.fn-pille:active {
+  scale: 0.97;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fn-pille:hover {
+    background: rgb(143 176 255 / 14%);
+    color: var(--hell);
+  }
+
+  .fn-pille[aria-selected="true"]:hover {
+    background: rgb(143 176 255 / 19%);
+  }
+}
+
+/* Bühne aus Glas; die Felder liegen übereinander. Mit Skript ist nur das gewählte sichtbar – die übrigen sind
+   unsichtbar und inert (nicht fokussierbar, nicht vorgelesen). */
+.fn-buehne {
+  position: relative;
+  display: grid;
+  min-height: 640px;
+  overflow: hidden;
+  border-radius: 32px;
   background: var(--glas);
   box-shadow: var(--glas-kante);
 }
 
-.bereich svg.i {
-  width: 26px;
-  height: 26px;
-  margin-bottom: auto;
-  color: var(--himmel);
-  stroke-width: 1.6;
+.fn-feld {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 32px;
 }
 
-.bereich h3 {
-  margin-top: 22px;
+.js .fn-feld:not(.ist-aktiv) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.fn-feld:focus-visible {
+  outline-offset: -4px;
+}
+
+.fn-text {
+  padding: clamp(28px, 3.6vw, 52px) clamp(26px, 3.6vw, 52px) 0;
+}
+
+.fn-text h3 {
   color: var(--hell);
-  font: 650 1.25rem / 1.2 var(--f-display);
-  letter-spacing: -0.018em;
+  font: 700 clamp(2rem, 1.2rem + 2.4vw, 3.5rem) / 1.04 var(--f-display);
+  letter-spacing: -0.036em;
+  text-wrap: balance;
 }
 
-.bereich p {
-  margin-top: 6px;
+.fn-text p {
+  max-width: 34rem;
+  margin-top: 12px;
+  color: var(--text);
+  font: 500 var(--t-lead) / 1.38 var(--f-text);
+  letter-spacing: -0.014em;
+  text-wrap: pretty;
+}
+
+/* Abbildung: füllt den Rest der Bühne. Ganze Aufnahmen stehen oben in voller Breite (nichts seitlich angeschnitten),
+   Ausschnitte und das Telefon mittig im freien Raum. */
+.fn-abb {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(26px, 3vw, 40px) clamp(26px, 3.6vw, 52px) clamp(30px, 3.6vw, 52px);
+}
+
+.fn-abb-voll {
+  justify-content: flex-start;
+}
+
+.fn-bild {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f4f5f7;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), 0 40px 90px -40px rgb(34 211 238 / 32%);
+}
+
+.fn-abb-voll .fn-bild {
+  max-height: 420px;
+}
+
+.fn-bild img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Ausschnitte: Rahmen mit dem Seitenverhältnis des Ausschnitts; das Bild ist so breit, dass der Ausschnitt den Rahmen
+   füllt, und wird um die linke obere Ecke des Ausschnitts verschoben (Prozent der eigenen Bildmaße). Quelle je
+   Ausschnitt: Kennzahlen und Suche aus uebersicht-light, Aufgaben aus dashboard-light, Abteilung aus
+   ebene-mitglieder-light (Profil), Nachrichten aus ebene-nachrichten-light. */
+.fn-abb-ausschnitt .fn-bild img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+.fn-a-kennzahlen {
+  aspect-ratio: 890 / 395;
+}
+
+.fn-a-kennzahlen img {
+  width: 161.8%;
+  transform: translate(-36.81%, -56.11%);
+}
+
+/* Suche: genau das Suchfeld (Pille) */
+.fn-a-suche {
+  max-width: 620px;
+  aspect-ratio: 420 / 42;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.fn-a-suche img {
+  width: 342.86%;
+  transform: translate(-42.15%, -1.56%);
+}
+
+.fn-a-aufgaben {
+  max-width: 380px;
+  aspect-ratio: 323 / 265;
+  border-radius: 22px;
+}
+
+.fn-a-aufgaben img {
+  width: 445.82%;
+  transform: translate(-74.03%, -56.51%);
+}
+
+.fn-a-abteilung {
+  max-width: 620px;
+  aspect-ratio: 660 / 372;
+}
+
+.fn-a-abteilung img {
+  width: 145.45%;
+  transform: translate(-31.25%, 0);
+}
+
+.fn-a-nachrichten {
+  max-width: 660px;
+  aspect-ratio: 670 / 336;
+  background: #efe9e1;
+}
+
+.fn-a-nachrichten img {
+  width: 143.28%;
+  transform: translate(-29.17%, -2.72%);
+}
+
+.fn-quelle {
+  margin-top: 16px;
+  color: var(--text);
   font-size: 0.9375rem;
   line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
 }
 
-.bereich-gross {
-  grid-column: span 2;
-  grid-row: span 2;
+.fn-abb-voll .fn-quelle {
+  align-self: flex-start;
+  text-align: left;
+}
+
+/* Benachrichtigungen: dunkle Telefon-Aufnahme (oben die Glocke mit „1“) und das Feld der Glocke wie in Kapitel 6 */
+.fn-telefon {
+  position: relative;
+  width: 280px;
+  height: 360px;
   overflow: hidden;
-  padding: 30px 0 0 30px;
+  border-radius: 38px 38px 0 0;
+  background: #0d0f14;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 12%),
+    0 0 0 9px #0a1022,
+    0 0 0 10px rgb(150 182 255 / 20%),
+    0 50px 90px -40px rgb(34 211 238 / 35%);
+  -webkit-mask-image: linear-gradient(#000 78%, transparent);
+  mask-image: linear-gradient(#000 78%, transparent);
 }
 
-.bereich-gross svg.i {
-  width: 32px;
-  height: 32px;
-  margin-bottom: 0;
-}
-
-.bereich-gross h3 {
-  margin-top: 26px;
-  font-size: clamp(1.75rem, 1.2rem + 1.2vw, 2.25rem);
-  letter-spacing: -0.03em;
-}
-
-.bereich-gross p {
-  padding-right: 30px;
-  font-size: 1.125rem;
-}
-
-.bereich-bild {
+.fn-telefon img {
+  display: block;
   width: 100%;
-  margin-top: auto;
-  padding-top: 28px;
-  border-radius: 14px 0 0 0;
-  object-fit: cover;
-  object-position: 0 0;
+  height: auto;
 }
 
-@media (max-width: 1023px) {
-  .bereiche {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .bereich-gross {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
+.fn-glocke {
+  position: absolute;
+  top: 54px;
+  right: 10px;
+  left: 10px;
+  padding: 12px 14px 14px;
+  border-radius: 18px;
+  background: #181a20;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%), 0 14px 30px -6px rgb(0 0 0 / 85%);
+  color: var(--hell);
+  font-size: 0.875rem;
+  line-height: 1.3;
 }
 
-@media (max-width: 719px) {
-  .bereiche {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+/* Kopf wie .gf-kopf in Kapitel 6: „1 ungelesen“ rückt am schmalen Telefon in die nächste Zeile */
+.fn-glocke-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+  font-weight: 600;
+}
+
+.fn-glocke-kopf svg.i {
+  width: 1.15em;
+  height: 1.15em;
+  color: #f5c542;
+}
+
+.fn-glocke-kopf span {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 400;
+  font-size: 0.94em;
+  white-space: nowrap;
+}
+
+.fn-glocke-titel {
+  margin-top: 10px;
+  padding: 10px 12px 2px 26px;
+  border-radius: 12px 12px 0 0;
+  background: #23262e;
+  font-weight: 600;
+  background-image: radial-gradient(circle at 13px 17px, #5b8cff 3.5px, transparent 4px);
+}
+
+.fn-glocke-text {
+  padding: 2px 12px 11px 26px;
+  border-radius: 0 0 12px 12px;
+  background: #23262e;
+  color: var(--text);
+  font-size: 0.94em;
+}
+
+/* Bereiche ohne eigene Aufnahme (Veranstaltungen, Dokumente, Hilfe): Symbol im Logo-Verlauf auf einer Glasplatte mit
+   Lichthof */
+.fn-symbol {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 260px;
+}
+
+.fn-symbol::before {
+  content: "";
+  position: absolute;
+  width: clamp(200px, 23vw, 300px);
+  aspect-ratio: 1;
+  border-radius: 28%;
+  background:
+    linear-gradient(150deg, rgb(52 211 153 / 10%), rgb(34 211 238 / 6%) 45%, rgb(58 107 234 / 14%)),
+    var(--glas);
+  box-shadow: var(--glas-kante), 0 60px 130px -30px rgb(34 211 238 / 32%);
+}
+
+.fn-symbol svg.i {
+  position: relative;
+  width: clamp(100px, 11.5vw, 150px);
+  height: clamp(100px, 11.5vw, 150px);
+  stroke: url(#fn-verlauf);
+  stroke-width: 1.15;
+}
+
+@media (max-width: 899px) {
+  .fn-nah {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
 
-  .bereich {
+  /* Handy: alle 13 Pillen umbrochen sichtbar (keine versteckten Bereiche) */
+  .fn-liste {
+    flex-flow: row wrap;
+    gap: 8px 6px;
+  }
+
+  .fn-pille {
+    gap: 7px;
+    min-height: 38px;
+    padding: 7px 13px 7px 10px;
+    font-size: 0.875rem;
+  }
+
+  .fn-pille svg.i {
+    width: 17px;
+    height: 17px;
+  }
+
+  .fn-buehne {
     min-height: 0;
-    padding: 18px 16px 20px;
-    border-radius: 18px;
+    border-radius: 26px;
   }
 
-  .bereich h3 {
-    margin-top: 16px;
-    font-size: 1.0625rem;
+  .fn-feld {
+    border-radius: 26px;
   }
 
-  .bereich-gross {
-    padding: 22px 0 0 18px;
+  .fn-text {
+    padding: 26px 22px 0;
   }
 
-  .bereich-gross h3 {
-    font-size: 1.75rem;
+  .fn-abb {
+    padding: 22px 22px 26px;
   }
 
-  .bereich-gross p {
-    padding-right: 18px;
-    font-size: 1.0625rem;
+  .fn-abb-voll .fn-bild {
+    max-height: 360px;
   }
 
-  .bereich-bild {
-    padding-top: 22px;
+  .fn-bild {
+    border-radius: 12px;
+  }
+
+  /* Helferschichten: am Handy die dunkle Telefon-Aufnahme statt der Ebene (picture/source in index.html) */
+  .fn-bild-telefon-handy {
+    width: min(100%, 280px);
+    border-radius: 30px 30px 0 0;
+    background: #0d0f14;
+    -webkit-mask-image: linear-gradient(#000 80%, transparent);
+    mask-image: linear-gradient(#000 80%, transparent);
+  }
+
+  .fn-abb-voll .fn-bild-telefon-handy {
+    align-self: center;
+  }
+
+  .fn-telefon {
+    width: 250px;
+    height: 330px;
+  }
+
+  .fn-symbol {
+    min-height: 300px;
+  }
+
+  .fn-symbol::before {
+    width: 190px;
+  }
+
+  .fn-symbol svg.i {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/* Ohne Skript: keine Reiter (sie täten nichts), die Bühne löst sich auf und alle dreizehn Felder stehen als eigene
+   Glasflächen untereinander, ab 900 px in zwei Spalten */
+html:not(.js) .fn-nah {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html:not(.js) .fn-liste {
+  display: none;
+}
+
+html:not(.js) .fn-buehne {
+  gap: 16px;
+  min-height: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html:not(.js) .fn-feld {
+  grid-area: auto;
+  overflow: hidden;
+  background: var(--glas);
+  box-shadow: var(--glas-kante);
+}
+
+@media (min-width: 900px) {
+  html:not(.js) .fn-buehne {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* ohne die hohe Bühne: Platz für die ganze Glasplatte unter dem Text */
+  html:not(.js) .fn-symbol {
+    min-height: calc(clamp(200px, 23vw, 300px) + 64px);
   }
 }
 
@@ -6825,8 +7166,8 @@ html:not(.js) .k03 .iphone-rim,
 }
 
 /* ==========================================================================
-   17. Bewegung (nur ohne „Bewegung reduzieren“): Pose der Geräte und kurze Übergänge, danach die Bewegung beim
-   Scrollen (Explosion, Aussage, Metall-Zahlen, großes Telefon).
+   17. Bewegung (nur ohne „Bewegung reduzieren“): Pose der Geräte und kurze Übergänge (dazu das Überblenden der Felder
+   in Kapitel 4), danach die Bewegung beim Scrollen (Explosion, Aussage, Metall-Zahlen, großes Telefon).
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {
   /* Pose: weich in die Ruhelage */
@@ -6869,6 +7210,47 @@ html:not(.js) .k03 .iphone-rim,
     .mehr[open]::details-content {
       height: auto;
     }
+  }
+
+  /* Kapitel 4 · Funktionen (Abschnitt 8): Pillen hellen weich auf, das gewählte Feld blendet über (das alte geht nach
+     0,4 s auf unsichtbar), eine ganze Aufnahme setzt sich dabei sanft (leicht vergrößert → Normalgröße), ein Symbol
+     erscheint. Nur ohne „Bewegung anhalten“ und erst, wenn funktionen.js die Reiter nach dem Laden bereit gemeldet hat
+     (.ist-bereit) – Safari wendet die Stildatei mitunter erst nach den verzögerten Skripten an und startete sonst beim
+     Laden Übergänge aller Felder und Pillen (alle 13 Felder kurz übereinander sichtbar). Sonst wechselt das Feld sofort. */
+  .js:not(.ist-ruhig) .ist-bereit .fn-pille {
+    transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), scale 0.12s var(--ease-out);
+  }
+
+  .js:not(.ist-ruhig) .ist-bereit .fn-feld {
+    transition: opacity 0.4s var(--ease-out), visibility 0s linear 0.4s;
+  }
+
+  .js:not(.ist-ruhig) .ist-bereit .fn-feld.ist-aktiv {
+    transition: opacity 0.6s var(--ease-out) 0.06s, visibility 0s;
+  }
+
+  .js:not(.ist-ruhig) .ist-bereit .fn-abb-voll .fn-bild img {
+    transition: transform 0.9s var(--ease-out);
+  }
+
+  /* Ausgangsgröße schon vor .ist-bereit, sonst begänne mit .ist-bereit an jedem Bild ein Übergang */
+  .js:not(.ist-ruhig) .fn-abb-voll .fn-bild img {
+    transform-origin: 50% 0;
+  }
+
+  .js:not(.ist-ruhig) .fn-feld:not(.ist-aktiv) .fn-abb-voll .fn-bild img {
+    transform: scale(1.03);
+  }
+
+  .js:not(.ist-ruhig) .ist-bereit .fn-feld.ist-aktiv .fn-symbol svg.i {
+    animation: fn-symbol 0.8s var(--ease-out) both;
+  }
+}
+
+@keyframes fn-symbol {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 
@@ -7937,6 +8319,23 @@ html:not(.js) .k03 .iphone-rim,
   .gz-zahl {
     background: none;
     color: #000;
+  }
+
+  /* Kapitel 4: keine Reiter, alle dreizehn Felder untereinander (wie ohne Skript) */
+  .fn-liste {
+    display: none !important;
+  }
+
+  .fn-nah,
+  .fn-buehne {
+    display: block;
+    min-height: 0;
+  }
+
+  .fn-feld {
+    opacity: 1 !important;
+    visibility: visible !important;
+    break-inside: avoid;
   }
 }
 

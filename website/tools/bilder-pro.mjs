@@ -30,8 +30,9 @@ const BILDER = {
   "ebene-finanzen-light": { datei: "rechner-finanzen-beitraege-hell.png", aus: [288, 200, 2535, 1358], breiten: [480, 720, 960] },
   "ebene-nachrichten-light": { datei: "rechner-chat-hell.png", aus: [1144, 616, 1664, 891], breiten: [480, 720, 960] },
   "uebersicht-light": { datei: "rechner-dashboard-hell.png", breiten: [720, 960, 1440, 1920], q: 86 },
-  // Kapitel 4 · große Kachel „Helferschichten“: die Schichtkarte aus der Übersicht der Helferplanung
-  "schichtkarte-light": { datei: "rechner-ausschnitt-schichtkarte-hell.png", breiten: [600, 900, 1200], q: 86 },
+  // Kapitel 4 braucht seit 28.11.2026 („Nahaufnahme“) keine eigenen Bilder mehr. Die frühere Schichtkarte der großen
+  // Kachel „Helferschichten“ (schichtkarte-light, Quelle rechner-ausschnitt-schichtkarte-hell.png, Breiten 600/900/1200,
+  // q 86) steht auf keiner Seite mehr; bei Bedarf hier wieder eintragen.
   // Kapitel 5 · Helferplanung: der Helferplan des Sommerfests (Neue Schicht, Drucken, Tagesablauf, Eintragen)
   "helferplan-light": { datei: "rechner-helferplanung-hell.png", breiten: [720, 1080, 1440, 2048], q: 86 },
   // Kapitel 6 · großes Telefon (dunkel): Tagesablauf, dann die Schichtliste
