@@ -29,9 +29,10 @@
   <meta name="twitter:description" content="Vereinsverwaltung mit Helferplanung: Mitglieder, Termine und Schichten an einem Ort. Helfer tragen sich selbst ein, der Vorstand sieht, wo jemand fehlt. Für Sport-, Kultur- und Fördervereine.">
 
   <script src="assets/js/frueh.js?v=20260927-2"></script>
-  <link rel="stylesheet" href="assets/css/site.css?v=2026112804">
+  <link rel="stylesheet" href="assets/css/site.css?v=2026112805">
   <script src="assets/js/site.js?v=2026111602" defer></script>
   <script src="assets/js/bewegung.js?v=2026112804" defer></script>
+  <script src="assets/js/funktionen.js?v=2026112805" defer></script>
 
   <script type="application/ld+json">
   {
@@ -86,7 +87,9 @@
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
 
 <!-- Symbole: lucide (ISC-Lizenz), dieselbe Bibliothek wie in der Anwendung; dazu das Zeichen auf Deckel und Rückseite der
-     Geräte und die Statusleiste der Telefon-Rahmen (wörtlich wie bisher) -->
+     Geräte und die Statusleiste der Telefon-Rahmen (wörtlich wie bisher). Verläufe für Symbole: #ig-verlauf (Instagram in
+     der Fußzeile) und #fn-verlauf (Logo-Verlauf Grün → Türkis → Blau für Kapitel 4, in Einheiten des Symbols 0–24, damit
+     auch gerade Striche den Verlauf tragen) -->
 <svg class="sprite" aria-hidden="true" focusable="false">
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
   <symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
@@ -108,6 +111,7 @@
   <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
   <linearGradient id="ig-verlauf" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop offset="0" stop-color="#feda75"/><stop offset=".3" stop-color="#fa7e1e"/><stop offset=".55" stop-color="#d62976"/><stop offset=".8" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
+  <linearGradient id="fn-verlauf" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#34d399"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#3a6bea"/></linearGradient>
   <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol>
   <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
@@ -416,9 +420,15 @@
     </div>
   </section>
 
-  <!-- ===== Kapitel 4 · Funktionen: die Metall-„13“ (Entwurf 05) und die dreizehn Bereiche als Kachelraster (Entwurf 02
-       „Auf einen Blick“), Helferschichten als große Kachel mit der Schichtkarte. Die Zahl steht für Screenreader einmal
-       als Text in der Überschrift, der Körper ist Deko (aria-hidden). ===== -->
+  <!-- ===== Kapitel 4 · Funktionen „Nahaufnahme“ (Variante 3 der Entwürfe vom 28.11.2026, Vorbild „Take a closer look“):
+       Kopf mit der Metall-„13“ wie bisher (die Zahl steht für Screenreader einmal als Text in der Überschrift, der Körper
+       ist Deko). Darunter links die 13 Bereiche als Pillen (Reiter, role=tablist), rechts eine große Bühne mit dem
+       gewählten Feld (role=tabpanel). Aufnahmen stehen gerahmt und vollständig in der Breite; Ausschnitte entstehen nur
+       per CSS aus vorhandenen Aufnahmen (.fn-a-…), und stammt eine Aufnahme aus einer anderen Ansicht (Übersicht,
+       Profil), sagt die Bildunterschrift „Im Bild: …“, was zu sehen ist. Veranstaltungen, Dokumente und Hilfe zeigen ihr
+       Symbol im Markenverlauf (#fn-verlauf im Symbol-Sprite). Am Handy stehen alle 13 Pillen umbrochen über der Bühne.
+       Wechsel, Tastatur (Pfeiltasten, Pos1/Ende) und inert: assets/js/funktionen.js. Ohne Skript keine Reiter, alle
+       dreizehn Felder untereinander (site.css Abschnitt 8). ===== -->
   <section class="kapitel k04" id="funktionen" data-kapitel="4" aria-labelledby="funktionen-titel">
     <div class="breite">
       <div class="zahl-kopf">
@@ -427,26 +437,82 @@
         <h2 class="titel" id="funktionen-titel"><span class="sr-only">13 </span>Bereiche, die zusammen&shy;arbeiten.</h2>
         <p class="lead">Alles, was Vereinsarbeit braucht.</p>
       </div>
-      <ul class="bereiche" role="list" aria-label="Die dreizehn Bereiche">
-        <li class="bereich bereich-gross">
-          <svg class="i" aria-hidden="true"><use href="#i-hand-heart"/></svg>
-          <h3>Helferschichten</h3>
-          <p>Selbst eintragen, mit Ampel.</p>
-          <img class="bereich-bild" src="assets/img/app/schichtkarte-light-900.webp?v=2026111601" srcset="assets/img/app/schichtkarte-light-600.webp?v=2026111601 600w, assets/img/app/schichtkarte-light-900.webp?v=2026111601 900w, assets/img/app/schichtkarte-light-1200.webp?v=2026111601 1200w" sizes="(min-width: 1240px) 560px, (min-width: 900px) 45vw, calc(100vw - 56px)" width="1200" height="340" loading="lazy" decoding="async" alt="Schichtkarte des Sommerfests 2026 in der Helferplanung: je Schicht Uhrzeit und Belegung – Getränkestand 2 von 4, Grillstand 0 von 3, Kuchenbuffet 1 von 3, Abbau 1 von 6 – mit der Schaltfläche „Eintragen“">
-        </li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><h3>Mitglieder</h3><p>Stammdaten, Import, Historie.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg><h3>Veranstal&shy;tungen</h3><p>Anmeldung mit Warteliste.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-calendar-sync"/></svg><h3>Kalender</h3><p>Termine im eigenen Kalender.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg><h3>Finanzen</h3><p>Kasse, Rechnungen, Beiträge.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><h3>Nachrichten</h3><p>Gezielt, mit Lesestatistik.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><h3>Auswertungen</h3><p>Zahlen passend zur Rolle.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><h3>Benach&shy;richtigungen</h3><p>Erinnerung 24&nbsp;Stunden vorher.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><h3>Aufgaben</h3><p>Wer macht was, bis wann – auch als Checkliste.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><h3>Abteilungen</h3><p>Abteilungen und Gruppen mit eigenen Leitungen.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><h3>Dokumente</h3><p>Satzung, Protokolle und Formulare an einem Ort.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><h3>Suche</h3><p>Ein Suchfeld für Mitglieder, Veranstaltungen, Dokumente.</p></li>
-        <li class="bereich"><svg class="i" aria-hidden="true"><use href="#i-life-buoy"/></svg><h3>Hilfe</h3><p>Anleitung passend zur Rolle.</p></li>
-      </ul>
+      <div class="fn-nah" data-funktionen>
+        <div class="fn-liste" role="tablist" aria-label="Die dreizehn Bereiche" aria-orientation="vertical">
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-1" aria-controls="fn-feld-1" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-hand-heart"/></svg><span>Helferschichten</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-2" aria-controls="fn-feld-2" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Mitglieder</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-3" aria-controls="fn-feld-3" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>Veranstaltungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-4" aria-controls="fn-feld-4" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-calendar-sync"/></svg><span>Kalender</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-5" aria-controls="fn-feld-5" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg><span>Finanzen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-6" aria-controls="fn-feld-6" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span>Nachrichten</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-7" aria-controls="fn-feld-7" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span>Auswertungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-8" aria-controls="fn-feld-8" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span>Benachrichtigungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-9" aria-controls="fn-feld-9" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span>Aufgaben</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-10" aria-controls="fn-feld-10" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span>Abteilungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-11" aria-controls="fn-feld-11" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>Dokumente</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-12" aria-controls="fn-feld-12" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Suche</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-13" aria-controls="fn-feld-13" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-life-buoy"/></svg><span>Hilfe</span></button>
+        </div>
+        <div class="fn-buehne">
+          <div class="fn-feld ist-aktiv" role="tabpanel" id="fn-feld-1" aria-labelledby="fn-reiter-1">
+            <div class="fn-text"><h3>Helfer&shy;schichten</h3><p>Selbst eintragen, mit&nbsp;Ampel.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild fn-bild-telefon-handy"><picture><source media="(max-width: 899px)" srcset="assets/img/app/handy-tagesablauf-dark-390.webp?v=2026111601 390w, assets/img/app/handy-tagesablauf-dark-585.webp?v=2026111601 585w, assets/img/app/handy-tagesablauf-dark-780.webp?v=2026111601 780w" sizes="calc(100vw - 80px)" width="780" height="1688"><img src="assets/img/app/ebene-schichten-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-schichten-light-480.webp?v=2026111601 480w, assets/img/app/ebene-schichten-light-720.webp?v=2026111601 720w, assets/img/app/ebene-schichten-light-960.webp?v=2026111601 960w" sizes="(min-width: 1024px) 760px, 90vw" width="960" height="514" loading="lazy" decoding="async" alt="Helferplan „Sommerfest 2026“: Tagesablauf mit „9 von 21 Plätzen besetzt · 12 frei“ und die Schichtliste mit Treffpunkt und Verantwortlichen"></picture></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-2" aria-labelledby="fn-reiter-2">
+            <div class="fn-text"><h3>Mitglieder</h3><p>Stammdaten, Import, Historie.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild"><img src="assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-mitglieder-light-480.webp?v=2026111601 480w, assets/img/app/ebene-mitglieder-light-720.webp?v=2026111601 720w, assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601 960w" sizes="(min-width: 1024px) 760px, 90vw" width="960" height="514" loading="lazy" decoding="async" alt="Mitgliederliste mit Suche und Filter, daneben das Profil von Claudia Abel, Abteilungsleiterin Fußball, mit Kontakt und Mitgliedschaft"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-3" aria-labelledby="fn-reiter-3">
+            <div class="fn-text"><h3>Veranstal&shy;tungen</h3><p>Anmeldung mit Warteliste.</p></div>
+            <div class="fn-symbol" aria-hidden="true"><svg class="i"><use href="#i-calendar-days"/></svg></div>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-4" aria-labelledby="fn-reiter-4">
+            <div class="fn-text"><h3>Kalender</h3><p>Termine im eigenen Kalender.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild"><img src="assets/img/app/ebene-termine-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-termine-light-480.webp?v=2026111601 480w, assets/img/app/ebene-termine-light-720.webp?v=2026111601 720w, assets/img/app/ebene-termine-light-960.webp?v=2026111601 960w" sizes="(min-width: 1024px) 760px, 90vw" width="960" height="514" loading="lazy" decoding="async" alt="Monatskalender mit Terminen wie Fußball-Training Herren, Arbeitseinsatz Vereinsheim, Vorstandssitzung und Sommerfest 2026"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-5" aria-labelledby="fn-reiter-5">
+            <div class="fn-text"><h3>Finanzen</h3><p>Kasse, Rechnungen, Beiträge.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild"><img src="assets/img/app/laptop-finanzen-uebersicht-light-1340.webp?v=2026112803" srcset="assets/img/app/laptop-finanzen-uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/laptop-finanzen-uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/laptop-finanzen-uebersicht-light-1340.webp?v=2026112803 1340w, assets/img/app/laptop-finanzen-uebersicht-light-1760.webp?v=2026112803 1760w" sizes="(min-width: 1024px) 760px, 90vw" width="1760" height="1100" loading="lazy" decoding="async" alt="Finanzen in VereinsFlow: der Kontostand aller Konten mit Schnellaktionen für Buchung, Rechnung, Beitragslauf und Spende, der Verlauf seit Juli und rechts die Kontokarten"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-6" aria-labelledby="fn-reiter-6">
+            <div class="fn-text"><h3>Nachrichten</h3><p>Gezielt, mit Lesestatistik.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-nachrichten"><img src="assets/img/app/ebene-nachrichten-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-nachrichten-light-480.webp?v=2026111601 480w, assets/img/app/ebene-nachrichten-light-720.webp?v=2026111601 720w, assets/img/app/ebene-nachrichten-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) 980px, 145vw" width="960" height="514" loading="lazy" decoding="async" alt="Ankündigung „Willkommen bei VereinsFlow!“ an die Mitglieder, mit Uhrzeit und Lesestatus"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-7" aria-labelledby="fn-reiter-7">
+            <div class="fn-text"><h3>Auswertungen</h3><p>Zahlen passend zur Rolle.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-kennzahlen"><img src="assets/img/app/uebersicht-light-1920.webp?v=2026112803" srcset="assets/img/app/uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/uebersicht-light-1440.webp?v=2026112803 1440w, assets/img/app/uebersicht-light-1920.webp?v=2026112803 1920w" sizes="(min-width: 900px) 1240px, 165vw" width="1920" height="1200" loading="lazy" decoding="async" alt="Ausschnitt der Übersicht: Kennzahlen zu offenen Zahlungen, Terminen in 30 Tagen, Aufgaben und freien Helferplätzen, daneben die Helferstunden 2026 je Monat"></div><figcaption class="fn-quelle">Im Bild: Kennzahlen in der Übersicht. Sie passt sich der Rolle&nbsp;an.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-8" aria-labelledby="fn-reiter-8">
+            <div class="fn-text"><h3>Benach&shy;richtigungen</h3><p>Erinnerung 24&nbsp;Stunden vorher.</p></div>
+            <figure class="fn-abb fn-abb-telefon">
+              <div class="fn-telefon"><img src="assets/img/app/handy-schichtliste-dark-585.webp?v=2026111601" srcset="assets/img/app/handy-schichtliste-dark-390.webp?v=2026111601 390w, assets/img/app/handy-schichtliste-dark-585.webp?v=2026111601 585w, assets/img/app/handy-schichtliste-dark-780.webp?v=2026111601 780w" sizes="300px" width="780" height="1688" loading="lazy" decoding="async" alt="Schichtliste am Smartphone im dunklen Design, oben die Glocke mit einer ungelesenen Benachrichtigung">
+                <div class="fn-glocke"><p class="fn-glocke-kopf"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Benachrichtigungen<span>1 ungelesen</span></p><p class="fn-glocke-titel">Erinnerung: Getränkestand – Sommerfest 2026</p><p class="fn-glocke-text">Treffpunkt: Getränkestand am Eingang</p></div>
+              </div>
+              <figcaption class="fn-quelle">Benachrichtigungen erscheinen in VereinsFlow unter der&nbsp;Glocke.</figcaption>
+            </figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-9" aria-labelledby="fn-reiter-9">
+            <div class="fn-text"><h3>Aufgaben</h3><p>Wer macht was, bis wann – auch als Checkliste.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-aufgaben"><img src="assets/img/app/dashboard-light-2328.webp?v=2026102201" srcset="assets/img/app/dashboard-light-960.webp?v=2026102201 960w, assets/img/app/dashboard-light-1440.webp?v=2026102201 1440w, assets/img/app/dashboard-light-1920.webp?v=2026102201 1920w, assets/img/app/dashboard-light-2328.webp?v=2026102201 2328w, assets/img/app/dashboard-light-2880.webp?v=2026102201 2880w" sizes="(min-width: 900px) 1700px, 400vw" width="2328" height="1862" loading="lazy" decoding="async" alt="Kachel „Aufgaben im Verein“ aus der Übersicht mit den offenen Aufgaben, „Im Zeitplan“ und „davon 2 für dich“"></div><figcaption class="fn-quelle">Im Bild: offene Aufgaben in der&nbsp;Übersicht.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-10" aria-labelledby="fn-reiter-10">
+            <div class="fn-text"><h3>Abteilungen</h3><p>Abteilungen und Gruppen mit eigenen Leitungen.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-abteilung"><img src="assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-mitglieder-light-480.webp?v=2026111601 480w, assets/img/app/ebene-mitglieder-light-720.webp?v=2026111601 720w, assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) 880px, 145vw" width="960" height="514" loading="lazy" decoding="async" alt="Ausschnitt aus dem Profil von Claudia Abel: Abteilungsleiterin Fußball, unter „Mitgliedschaft“ die Abteilung Fußball mit Leitung"></div><figcaption class="fn-quelle">Im Bild: ein Profil mit Abteilung und&nbsp;Leitung.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-11" aria-labelledby="fn-reiter-11">
+            <div class="fn-text"><h3>Dokumente</h3><p>Satzung, Protokolle und Formulare an einem Ort.</p></div>
+            <div class="fn-symbol" aria-hidden="true"><svg class="i"><use href="#i-folder-open"/></svg></div>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-12" aria-labelledby="fn-reiter-12">
+            <div class="fn-text"><h3>Suche</h3><p>Ein Suchfeld für Mitglieder, Veranstaltungen, Dokumente.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-suche"><img src="assets/img/app/uebersicht-light-1920.webp?v=2026112803" srcset="assets/img/app/uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/uebersicht-light-1440.webp?v=2026112803 1440w, assets/img/app/uebersicht-light-1920.webp?v=2026112803 1920w" sizes="(min-width: 900px) 1940px, 315vw" width="1920" height="1200" loading="lazy" decoding="async" alt="Das Suchfeld von VereinsFlow: „Suchen …“ mit dem Kürzel Strg K"></div><figcaption class="fn-quelle">Im Bild: das Suchfeld, am Rechner auch mit Strg&nbsp;K.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-13" aria-labelledby="fn-reiter-13">
+            <div class="fn-text"><h3>Hilfe</h3><p>Anleitung passend zur Rolle.</p></div>
+            <div class="fn-symbol" aria-hidden="true"><svg class="i"><use href="#i-life-buoy"/></svg></div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 

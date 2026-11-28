@@ -28,10 +28,16 @@
 //       Rechner gepinnt; Telefon und Feld der Glocke verdecken nie die Textspalte (am Handy: stehen unter dem Text); Aussage: Wörter hellen nacheinander auf; Metall-„13“: neigt sich zwischen Ein- und Auslaufen;
 //       an jeder Stelle kein seitliches Scrollen, an den Zwischenstufen kein Text außerhalb von Fenster oder Kasten
 //   - „Bewegung reduzieren“: Endlage überall, keine Animation an den Bühnen, Strecken eingeklappt (kein leerer Weg)
-// Dazu einmal je Browser: ohne JavaScript (Endlage, Strecken eingeklappt) und das Umschalten zur Laufzeit – „Bewegung
-// anhalten“ an fünf Stellen (Explosion mitten im Weg, Kapitel 4, Telefon mitten im Weg, Kapitel 8, Fußzeile) und wieder
-// fortsetzen, „Bewegung reduzieren“ an und aus: Die Leseposition springt nicht (Anker höchstens 2 px versetzt), die
-// Strecken klappen ein bzw. auf.
+// Dazu einmal je Browser: ohne JavaScript (Endlage, Strecken eingeklappt; Kapitel 4 ohne Reiter, alle 13 Felder
+// sichtbar) und das Umschalten zur Laufzeit – „Bewegung anhalten“ an fünf Stellen (Explosion mitten im Weg, Kapitel 4,
+// Telefon mitten im Weg, Kapitel 8, Fußzeile) und wieder fortsetzen, „Bewegung reduzieren“ an und aus: Die Leseposition
+// springt nicht (Anker höchstens 2 px versetzt), die Strecken klappen ein bzw. auf.
+// Dazu je Browser die Reiter in Kapitel 4 (seit 28.11.2026, „Nahaufnahme“) in 320, 390 und 1440 px: 13 Reiter und 13
+// Felder, ARIA (tablist/tab/tabpanel, aria-controls ↔ aria-labelledby, Überschrift = Name des Reiters, aria-orientation
+// je Breite), genau ein gewählter Reiter mit tabindex 0 und genau sein Feld sichtbar (die übrigen unsichtbar und inert);
+// jeder der 13 Bereiche per Klick gewählt: kein seitliches Scrollen, kein Text außerhalb von Fenster oder Kasten;
+// Tastatur: Pfeiltasten (mit Umlauf), Pos1/Ende, sichtbarer Fokus, Tab vom Reiter ins Feld und zurück; mit Bewegung
+// blendet das Feld über, mit „Bewegung reduzieren“ und mit „Bewegung anhalten“ wechselt es sofort (keine Übergänge).
 // Dazu ohne Browser: kein style= im HTML, Größe der Skripte und der Stildatei im Paket (bereinigt wie von
 // tools/paket.mjs, roh und gepackt) – über dem Ziel ist ein Fehler.
 //   node tools/b4-pruefen.mjs            alle Fälle (dauert einige Minuten)
@@ -432,7 +438,7 @@ async function umschaltenPruefen(browser, name, ohneSd, w, h) {
   const knopf = () => page.evaluate(() => document.querySelector("[data-ruhe-knopf]").click());
   const stellen = [
     ["Explosion (Mitte)", () => page.evaluate(stelle, ["[data-explosion]", "contain", 0.5]), ".ex-buehne"],
-    ["Kapitel 4", () => page.evaluate(() => document.querySelector(".k04").getBoundingClientRect().top + scrollY + 260), ".k04 .bereiche"],
+    ["Kapitel 4", () => page.evaluate(() => document.querySelector(".k04").getBoundingClientRect().top + scrollY + 260), ".k04 .fn-nah"],
     ...(breit ? [["Telefon (Mitte)", () => page.evaluate(stelle, ["[data-telefon]", "contain", 0.5]), ".tf-buehne"]] : []),
     ["Kapitel 8", () => page.evaluate(() => document.querySelector(".k08").getBoundingClientRect().top + scrollY + 120), ".k08 .datenblatt"],
     ["Fußzeile", () => page.evaluate(() => document.documentElement.scrollHeight), "[data-ruhe-knopf]"],
@@ -462,22 +468,130 @@ async function umschaltenPruefen(browser, name, ohneSd, w, h) {
   // „Bewegung reduzieren“ zur Laufzeit (Kapitel 4)
   await page.evaluate((yy) => window.scrollTo(0, yy), await stellen[1][1]());
   await dreiBilder(page);
-  const vorher = await ankerTop(".k04 .bereiche");
+  const vorher = await ankerTop(".k04 .fn-nah");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await dreiBilder(page);
   await page.waitForTimeout(120);
-  const reduziert = await ankerTop(".k04 .bereiche");
+  const reduziert = await ankerTop(".k04 .fn-nah");
   const zr = await page.evaluate(zustand);
   if (Math.abs(reduziert - vorher) > 2) f.push(`„Bewegung reduzieren“ an: Sprung (${Math.round(vorher)} → ${Math.round(reduziert)} px)`);
   if (endlageFehler(zr).length) f.push(`„Bewegung reduzieren“ an: ${endlageFehler(zr).join(", ")}`);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await dreiBilder(page);
   await page.waitForTimeout(120);
-  const wieder = await ankerTop(".k04 .bereiche");
+  const wieder = await ankerTop(".k04 .fn-nah");
   if (Math.abs(wieder - reduziert) > 2) f.push(`„Bewegung reduzieren“ aus: Sprung (${Math.round(reduziert)} → ${Math.round(wieder)} px)`);
   if (meldungen.length) f.push(`Konsole: ${[...new Set(meldungen)].join(" | ")}`);
   await ctx.close();
   return [!f.length, `${name}${ohneSd ? " ohne scroll-driven" : ""} · Umschalten zur Laufzeit · ${w}×${h}${f.length ? ": " + f.slice(0, 6).join(" · ") : ": ohne Sprung (Anhalten an " + stellen.length + " Stellen, Fortsetzen, Bewegung reduzieren an/aus)"}`];
+}
+
+// Kapitel 4 · Reiter (im Browser ausgeführt): Aufbau und Zustand – Anzahl, ARIA-Verweise, gewählter Reiter, sichtbare
+// und inerte Felder
+function reiterZustand() {
+  const sichtbar = (el) => (el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : getComputedStyle(el).visibility !== "hidden" && Number(getComputedStyle(el).opacity) > 0.01);
+  const liste = document.querySelector('.k04 [role="tablist"]');
+  const reiter = liste ? [...liste.querySelectorAll('[role="tab"]')] : [];
+  const felder = [...document.querySelectorAll('.k04 [role="tabpanel"]')];
+  const fehler = [];
+  reiter.forEach((r, i) => {
+    const f = document.getElementById(r.getAttribute("aria-controls"));
+    if (!f || f !== felder[i]) fehler.push(`Reiter ${i + 1}: aria-controls zeigt nicht auf Feld ${i + 1}`);
+    else {
+      if (f.getAttribute("aria-labelledby") !== r.id) fehler.push(`Feld ${i + 1}: aria-labelledby ≠ Reiter`);
+      const h3 = f.querySelector("h3")?.textContent.replaceAll("\u00ad", "").trim();
+      if (h3 !== r.textContent.trim()) fehler.push(`Feld ${i + 1}: Überschrift „${h3}“ ≠ Reiter „${r.textContent.trim()}“`);
+    }
+    if (r.tagName !== "BUTTON") fehler.push(`Reiter ${i + 1} ist kein button`);
+  });
+  const gewaehlt = reiter.map((r, i) => (r.getAttribute("aria-selected") === "true" ? i : -1)).filter((i) => i >= 0);
+  return {
+    reiter: reiter.length,
+    felder: felder.length,
+    fehler,
+    gewaehlt,
+    tabindex: reiter.map((r) => r.tabIndex),
+    sichtbar: felder.map((f, i) => (sichtbar(f) ? i : -1)).filter((i) => i >= 0),
+    inert: felder.map((f, i) => (f.inert ? i : -1)).filter((i) => i >= 0),
+    feldTab: felder.map((f) => f.tabIndex),
+    richtung: liste?.getAttribute("aria-orientation"),
+    fokus: [...reiter, ...felder].indexOf(document.activeElement),
+    fokusRing: document.activeElement && document.activeElement.matches(":focus-visible") ? getComputedStyle(document.activeElement).outlineStyle !== "none" && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2 : false,
+    sw: document.documentElement.scrollWidth,
+    cw: document.documentElement.clientWidth,
+  };
+}
+
+// Kapitel 4 · Reiter: je Breite Aufbau, jeder Bereich per Klick, Tastatur, Fokus, Überblenden bzw. sofortiger Wechsel
+async function reiterPruefen(browser, name, w, h) {
+  const f = [];
+  const { ctx, page, meldungen } = await neueSeite(browser, false, { viewport: { width: w, height: h }, reducedMotion: "no-preference", hasTouch: w < 768 });
+  await page.goto(URL0 + "#funktionen", { waitUntil: "load" });
+  await page.waitForTimeout(300);
+  const z0 = await page.evaluate(reiterZustand);
+  // Stand nach dem Wählen von i (0-basiert): genau dieser Reiter gewählt und mit Tab erreichbar, genau sein Feld sichtbar
+  const genau = (z, i, wo) => {
+    const ok = z.gewaehlt.length === 1 && z.gewaehlt[0] === i && z.tabindex.every((t, j) => t === (j === i ? 0 : -1)) && z.sichtbar.length === 1 && z.sichtbar[0] === i && z.inert.length === z.felder - 1 && !z.inert.includes(i) && z.feldTab[i] === 0;
+    if (!ok) f.push(`${wo}: erwartet Bereich ${i + 1} (gewählt ${z.gewaehlt.map((x) => x + 1)}, tabindex ${z.tabindex.join("")}, sichtbar ${z.sichtbar.map((x) => x + 1)}, inert ${z.inert.length})`);
+    if (z.sw > z.cw) f.push(`${wo}: seitliches Scrollen (${z.sw} > ${z.cw})`);
+  };
+  if (z0.reiter !== 13 || z0.felder !== 13) f.push(`${z0.reiter} Reiter, ${z0.felder} Felder (erwartet 13 und 13)`);
+  f.push(...z0.fehler);
+  if (z0.richtung !== (w >= 900 ? "vertical" : "horizontal")) f.push(`aria-orientation ${z0.richtung}`);
+  genau(z0, 0, "beim Laden");
+  // jeden Bereich per Klick wählen (nach dem Überblenden): genau sein Feld, kein Text außerhalb von Fenster oder Kasten
+  for (let i = 0; i < 13; i++) {
+    await page.locator(`.k04 [role="tab"] >> nth=${i}`).click();
+    await page.waitForTimeout(750);
+    genau(await page.evaluate(reiterZustand), i, `Klick auf Bereich ${i + 1}`);
+    const u = await page.evaluate(textUeberlauf);
+    if (u.length) f.push(`Bereich ${i + 1}: Text läuft über: ${u.slice(0, 3).join("; ")}`);
+  }
+  // Tastatur: Fokus auf Bereich 5, dann Pfeiltasten (mit Umlauf), Pos1/Ende; der Fokus folgt der Wahl und ist sichtbar
+  await page.locator('.k04 [role="tab"] >> nth=4').click();
+  await page.waitForTimeout(50);
+  for (const [taste, ziel] of [["ArrowDown", 5], ["ArrowRight", 6], ["ArrowUp", 5], ["ArrowLeft", 4], ["End", 12], ["ArrowDown", 0], ["ArrowUp", 12], ["Home", 0]]) {
+    await page.keyboard.press(taste);
+    await page.waitForTimeout(750); // nach dem Überblenden
+    const z = await page.evaluate(reiterZustand);
+    genau(z, ziel, `Taste ${taste}`);
+    if (z.fokus !== ziel) f.push(`Taste ${taste}: Fokus auf ${z.fokus + 1} statt Reiter ${ziel + 1}`);
+    if (!z.fokusRing) f.push(`Taste ${taste}: kein sichtbarer Fokus`);
+  }
+  // Tab vom gewählten Reiter ins Feld, Umschalt+Tab zurück
+  await page.keyboard.press("Tab");
+  let z = await page.evaluate(reiterZustand);
+  if (z.fokus !== 13) f.push(`Tab vom Reiter: Fokus nicht im gewählten Feld (${z.fokus})`);
+  await page.keyboard.press("Shift+Tab");
+  z = await page.evaluate(reiterZustand);
+  if (z.fokus !== 0) f.push(`Umschalt+Tab: Fokus nicht zurück auf dem gewählten Reiter (${z.fokus})`);
+  // Wechsel: mit Bewegung blendet das Feld über; mit „Bewegung anhalten“ und „Bewegung reduzieren“ sofort
+  const wechsel = (i) =>
+    page.evaluate((i) => {
+      const r = document.querySelectorAll('.k04 [role="tab"]')[i];
+      r.click();
+      const feld = document.getElementById(r.getAttribute("aria-controls"));
+      const uebergaenge = feld.closest(".fn-buehne").getAnimations({ subtree: true }).length;
+      return { uebergaenge, deckkraft: Number(getComputedStyle(feld).opacity), sichtbar: getComputedStyle(feld).visibility };
+    }, i);
+  // (vor jedem Umschalten warten, bis die Übergänge davor zu Ende sind – längster 0,9 s)
+  let s = await wechsel(4);
+  if (!s.uebergaenge) f.push("mit Bewegung: kein Überblenden beim Wechsel");
+  await page.waitForTimeout(1100);
+  await page.evaluate(() => document.querySelector("[data-ruhe-knopf]").click());
+  await page.waitForTimeout(100);
+  s = await wechsel(6);
+  if (s.uebergaenge || s.deckkraft < 1 || s.sichtbar !== "visible") f.push(`„Bewegung anhalten“: Wechsel nicht sofort (${JSON.stringify(s)})`);
+  await page.evaluate(() => document.querySelector("[data-ruhe-knopf]").click());
+  await page.waitForTimeout(1100);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(100);
+  s = await wechsel(8);
+  if (s.uebergaenge || s.deckkraft < 1 || s.sichtbar !== "visible") f.push(`„Bewegung reduzieren“: Wechsel nicht sofort (${JSON.stringify(s)})`);
+  genau(await page.evaluate(reiterZustand), 8, "„Bewegung reduzieren“");
+  if (meldungen.length) f.push(`Konsole: ${[...new Set(meldungen)].join(" | ")}`);
+  await ctx.close();
+  return [!f.length, `${name} · Kapitel 4, Reiter · ${w}×${h}${f.length ? ": " + f.slice(0, 6).join(" · ") : ": 13 Reiter und 13 Felder, ARIA, jeder Bereich per Klick ohne Überlauf, Tastatur und Fokus, Überblenden bzw. sofortiger Wechsel"}`];
 }
 
 // --- Server mit den Headern aus _headers ---
@@ -623,11 +737,16 @@ try {
         const z = await page.evaluate(zustand);
         const f = endlageFehler(z);
         if (z.sw > z.cw) f.push(`seitliches Scrollen (${z.sw} > ${z.cw})`);
-        melde(!f.length, `${name} · ohne JavaScript · ${w}×${h}: Endlage, Strecken eingeklappt${f.length ? ": " + f.join(" · ") : ""}`);
+        // Kapitel 4: ohne Skript keine Reiter, alle 13 Felder (mit Überschrift) sichtbar
+        const r = await page.evaluate(reiterZustand);
+        const listeAus = await page.evaluate(() => getComputedStyle(document.querySelector('.k04 [role="tablist"]')).display === "none");
+        if (r.felder !== 13 || r.sichtbar.length !== 13 || !listeAus) f.push(`Kapitel 4: ${r.sichtbar.length} von ${r.felder} Feldern sichtbar, Reiter ${listeAus ? "ausgeblendet" : "sichtbar"}`);
+        melde(!f.length, `${name} · ohne JavaScript · ${w}×${h}: Endlage, Strecken eingeklappt, Kapitel 4 alle 13 Felder${f.length ? ": " + f.join(" · ") : ""}`);
         await ctx.close();
       }
       melde(...(await umschaltenPruefen(browser, name, ohneSd, w, h)));
     }
+    if (!ohneSd) for (const [w, h] of [[320, 568], [390, 844], [1440, 900]]) melde(...(await reiterPruefen(browser, name, w, h)));
     await browser.close();
   }
 } finally {
