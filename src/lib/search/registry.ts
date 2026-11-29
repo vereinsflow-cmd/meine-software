@@ -379,6 +379,15 @@ export const SEARCH_REGISTRY: StaticRegistryEntry[] = [
     keywords: ["zwei-faktor", "2fa", "authenticator", "passwort ändern", "sicherheit"],
   },
   {
+    id: "page:mein-beitrag",
+    category: "seiten",
+    title: "Mein Beitrag",
+    description: "Eigene Mitgliedsbeiträge: was offen ist, was bezahlt ist und wie du zahlst",
+    href: "/mein-beitrag",
+    iconKey: "beitrag",
+    keywords: ["beitrag", "mitgliedsbeitrag", "zahlen", "überweisung", "lastschrift", "guthaben"],
+  },
+  {
     id: "page:datenschutz",
     category: "seiten",
     title: "Datenschutz",

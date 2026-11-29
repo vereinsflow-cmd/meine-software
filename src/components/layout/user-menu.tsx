@@ -69,6 +69,11 @@ export function UserMenu({
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link href="/mein-beitrag">
+            <AREA_ICON.beitrag /> Mein Beitrag
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/datenschutz">
             <AREA_ICON.datenschutz /> Datenschutz
           </Link>

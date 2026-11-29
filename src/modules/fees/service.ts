@@ -79,7 +79,15 @@ const DEFAULT_SETTINGS: Omit<FeeSettings, "stored"> = {
 
 export async function getFeeSettings(ctx: TenantContext): Promise<FeeSettings> {
   assertFinance(ctx, "finance:read");
-  const row = await ctx.db.financeSettings.findUnique({ where: { clubId: ctx.clubId } });
+  return loadFeeSettings(ctx.db, ctx.clubId);
+}
+
+/** Einstellungen ohne Rechteprüfung – nur für Abläufe, die selbst prüfen („Mein Beitrag“ zeigt nur das eigene Mitglied). */
+export async function loadFeeSettings(
+  db: Pick<TenantTx, "financeSettings">,
+  clubId: string,
+): Promise<FeeSettings> {
+  const row = await db.financeSettings.findUnique({ where: { clubId } });
   if (!row) return { ...DEFAULT_SETTINGS, stored: false };
   return {
     feeInterval: row.feeInterval === "ONCE" ? "QUARTERLY" : row.feeInterval,
