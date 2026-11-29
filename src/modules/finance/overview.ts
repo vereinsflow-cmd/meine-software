@@ -23,6 +23,7 @@ import { curveStart, dailyBalances, type BalanceCurve } from "./balance-curve";
 import { overdueClose } from "./closing";
 import { monthLabel } from "./ledger-format";
 import { getDonationsPage } from "@/modules/donations/service";
+import { creditToApply } from "@/modules/fees/payments";
 import { feeRunDue } from "@/modules/fees/run";
 import { whoPays } from "@/modules/fees/service";
 import { getOpenPayments, unbookedPaidInvoiceCount, type OpenPayments } from "./service";
@@ -285,6 +286,7 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     missingReceipts,
     unbookedInvoices,
     recent,
+    credit,
   ] = await Promise.all([
     listAccounts(ctx),
     dailyBookingSums(ctx, today),
@@ -295,8 +297,23 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     // Seit Beginn des Kassenbuchs – auch Zahlungen aus abgeschlossenen Monaten (die bucht „Ins Kassenbuch“ im offenen Zeitraum).
     unbookedPaidInvoiceCount(ctx, setup.ledgerStartDate),
     listEntries(ctx, { pageSize: RECENT_ENTRIES }),
+    creditToApply(ctx),
   ]);
   due.push(...donationInfo.due);
+  // Beiträge: Guthaben aus früheren Zahlungen, das offene Beiträge desselben Zahlers decken kann.
+  if (credit.payers > 0)
+    due.push({
+      key: "credit-apply",
+      urgency: 38,
+      title:
+        credit.payers === 1
+          ? "Guthaben von 1 Zahler verrechnen"
+          : `Guthaben von ${credit.payers} Zahlern verrechnen`,
+      detail: `${formatEuroFromCents(credit.cents)} aus früheren Zahlungen decken offene Beiträge – ohne neue Buchung.`,
+      tone: "neutral",
+      href: "/finanzen/beitraege/offen",
+      actionLabel: canManage ? "Verrechnen" : "Ansehen",
+    });
   if (unbookedInvoices > 0)
     due.push({
       key: "invoices-unbooked",

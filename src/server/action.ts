@@ -59,6 +59,14 @@ const FINANCE_CODES = [
   "CHARGE_INVALID",
   "DONATION_INVALID",
   "DONATION_LOCKED",
+  "PAYMENT_INVALID",
+  "PAYMENT_LOCKED",
+  "PAYMENT_REVERSED",
+  "PAYMENT_EXCEEDED",
+  "CHARGE_NOT_OPEN",
+  "CHARGE_OVERPAID",
+  "ALLOCATION_INVALID",
+  "ALLOCATION_LOCKED",
 ] as const;
 /** Ohne Backtick: Prisma rahmt die Datenbankmeldung ein („Message: `PERIOD_LOCKED: …`“). */
 const FINANCE_MESSAGE = new RegExp(`(?:${FINANCE_CODES.join("|")}): ([^\n"\`]+)`);

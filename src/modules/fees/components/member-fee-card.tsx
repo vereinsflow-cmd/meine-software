@@ -14,6 +14,7 @@ import {
   MemberFinanceDialog,
   RemoveAssignmentButton,
 } from "./member-fee-dialogs";
+import { ApplyCreditButton, PaymentButton } from "./payment-dialogs";
 
 /**
  * Karte „Beitrag“ auf der Seite eines Mitglieds (nur mit Finanzrecht): Betrag im laufenden Zeitraum mit Erklärung, Zahler,
@@ -142,6 +143,17 @@ export function MemberFeeCard({
               </dd>
             </div>
           )}
+          {info.creditCents > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">Guthaben</dt>
+              <dd className="text-right tabular-nums">
+                {formatEuroFromCents(info.creditCents)}
+                <span className="block text-xs text-muted-foreground">
+                  wird mit dem nächsten Beitrag verrechnet
+                </span>
+              </dd>
+            </div>
+          )}
           {(info.paysFor.length > 0 || info.paysForFamilies.length > 0) && (
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">Zahlt für</dt>
@@ -202,6 +214,20 @@ export function MemberFeeCard({
 
         {info.canManage && options && (
           <div className="flex flex-wrap gap-2">
+            {/* Zahlung nur beim Zahler: Zahlt jemand anderes (Elternteil, Familie), erfasst man sie dort. */}
+            {payer === null && (
+              <PaymentButton
+                target={{ payerMemberId: memberId }}
+                variant={info.openCharges.count > 0 ? "default" : "outline"}
+              />
+            )}
+            {payer === null && info.creditCents > 0 && info.openCharges.count > 0 && (
+              <ApplyCreditButton
+                payerMemberId={memberId}
+                centsText={formatEuroFromCents(Math.min(info.creditCents, info.openCharges.cents))}
+                who={memberName}
+              />
+            )}
             <MemberFinanceDialog
               memberId={memberId}
               memberName={memberName}

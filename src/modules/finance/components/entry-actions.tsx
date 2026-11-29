@@ -1,7 +1,14 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { EllipsisIcon, HandHeartIcon, PaperclipIcon, PencilIcon, Undo2Icon } from "lucide-react";
+import {
+  BanknoteIcon,
+  EllipsisIcon,
+  HandHeartIcon,
+  PaperclipIcon,
+  PencilIcon,
+  Undo2Icon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +31,7 @@ import { useMoreActions } from "@/components/shared/more-actions";
 import { formatCalendarDate, formatEuroFromCents } from "@/lib/dates";
 import { AssignDonationDialog } from "@/modules/donations/components/assign-donation-dialog";
 import { EditDonationDialog } from "@/modules/donations/components/donation-dialog";
+import { EntryPaymentDialog } from "@/modules/fees/components/payment-dialogs";
 import type { EntryFormOptions, LedgerAttachmentDto } from "../ledger";
 import { reverseEntryAction } from "../ledger-actions";
 import type { EntryInput } from "../ledger-schemas";
@@ -36,13 +44,16 @@ export const LEDGER_FOCUS_ID = "kassenbuch-anzahl";
 /**
  * Menü „⋯“ einer Buchung: „Belege“ (ansehen, anhängen, Eigenbeleg), „Korrigieren“ (Storno und neue Buchung, vorausgefüllt)
  * und „Stornieren“ (mit Grund). Gelöscht wird nie – das Kassenbuch bleibt lückenlos. Bei Einnahmen der Kategorie „Spenden“
- * außerdem „Als Spende kennzeichnen“ (Spender eintragen, auch in abgeschlossenen Monaten) bzw. „Spende ändern“.
+ * außerdem „Als Spende kennzeichnen“ (Spender eintragen, auch in abgeschlossenen Monaten) bzw. „Spende ändern“; bei
+ * Einnahmen mit Beitragsgeld „Beiträgen zuordnen“. Eine Zahlung auf Beiträge lässt sich nicht korrigieren (nur stornieren
+ * und neu erfassen) – das Storno öffnet ihre Beiträge wieder.
  */
 export function EntryActions({
   entry,
   options,
   maxUploadMb,
   donations,
+  fees,
 }: {
   entry: {
     id: string;
@@ -63,9 +74,11 @@ export function EntryActions({
     lines: { lineId: string; amountCents: number; donationId: string | null }[];
     canAssign: boolean;
   };
+  /** Beiträge: „Beiträgen zuordnen“ möglich bzw. die Buchung ist eine Zahlung auf Beiträge. */
+  fees?: { canAssign: boolean; isPayment: boolean };
 }) {
   const { triggerRef, show, dialog } = useMoreActions<
-    "receipts" | "reverse" | "correct" | "assign" | "donation"
+    "receipts" | "reverse" | "correct" | "assign" | "donation" | "fees"
   >();
   // Welche Spenden-Zeile bzw. Spende das Fenster betrifft (eine Buchung mit zwei Spendern hat zwei Zeilen).
   const [assignLineId, setAssignLineId] = useState<string | null>(null);
@@ -89,6 +102,7 @@ export function EntryActions({
   const correct = dialog("correct");
   const assign = dialog("assign");
   const donation = dialog("donation");
+  const feesDialog = dialog("fees");
   return (
     <>
       <DropdownMenu>
@@ -137,7 +151,12 @@ export function EntryActions({
               {several && ` (${formatEuroFromCents(line.amountCents)})`}
             </DropdownMenuItem>
           ))}
-          {options && (
+          {fees?.canAssign && (
+            <DropdownMenuItem onSelect={() => show("fees")}>
+              <BanknoteIcon /> Beiträgen zuordnen
+            </DropdownMenuItem>
+          )}
+          {options && !fees?.isPayment && (
             <DropdownMenuItem onSelect={() => show("correct")}>
               <PencilIcon /> Korrigieren
             </DropdownMenuItem>
@@ -159,6 +178,7 @@ export function EntryActions({
       />
       <ReverseDialog
         entry={entry}
+        feePayment={Boolean(fees?.isPayment)}
         open={reverse.open}
         onOpenChange={reverse.onOpenChange}
         onCloseAutoFocus={closeFocus(reverse.onCloseAutoFocus)}
@@ -180,7 +200,15 @@ export function EntryActions({
           onCloseAutoFocus={donation.onCloseAutoFocus}
         />
       )}
-      {options && (
+      {fees?.canAssign && (
+        <EntryPaymentDialog
+          entryId={entry.id}
+          open={feesDialog.open}
+          onOpenChange={feesDialog.onOpenChange}
+          onCloseAutoFocus={feesDialog.onCloseAutoFocus}
+        />
+      )}
+      {options && !fees?.isPayment && (
         <EntryDialog
           options={options}
           defaults={entry.defaults}
@@ -197,12 +225,15 @@ export function EntryActions({
 
 function ReverseDialog({
   entry,
+  feePayment,
   open,
   onOpenChange,
   onCloseAutoFocus,
   onDone,
 }: {
   entry: { id: string; label: string; description: string; reversalDate: Date; transfer: boolean };
+  /** Die Buchung ist eine Zahlung auf Beiträge – die sind danach wieder offen. */
+  feePayment: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCloseAutoFocus: (event: Event) => void;
@@ -248,6 +279,8 @@ function ReverseDialog({
             {formatCalendarDate(entry.reversalDate)} aufgehoben
             {entry.transfer ? " – bei einer Umbuchung beide Hälften" : ""}. Beide bleiben im
             Kassenbuch sichtbar.
+            {feePayment &&
+              " Die Zahlung auf Beiträge wird damit aufgehoben: Die Beiträge sind danach wieder offen."}
           </DialogDescription>
         </DialogHeader>
         <form method="post" onSubmit={submit} noValidate className="grid gap-4">

@@ -15,6 +15,8 @@ import { FinanceHeader } from "@/modules/finance/components/finance-header";
 import { financeTabCounts } from "@/modules/finance/overview";
 import { ChargesTable } from "@/modules/fees/components/charges-table";
 import { FeesNav } from "@/modules/fees/components/fees-nav";
+import { ApplyCreditButton } from "@/modules/fees/components/payment-dialogs";
+import { creditToApply } from "@/modules/fees/payments";
 import { listCharges, type ChargeFilter } from "@/modules/fees/run";
 import { requirePageContext } from "@/server/tenancy/context";
 
@@ -45,9 +47,10 @@ export default async function OpenChargesPage({
   const filter = FILTERS.find((f) => f.key === param(params, "status"))?.key ?? "offen";
   const page = Math.max(1, Number(param(params, "seite") ?? "1") || 1);
   const q = param(params, "q");
-  const [result, counts] = await Promise.all([
+  const [result, counts, credit] = await Promise.all([
     listCharges(ctx, { filter, q, page, pageSize: PAGE_SIZE }),
     financeTabCounts(ctx),
+    creditToApply(ctx),
   ]);
   const href = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
@@ -72,6 +75,26 @@ export default async function OpenChargesPage({
         counts={counts}
       />
       <FeesNav />
+
+      {credit.payers > 0 && (
+        <div className="grid gap-3 rounded-xl border bg-card p-4 text-sm sm:flex sm:items-center sm:justify-between">
+          <p>
+            <span className="font-medium">
+              {credit.payers === 1
+                ? "1 Zahler hat Guthaben"
+                : `${credit.payers} Zahler haben Guthaben`}
+            </span>{" "}
+            aus früheren Zahlungen – {formatEuroFromCents(credit.cents)} lassen sich mit ihren
+            offenen Beiträgen verrechnen.
+          </p>
+          {canManage && (
+            <ApplyCreditButton
+              centsText={formatEuroFromCents(credit.cents)}
+              who={credit.payers === 1 ? "1 Zahler" : `${credit.payers} Zahlern`}
+            />
+          )}
+        </div>
+      )}
 
       {result.counts.alle === 0 && !q ? (
         <EmptyState

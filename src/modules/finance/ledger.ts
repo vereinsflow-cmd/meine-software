@@ -20,6 +20,12 @@ import { env } from "@/server/env";
 import { badRequest, conflict, notFound, validationFailed } from "@/server/errors";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { carryOverDonation } from "@/modules/donations/ledger-hooks";
+import {
+  assertCorrectable,
+  beforeReversal,
+  feeCategoryIds,
+  feeShareOf,
+} from "@/modules/fees/ledger-hooks";
 import { assertFinance, canFinance } from "./access";
 import type { DaySum } from "./balance-curve";
 import {
@@ -549,6 +555,9 @@ async function reverseInTx(
           orderBy: { number: "asc" },
         })
       : [original];
+  // Eine Einnahme kann eine Zahlung auf Beiträge sein: Das Storno löst dann ihre Zuordnungen (Trigger) – unter der Sperre
+  // „Beiträge“, genommen vor dem Nummernkreis wie bei jeder Zahlung.
+  await beforeReversal(tx, ctx.clubId, original);
   const bookingDate = await reversalDate(tx, ctx.clubId, original.bookingDate);
   const originalLabel = entryNumber(original.year, original.number);
   const labels: string[] = [];
@@ -601,6 +610,7 @@ export async function correctEntry(
   const { id, reason } = parseInput(reverseSchema, { id: input.id, reason: input.reason });
   const data = parseInput(entrySchema, input.entry);
   return ctx.db.$transaction(async (tx) => {
+    await assertCorrectable(tx, id);
     const reversed = await reverseInTx(tx, ctx, id, reason);
     const invoice = await invoiceForEntry(tx, ctx, data);
     const entry = await prepareEntry(tx, data);
@@ -813,6 +823,18 @@ export interface LedgerEntryDto {
    * abgeschlossenen Monaten (es wird nichts gebucht).
    */
   canAssignDonation: boolean;
+  /**
+   * Zahlung auf Beiträge (Etappe 8), solange sie gilt: Zahler, die Beiträge, denen sie zugeordnet ist, und was davon noch
+   * Guthaben ist.
+   */
+  feePayment: {
+    payerMemberId: string;
+    payerName: string;
+    charges: { id: string; number: string }[];
+    creditCents: number;
+  } | null;
+  /** „Beiträgen zuordnen“ im Menü „⋯“: geltende Einnahme mit Beitragsgeld, die noch keine Zahlung ist. */
+  canAssignFees: boolean;
 }
 
 export interface LedgerFilter {
@@ -843,6 +865,22 @@ const entryInclude = {
   },
   reversedBy: { select: { id: true, year: true, number: true } },
   reversalOf: { select: { id: true, year: true, number: true } },
+  feePayment: {
+    select: {
+      payerMemberId: true,
+      payerName: true,
+      amountCents: true,
+      reversedAt: true,
+      allocations: {
+        where: { releasedAt: null },
+        orderBy: { createdAt: "asc" },
+        select: {
+          amountCents: true,
+          charge: { select: { id: true, year: true, number: true } },
+        },
+      },
+    },
+  },
   attachments: {
     orderBy: { attachedAt: "asc" },
     include: {
@@ -853,7 +891,22 @@ const entryInclude = {
 
 type EntryRow = Prisma.LedgerEntryGetPayload<{ include: typeof entryInclude }>;
 
-function entryDto(row: EntryRow, canManage: boolean): LedgerEntryDto {
+/** „B-2026-0412“ (wie `chargeNumber` in fees/run – hier ohne Abhängigkeit zum Beitragslauf). */
+const chargeLabel = (year: number, number: number) =>
+  `B-${year}-${String(number).padStart(4, "0")}`;
+
+function entryDto(row: EntryRow, canManage: boolean, feeCategories: Set<string>): LedgerEntryDto {
+  const payment = row.feePayment && !row.feePayment.reversedAt ? row.feePayment : null;
+  const paymentCharges = payment
+    ? [
+        ...new Map(
+          payment.allocations.map((a) => [
+            a.charge.id,
+            { id: a.charge.id, number: chargeLabel(a.charge.year, a.charge.number) },
+          ]),
+        ).values(),
+      ]
+    : [];
   const donationLines =
     row.kind === "STANDARD"
       ? row.lines
@@ -917,6 +970,20 @@ function entryDto(row: EntryRow, canManage: boolean): LedgerEntryDto {
       row.kind === "STANDARD" &&
       !row.reversedBy &&
       donationLines.some((line) => line.donationId === null),
+    feePayment: payment && {
+      payerMemberId: payment.payerMemberId,
+      payerName: payment.payerName,
+      charges: paymentCharges,
+      creditCents:
+        payment.amountCents - payment.allocations.reduce((sum, a) => sum + a.amountCents, 0),
+    },
+    canAssignFees:
+      canManage &&
+      row.kind === "STANDARD" &&
+      row.amountCents > 0 &&
+      !row.reversedBy &&
+      !row.feePayment &&
+      feeShareOf(row.lines, feeCategories) > 0,
   };
 }
 
@@ -996,16 +1063,19 @@ export async function listEntries(
   ]);
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(Math.max(filter.page ?? 1, 1), pageCount);
-  const rows = await ctx.db.ledgerEntry.findMany({
-    where,
-    include: entryInclude,
-    orderBy: [{ bookingDate: "desc" }, { year: "desc" }, { number: "desc" }],
-    skip: (page - 1) * pageSize,
-    take: pageSize,
-  });
+  const [rows, feeCategories] = await Promise.all([
+    ctx.db.ledgerEntry.findMany({
+      where,
+      include: entryInclude,
+      orderBy: [{ bookingDate: "desc" }, { year: "desc" }, { number: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    feeCategoryIds(ctx.db),
+  ]);
   const canManage = canFinance(ctx, "finance:manage");
   return {
-    entries: rows.map((row) => entryDto(row, canManage)),
+    entries: rows.map((row) => entryDto(row, canManage, feeCategories)),
     total,
     page,
     pageCount,
@@ -1016,9 +1086,12 @@ export async function listEntries(
 
 export async function getEntry(ctx: TenantContext, id: string): Promise<LedgerEntryDto> {
   assertFinance(ctx, "finance:read");
-  const row = await ctx.db.ledgerEntry.findFirst({ where: { id }, include: entryInclude });
+  const [row, feeCategories] = await Promise.all([
+    ctx.db.ledgerEntry.findFirst({ where: { id }, include: entryInclude }),
+    feeCategoryIds(ctx.db),
+  ]);
   if (!row) throw notFound("Die Buchung");
-  return entryDto(row, canFinance(ctx, "finance:manage"));
+  return entryDto(row, canFinance(ctx, "finance:manage"), feeCategories);
 }
 
 // ---------------------------------------------------------------------------------------------

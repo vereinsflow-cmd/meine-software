@@ -134,17 +134,29 @@ export function RevertRunDialog({ id, label }: { id: string; label: string }) {
   );
 }
 
-/** „Beitrag streichen“ – nur offen und unbezahlt, mit Grund. */
+/**
+ * „Beitrag streichen“ – nur offen und unbezahlt, mit Grund. Mit eigenem Knopf oder (mit `open`/`onOpenChange`) von außen
+ * geöffnet, z. B. aus dem Menü „⋯“ einer Zeile.
+ */
 export function VoidChargeDialog({
   id,
   number,
   variant = "outline",
+  open: controlledOpen,
+  onOpenChange,
+  onCloseAutoFocus,
 }: {
   id: string;
   number: string;
   variant?: "outline" | "ghost";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlled ? controlledOpen : ownOpen;
+  const setOpen = (next: boolean) => (controlled ? onOpenChange?.(next) : setOwnOpen(next));
   const { form, onSubmit, isPending, formError } = useActionForm({
     schema: chargeVoidSchema,
     defaultValues: { id, reason: "" },
@@ -155,17 +167,19 @@ export function VoidChargeDialog({
     },
   });
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant={variant}
-          size={variant === "ghost" ? "sm" : "default"}
-          aria-label={`Beitrag ${number} streichen`}
-        >
-          Streichen
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={(next) => !isPending && setOpen(next)}>
+      {!controlled && (
+        <DialogTrigger asChild>
+          <Button
+            variant={variant}
+            size={variant === "ghost" ? "sm" : "default"}
+            aria-label={`Beitrag ${number} streichen`}
+          >
+            Streichen
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Beitrag {number} streichen?</DialogTitle>
           <DialogDescription>
