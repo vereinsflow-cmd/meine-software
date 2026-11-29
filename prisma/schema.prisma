@@ -557,6 +557,7 @@ model Club {
   sepaMandates           SepaMandate[]
   chargeReminders        ChargeReminder[]
   financeBudgets         FinanceBudget[]
+  financePurges          FinancePurge[]
   directDebitBatches     DirectDebitBatch[]
   directDebitItems       DirectDebitItem[]
   donors                 Donor[]
@@ -1406,6 +1407,12 @@ model FinanceSettings {
   reminderIntervalDays     Int            @default(14)
   /// Mahngebühr ab der Mahnung (Stufe 2) in Cent, 0 = keine.
   dunningFeeCents          Int            @default(0)
+  // --- Aufbewahrung (Etappe 22) ---------------------------------------------------------------------
+  /// Bereinigen angehalten (z. B. Betriebsprüfung, Rechtsstreit – § 147 Abs. 3 Satz 5 AO): seit wann, warum, von wem. Solange
+  /// es gesetzt ist, bereinigt die Aufbewahrungsroutine nichts aus den Finanzen dieses Vereins.
+  retentionHoldSince       DateTime?      @db.Timestamptz(3)
+  retentionHoldReason      String?
+  retentionHoldById        String?
   updatedById              String?
   createdAt                DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime       @updatedAt @db.Timestamptz(3)
@@ -1654,8 +1661,6 @@ model AuditLog {
   @@index([actorUserId, createdAt])
 }
 
-/// Monatsabschluss: bis `closedThrough` festgeschrieben. Kontostände, Zahl der Buchungen und Prüfsumme setzt die
-/// Datenbank (Migration finance_closing); die Prüfsumme ist mit der des Vormonats verkettet. Unveränderlich.
 /// Topf (Etappe 19, docs/adr/0020-toepfe.md): Plan für die Ausgaben einer Abteilung in einem Geschäftsjahr oder einer
 /// Veranstaltung. Verbraucht wird er durch Buchungen mit dieser Abteilung (im Jahr) bzw. Veranstaltung; auf Wunsch füllen
 /// Einnahmen mit ihr den Topf wieder auf. Eine Planzahl – änderbar und löschbar (protokolliert), keine Buchung, keine Sperre.
@@ -1684,6 +1689,24 @@ model FinanceBudget {
   @@unique([clubId, eventId])
 }
 
+/// Bereinigung nach Ablauf der Aufbewahrungsfrist (Etappe 22, docs/adr/0022-aufbewahrung.md): Jeder Lauf der
+/// Aufbewahrungsroutine, der in einem Jahr etwas bereinigt hat, hinterlässt hier einen Eintrag – nur Anzahlen, keine Inhalte.
+/// `counts.ledger` sagt, ob dabei das Kassenbuch des Jahres bereinigt wurde. Nur hinzufügen (Trigger).
+model FinancePurge {
+  id       String   @id @default(uuid(7))
+  clubId   String
+  year     Int
+  purgedAt DateTime @default(now()) @db.Timestamptz(3)
+  counts   Json
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, year])
+}
+
+/// Monatsabschluss: bis `closedThrough` festgeschrieben. Kontostände, Zahl der Buchungen und Prüfsumme setzt die
+/// Datenbank (Migration finance_closing); die Prüfsumme ist mit der des Vormonats verkettet. Unveränderlich.
 model FinancePeriodClose {
   id            String          @id @default(uuid(7))
   clubId        String

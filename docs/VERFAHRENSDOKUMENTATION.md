@@ -1,4 +1,4 @@
-# Verfahrensdokumentation Kassenbuch (Fassung 8, November 2026)
+# Verfahrensdokumentation Kassenbuch (Fassung 9, November 2026)
 
 Diese Beschreibung erklärt, wie VereinsFlow das Kassenbuch eines Vereins führt – für den Verein selbst, für Kassenprüfer
 und für das Finanzamt (GoBD, Rz. 151 ff.). Sie gilt für jeden Verein, der das Kassenbuch in VereinsFlow nutzt; der Verein
@@ -78,7 +78,8 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
 - Hochgeladene Belege sind Dokumente der Stufe „Nur Finanzen“. Dateien werden beim Hochladen auf Typ und Inhalt geprüft
   und unter einem zufälligen Namen gespeichert.
 - **Aufbewahrung:** Hängt ein Dokument an einer Buchung, bleibt es bis zum 31.12. des achten Jahres nach dem Buchungsjahr
-  gesperrt (kein Papierkorb, kein Löschen) – geprüft in der Datenbank. Ein Beleg lässt sich nur entfernen, solange der
+  gesperrt (kein Papierkorb, kein Löschen) – geprüft in der Datenbank. Entfernt wird ein Beleg mit dem Jahr seiner Buchung
+  (Abschnitt 9), also nach 10 Jahren. Ein Beleg lässt sich nur entfernen, solange der
   Monat der Buchung nicht abgeschlossen ist; die Rechnung, die eine Buchung bezahlt, bleibt immer angehängt.
 - Papierbelege bewahrt der Verein zusätzlich nach seinen eigenen Regeln auf (Ort: ______________________).
 
@@ -158,6 +159,18 @@ bleibt die einzige Aufzeichnung des Geldes.
   bleiben 10 volle Jahre (sie enthalten bei den Spenden keine Namen und Anschriften). Personenbezogene Angaben in
   Buchungen und Spenden (Name des Gegenübers bzw. Spenders) bleiben bis zum Ende der Frist erhalten (Art. 17 Abs. 3 lit. b
   DSGVO); wird ein Mitglied anonymisiert, bleiben Name und Anschrift als gesperrte Momentaufnahme beim Spender.
+- **Nach Ablauf der Frist** ([ADR-0022](adr/0022-aufbewahrung.md)) bereinigt VereinsFlow die Daten von selbst,
+  10 Jahre ab Ende des Jahres ihrer letzten Änderung: Ein Jahr des Kassenbuchs kommt dran, wenn auch alle seine Abschlüsse
+  und Kassenstürze ihre Frist hinter sich haben (der Dezember-Abschluss vom Januar zählt zum neuen Jahr), und nur nach den
+  Jahren davor. Dann werden Buchungstexte, Gegenüber, Notizen und die Verknüpfung zur gebuchten Rechnung geleert und Belege,
+  Monatsabschlüsse und Kassenstürze des Jahres gelöscht – Nummern, Tage, Beträge, Konten, Kategorien und Bereiche bleiben,
+  sodass Kontostände, Kassenberichte und die Prüfsummen der späteren Abschlüsse weiter stimmen. Erledigte Beiträge,
+  Zahlungen, Lastschriften und Mandate verlieren Namen, Texte und Kontodaten; Spenden, Zuwendungsbestätigungen (Doppel),
+  Spender ohne Spenden und Umsätze vom Kontoauszug werden gelöscht. Statt eines Textes steht dann „Bereinigt“.
+- **Anhalten:** Solange Unterlagen noch gebraucht werden (Betriebsprüfung, Rechtsstreit, offene Steuerfestsetzung – § 147
+  Abs. 3 Satz 5 AO), hält der Kassenwart das Bereinigen auf der Seite „Abschluss“ mit Grund an; dann bleibt alles. Die Seite
+  zeigt je Jahr, bis wann es aufbewahrt wird und wann es bereinigt wurde. Jede Bereinigung steht mit ihren Anzahlen (ohne
+  Inhalte) im Änderungsprotokoll.
 
 ## 10. Änderungen an dieser Dokumentation
 
@@ -171,3 +184,4 @@ bleibt die einzige Aufzeichnung des Geldes.
 | 6       | 29.11.2026 | Erinnerungen, Mahngebühr, Ausbuchen.                           |
 | 7       | 29.11.2026 | Zuwendungsbestätigungen: Doppel, Storno, Zweitschrift.         |
 | 8       | 29.11.2026 | Kassenbericht, Export des Buchungsjournals.                    |
+| 9       | 29.11.2026 | Bereinigen nach Ablauf der Aufbewahrungsfrist, Anhalten.       |

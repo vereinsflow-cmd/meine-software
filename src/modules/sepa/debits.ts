@@ -20,6 +20,7 @@ import { entryNumber } from "@/modules/finance/ledger-format";
 import { lockCharges } from "@/modules/fees/ledger-hooks";
 import { paymentParts } from "@/modules/fees/payment-plan";
 import { chargeNumber } from "@/modules/fees/run";
+import { PURGED_TEXT } from "@/modules/finance/retention-rules";
 import { earliestCollection, isBusinessDay } from "./business-days";
 import { mandateExpired } from "./format";
 import { buildPain008 } from "./pain008";
@@ -417,6 +418,11 @@ export async function debitFile(
         "Die IBAN des Vereinskontos fehlt – bitte unter Einstellungen → Lastschrift eintragen.",
       );
     const items = batch.items.map((item) => {
+      // Nach Ablauf der Aufbewahrungsfrist bereinigt (Etappe 22): Die Kontodaten sind weg, die Datei lässt sich nicht mehr bauen.
+      if (item.mandate.accountHolder === PURGED_TEXT)
+        throw conflict(
+          `Die Kontodaten zum Mandat ${item.mandate.reference} sind nach Ablauf der Aufbewahrungsfrist bereinigt – die SEPA-Datei dieses Einzugs lässt sich nicht mehr erstellen.`,
+        );
       const debtorIban = mandateIban(ctx.clubId, item.mandate);
       if (!debtorIban)
         throw conflict(

@@ -12,6 +12,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/client";
 import { anonymizeMemberData } from "@/server/privacy/anonymize";
 import { deleteFile } from "@/server/storage/files";
+import { purgeFinance } from "./finance-retention";
 
 /**
  * Aufbewahrungsfristen (DSGVO: Speicherbegrenzung). Die Fristen legt jeder Verein in den Einstellungen fest
@@ -21,6 +22,8 @@ import { deleteFile } from "@/server/storage/files";
  *  - Änderungsprotokoll: Einträge älter als `auditMonths` werden gelöscht (nur die Aufbewahrungsroutine darf das).
  *  - Feste Fristen ohne Einstellung: gelöschte Dokumente, erledigte Support-Meldungen, Beitrittsanträge, Anwesenheit
  *    (24 Monate nach dem Termin).
+ *  - Finanzen (Etappe 22): nach 10 Jahren bereinigt (`purgeFinance`, ./finance-retention.ts) – außer der Verein hat das
+ *    Bereinigen angehalten; dann bleiben auch die Einträge der Finanzen im Änderungsprotokoll.
  *
  * Jede Anonymisierung läuft in einer eigenen Transaktion und hinterlässt einen Protokolleintrag (ohne Namen). Scheitert ein
  * Mitglied oder ein Verein, wird das ohne Namen protokolliert und gezählt (`failed`); die übrigen Mitglieder, Vereine und die
@@ -41,6 +44,10 @@ export interface RetentionResult {
   applicationsPurged: number;
   /** Gelöschte Anwesenheiten (Termin liegt mehr als 24 Monate zurück). */
   attendancePurged: number;
+  /** Jahre (je Verein), in denen Finanzdaten nach Ablauf der Frist bereinigt wurden. */
+  financeYearsPurged: number;
+  /** Dabei endgültig gelöschte Dateien (Belege, Spendennachweise, gebuchte Rechnungen). */
+  financeDocumentsPurged: number;
   /** Mitglieder bzw. Vereine, bei denen die Bearbeitung fehlschlug (Details im Server-Protokoll, ohne Namen). */
   failed: number;
 }
@@ -176,6 +183,8 @@ export async function applyRetention(now: Date = new Date()): Promise<RetentionR
     ticketsPurged: 0,
     applicationsPurged: 0,
     attendancePurged: 0,
+    financeYearsPurged: 0,
+    financeDocumentsPurged: 0,
     failed: 0,
   };
   const clubs = await prisma.club.findMany({ select: { id: true, settings: true } });
@@ -196,7 +205,7 @@ export async function applyRetention(now: Date = new Date()): Promise<RetentionR
   return result;
 }
 
-/** Die Fristen EINES Vereins: Papierkorb, ausgetretene Mitglieder, Änderungsprotokoll. */
+/** Die Fristen EINES Vereins: Papierkorb, ausgetretene Mitglieder, Finanzen, Änderungsprotokoll. */
 async function applyClubRetention(
   club: { id: string; settings: Prisma.JsonValue },
   now: Date,
@@ -244,9 +253,25 @@ async function applyClubRetention(
         result.leftAnonymized += 1;
   }
 
+  // Finanzen nach Ablauf der Frist bereinigen (eigene Transaktion; angehalten → nichts). Ein Fehler hält das
+  // Änderungsprotokoll nicht auf – der nächste Lauf versucht es erneut.
+  try {
+    const finance = await purgeFinance(club.id, now);
+    result.financeYearsPurged += finance.years;
+    result.financeDocumentsPurged += finance.documents;
+  } catch (error) {
+    result.failed += 1;
+    logRetentionError(`Bereinigung der Finanzen fehlgeschlagen (Verein ${club.id})`, error);
+  }
+  const held = await prisma.financeSettings.count({
+    where: { clubId: club.id, retentionHoldSince: { not: null } },
+  });
+
   const auditCutoff = subtractMonths(now, retention.auditMonths);
-  // Einträge der Finanzen gehören zu den Büchern (§ 147 AO: 10 Jahre ab Ende des Kalenderjahres) – sie bleiben so lange.
-  const financeCutoff = startOfBerlinDate(berlinParts(now).year - 10, 1, 1);
+  // Einträge der Finanzen gehören zu den Büchern (§ 147 AO: 10 Jahre ab Ende des Kalenderjahres) – sie bleiben so lange,
+  // bei angehaltenem Bereinigen ganz.
+  const financeCutoff =
+    held > 0 ? new Date(0) : startOfBerlinDate(berlinParts(now).year - 10, 1, 1);
   result.auditDeleted += await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('vereinsflow.audit_purge', 'on', true)`;
     return (

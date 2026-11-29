@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalculatorIcon, LockIcon } from "lucide-react";
+import { ArchiveIcon, CalculatorIcon, LockIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CARD_TITLE, Card, CardContent } from "@/components/ui/card";
 import {
@@ -33,26 +33,34 @@ import {
   ClosePeriodButton,
 } from "@/modules/finance/components/close-period-button";
 import { FinanceHeader } from "@/modules/finance/components/finance-header";
+import {
+  HoldRetentionButton,
+  ResumeRetentionButton,
+} from "@/modules/finance/components/retention-hold";
 import { formatSignedEuro } from "@/modules/finance/ledger-format";
 import { financeTabCounts } from "@/modules/finance/overview";
+import { getRetentionOverview, type RetentionOverview } from "@/modules/finance/retention";
+import type { RetentionStatus } from "@/modules/finance/retention-rules";
 import { requirePageContext, type TenantContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Monatsabschluss" };
 
 /**
  * Monatsabschluss: der nächste offene Monat mit Checkliste (Belege, Kassensturz, bezahlte Rechnungen) und seinen Zahlen,
- * darunter die bisherigen Abschlüsse mit Prüfsumme und die letzten Kassenstürze. Abschließen darf, wer die Finanzen
- * bearbeitet; ansehen alle mit Finanzrecht (z. B. Kassenprüfer).
+ * darunter die bisherigen Abschlüsse mit Prüfsumme, die letzten Kassenstürze und die Aufbewahrung (Etappe 22: bis wann jedes
+ * Jahr bleibt, was schon bereinigt ist, Anhalten). Abschließen und Anhalten darf, wer die Finanzen bearbeitet; ansehen alle
+ * mit Finanzrecht (z. B. Kassenprüfer).
  */
 export default async function ClosingPage() {
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
   const canManage = canFinance(ctx, "finance:manage");
-  const [preview, closes, cashCounts, counts] = await Promise.all([
+  const [preview, closes, cashCounts, counts, retention] = await Promise.all([
     closePreview(ctx),
     listPeriodCloses(ctx),
     listCashCounts(ctx, 5),
     financeTabCounts(ctx),
+    getRetentionOverview(ctx),
   ]);
 
   if (!preview) {
@@ -272,7 +280,121 @@ export default async function ClosingPage() {
           </ul>
         )}
       </PageSection>
+
+      {retention && <RetentionSection retention={retention} canManage={canManage} />}
     </PageStack>
+  );
+}
+
+const RETENTION_STATUS: Record<Exclude<RetentionStatus, "purged">, string> = {
+  running: "Frist läuft",
+  due: "Frist abgelaufen – wird bereinigt",
+  held: "Angehalten",
+};
+
+/**
+ * Aufbewahrung (Etappe 22): je Jahr des Kassenbuchs, bis wann es bleibt und ob es schon bereinigt ist; das Anhalten mit Grund;
+ * die letzten Bereinigungen mit ihren Anzahlen. Schlicht wie die Kassenstürze – eine Tabelle, kein Diagramm.
+ */
+function RetentionSection({
+  retention,
+  canManage,
+}: {
+  retention: RetentionOverview;
+  canManage: boolean;
+}) {
+  const { hold } = retention;
+  return (
+    <PageSection id="aufbewahrung-titel" title="Aufbewahrung">
+      <div className="grid max-w-3xl gap-4">
+        <p className="text-sm text-muted-foreground">
+          Bücher, Abschlüsse, Beiträge und Spenden bleiben 10 Jahre ab Ende des Jahres, in dem sie
+          zuletzt geändert wurden – die Belege mit ihrem Jahr. Danach bereinigt VereinsFlow sie von
+          selbst: Namen, Texte, Kontodaten und Belege werden entfernt, Spenden und Kontoauszüge
+          gelöscht. Beträge bleiben, damit Kontostände und Kassenberichte weiter stimmen.
+        </p>
+        {hold ? (
+          <div className="grid gap-2 border-l-2 border-amber-500 py-1 pl-3">
+            <p className="font-medium">Bereinigen angehalten seit {formatDate(hold.since)}</p>
+            <p className="text-sm break-words text-muted-foreground">
+              {hold.reason}
+              {hold.by && ` – ${hold.by}`}
+            </p>
+            {canManage && (
+              <div>
+                <ResumeRetentionButton />
+              </div>
+            )}
+          </div>
+        ) : (
+          canManage && (
+            <div>
+              <HoldRetentionButton />
+            </div>
+          )
+        )}
+        {retention.years.length === 0 ? (
+          <CompactEmpty card icon={<ArchiveIcon />} accent="slate" title="Noch keine Buchungen">
+            Sobald gebucht wird, steht hier je Jahr, bis wann es aufbewahrt wird.
+          </CompactEmpty>
+        ) : (
+          <TableCard>
+            <Table>
+              <caption className="sr-only">
+                Aufbewahrung je Jahr des Kassenbuchs, neuestes zuerst
+              </caption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Jahr</TableHead>
+                  <TableHead>Aufbewahren bis</TableHead>
+                  <TableHead>Stand</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {retention.years.map((row) => (
+                  <TableRow key={row.year}>
+                    <TableCell className="font-medium tabular-nums">{row.year}</TableCell>
+                    <TableCell className="tabular-nums">
+                      {formatCalendarDate(row.retainUntil)}
+                    </TableCell>
+                    <TableCell
+                      className={cn(
+                        "whitespace-normal",
+                        row.status === "running"
+                          ? "text-muted-foreground"
+                          : row.status === "held" && "text-amber-700 dark:text-amber-400",
+                      )}
+                    >
+                      {row.purgedAt
+                        ? `Bereinigt am ${formatDate(row.purgedAt)}`
+                        : RETENTION_STATUS[row.status === "purged" ? "running" : row.status]}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableCard>
+        )}
+        {retention.purges.length > 0 && (
+          <div className="grid gap-1">
+            <h3 className="text-sm font-semibold">Zuletzt bereinigt</h3>
+            <ul className="grid">
+              {retention.purges.map((purge) => (
+                <li key={purge.id} className="border-t py-2.5 text-sm break-words first:border-t-0">
+                  <span className="font-medium">
+                    {formatDate(purge.purgedAt)} · {purge.year}
+                    {purge.ledger && " · Kassenbuch"}
+                  </span>
+                  {purge.summary && (
+                    <span className="block text-muted-foreground">{purge.summary}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </PageSection>
   );
 }
 

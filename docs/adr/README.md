@@ -26,5 +26,6 @@ Abweichungen von den üblichen Standardlösungen. Eine Entscheidung wird nicht g
 | 0019 | [Berichte und Export: Kassenbericht aus den Buchungen, Buchungsjournal als CSV](0019-berichte-export.md)                         | gültig |
 | 0020 | [Töpfe: Plan je Abteilung und Veranstaltung, verbraucht durch die Buchungen](0020-toepfe.md)                                     | gültig |
 | 0021 | [„Mein Beitrag“: jedes Mitglied sieht seine eigenen Beiträge, ohne Finanzrecht](0021-mein-beitrag.md)                            | gültig |
+| 0022 | [Aufbewahrung der Finanzen: nach Ablauf der Frist bereinigen statt löschen](0022-aufbewahrung.md)                                | gültig |
 
 Vorlage für neue Einträge: Titel, Status, Kontext, Entscheidung, Folgen (Vor- und Nachteile, was nun zu beachten ist).
