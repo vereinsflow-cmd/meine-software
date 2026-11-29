@@ -1,6 +1,7 @@
 import { formatCalendarDate } from "@/lib/dates";
 import { EXEMPTION_KIND_LABEL } from "./format";
-import { taxValidity, type TaxSettings, type TaxValidity } from "./tax-validity";
+import { exemptionSentence } from "./receipt-document";
+import { receiptTaxFrom, taxValidity, type TaxSettings, type TaxValidity } from "./tax-validity";
 
 /**
  * „Beleg für den vereinfachten Zuwendungsnachweis“ (bis 300 €, § 50 Abs. 4 Satz 1 Nr. 2 Buchst. b EStDV) – rein, ohne
@@ -58,11 +59,8 @@ export function simplifiedProof(input: SimplifiedProofInput): SimplifiedProof {
 
   const paragraphs: string[] = [];
   if (settings && tax.state !== "MISSING") {
-    const date = formatCalendarDate(tax.date);
     paragraphs.push(
-      tax.kind === "FINDING_60A"
-        ? `Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom Finanzamt ${settings.taxOffice}, StNr. ${settings.taxNumber} mit Bescheid vom ${date} nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung ${settings.taxPurposesStatute}.`
-        : `Wir sind wegen Förderung ${settings.taxPurposes} nach dem Freistellungsbescheid bzw. nach der Anlage zum Körperschaftsteuerbescheid des Finanzamtes ${settings.taxOffice} StNr. ${settings.taxNumber}, vom ${date} für den letzten Veranlagungszeitraum ${settings.exemptionLastYear} nach § 5 Abs. 1 Nr. 9 des Körperschaftsteuergesetzes von der Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der Gewerbesteuer befreit.`,
+      exemptionSentence(receiptTaxFrom(settings, tax)),
       `Die Zuwendung wird nur zur Förderung ${settings.taxPurposes} verwendet.`,
       "Es handelt sich um eine Spende, nicht um einen Mitgliedsbeitrag.",
       "Dieser Beleg gilt nur zusammen mit dem Kontoauszug bzw. der Buchungsbestätigung der Bank und nur für Spenden bis 300 €. Daraus müssen Name und Konto von Spender und Verein, der Betrag und der Buchungstag hervorgehen. Beides bitte zusammen aufbewahren.",

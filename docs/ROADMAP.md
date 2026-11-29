@@ -5,12 +5,12 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 
 ## Zuerst empfohlen
 
-| Vorhaben                            | Warum                                                                        | Schon vorbereitet                                                                                                                                                                                                                                                                                 |
-| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Zwei-Faktor-Pflicht je Verein**   | Ein Verein soll sie für Administratoren (oder alle) vorschreiben können      | Zwei-Faktor-Anmeldung (TOTP) seit 14.10.2026 freiwillig je Konto; `totpEnabledAt` zeigt, wer sie eingeschaltet hat                                                                                                                                                                                |
-| **Öffentliche Veranstaltungsseite** | „Öffentlich“-Veranstaltungen sollen auf der Vereins-Webseite verlinkbar sein | `Event.visibility = PUBLIC`; Kalender-Export je Termin                                                                                                                                                                                                                                            |
-| **Virenscan für Uploads**           | Vereine nehmen Dateien von Dritten an (Bewerbungen, Formulare)               | `registerUploadScanner(...)` in `src/server/storage/scan.ts`                                                                                                                                                                                                                                      |
-| **Finanzen** (siehe unten)          | Beiträge und Kasse sind der nächste große Verwaltungsaufwand                 | Rechnungen; Stufen 1–15 gebaut (Kassenbuch, Belege, Abschluss, Beiträge, Familien, Beitragslauf, Zahlungen, Kontoauszug mit Vorschlägen, Lastschrift mit Mandaten, SEPA-Datei und Rücklastschriften, Erinnerungen und Mahnungen, Spenden Teil 1); als Nächstes Zuwendungsbestätigungen (Stufe 16) |
+| Vorhaben                            | Warum                                                                        | Schon vorbereitet                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Zwei-Faktor-Pflicht je Verein**   | Ein Verein soll sie für Administratoren (oder alle) vorschreiben können      | Zwei-Faktor-Anmeldung (TOTP) seit 14.10.2026 freiwillig je Konto; `totpEnabledAt` zeigt, wer sie eingeschaltet hat                                                                                                                                                                                                 |
+| **Öffentliche Veranstaltungsseite** | „Öffentlich“-Veranstaltungen sollen auf der Vereins-Webseite verlinkbar sein | `Event.visibility = PUBLIC`; Kalender-Export je Termin                                                                                                                                                                                                                                                             |
+| **Virenscan für Uploads**           | Vereine nehmen Dateien von Dritten an (Bewerbungen, Formulare)               | `registerUploadScanner(...)` in `src/server/storage/scan.ts`                                                                                                                                                                                                                                                       |
+| **Finanzen** (siehe unten)          | Beiträge und Kasse sind der nächste große Verwaltungsaufwand                 | Rechnungen; Stufen 1–15 gebaut (Kassenbuch, Belege, Abschluss, Beiträge, Familien, Beitragslauf, Zahlungen, Kontoauszug mit Vorschlägen, Lastschrift mit Mandaten, SEPA-Datei und Rücklastschriften, Erinnerungen und Mahnungen, Spenden mit Zuwendungsbestätigungen); als Nächstes Berichte und Export (Stufe 17) |
 
 ## Zuletzt umgesetzt (14.10.2026)
 
@@ -55,10 +55,10 @@ mit Sätzen „ab“, Ermäßigungen/Befreiungen, Zahler, **Familien** mit Famil
 Schritten (Prüfen, Vorschau, Erstellen) mit Nummern, Nachlauf, „rückgängig“ und „Offene Beiträge“ ([ADR-0012](adr/0012-beitragslauf.md)); **Spenden, Teil 1** (07.10.2026,
 Etappe 15): Seite „Spenden-Cockpit“, Spender (Mitglieder und andere), Geldspenden als Zeile im Kassenbuch, Sach- und Aufwandsspenden mit
 Nachweisen, Spendendose, „Als Spende kennzeichnen“, Status der Bestätigung je Spende, Listen „Alle Spenden“ und „Spender“, Finanzamt-Angaben
-und Beleg für den vereinfachten Nachweis bis 300 € ([ADR-0013](adr/0013-spenden.md)). **Offen bei den Spenden (Teil 2, Etappe 16):**
-Zuwendungsbestätigungen nach amtlichem Muster (Einzel, Sach, Sammel) mit lückenlosen Nummern, unveränderlichem Doppel, Druckansicht,
-Zweitschrift, Storno und optional maschineller Unterschrift; bis dahin führt „Bestätigungen erstellen“ zur Liste der Spenden, die eine
-brauchen. Der weitere Bauplan
+und Beleg für den vereinfachten Nachweis bis 300 € ([ADR-0013](adr/0013-spenden.md)); **Spenden, Teil 2** (29.11.2026, Etappe 16):
+Zuwendungsbestätigungen nach den amtlichen Mustern (Geld/Aufwand, Sach, Sammelbestätigung) mit lückenlosen Nummern, unveränderlichem
+Doppel, Druckansicht, Zweitschrift und Storno ([ADR-0018](adr/0018-zuwendungsbestaetigungen.md)); das maschinelle Verfahren ohne
+eigenhändige Unterschrift folgt später. Der weitere Bauplan
 (22 Stufen: Beiträge, Beitragslauf, Kontoauszug und automatische Zuordnung, Lastschrift, Rücklastschriften,
 Erinnerungen, Spenden und Zuwendungsbestätigungen, Berichte, Export, Töpfe, „Mein Beitrag“) folgt Schritt für Schritt. Der Rest dieses Entwurfs hält die Entscheidungen fest, damit sie später
 nicht neu erfunden werden. Rechnungen sind dabei ausdrücklich **keine** Buchungen: Sie lassen sich ändern und auf „wieder offen“ setzen; das
@@ -105,13 +105,13 @@ Beitragslauf ist kein Job, sondern startet von Hand (Prüfen, Vorschau, Erstelle
    ([ADR-0010](adr/0010-finanzen-kassenbuch.md)).
 5. SEPA-Lastschriftdatei (pain.008) und CSV/DATEV-Export; Jahresübersicht je Abteilung/Veranstaltung. **Teilweise erledigt:**
    Lastschrift mit Mandaten, Einzug, SEPA-Datei, Vorabankündigung und Rücklastschriften ([ADR-0016](adr/0016-lastschrift.md)).
-6. Zuwendungsbestätigungen. **Teilweise erledigt:** Spenden erfassen (Teil 1, [ADR-0013](adr/0013-spenden.md)); die Bestätigungen selbst
-   kommen als A4-Druckansicht nach amtlichem Muster (Teil 2), nicht als PDF.
+6. Zuwendungsbestätigungen. **Erledigt:** Spenden erfassen (Teil 1, [ADR-0013](adr/0013-spenden.md)) und die Bestätigungen als
+   A4-Druckansicht nach amtlichem Muster (Teil 2, [ADR-0018](adr/0018-zuwendungsbestaetigungen.md)), nicht als PDF.
 7. Tests wie bei den Schichten: Mandantentrennung, parallele Buchungen, Abschlusssperre, Rundung, Aufbewahrung vs. Löschantrag.
 
 ## Bekannte Grenzen (Stand heute)
 
-- Finanzen bisher mit Kassenbuch, Rechnungen, Beiträgen, Zahlungen, Kontoauszug, Lastschrift, Erinnerungen und Spenden (noch keine Zuwendungsbestätigungen), Zwei-Faktor-Anmeldung nur freiwillig, keine öffentliche Veranstaltungsseite, kein Virenscan – siehe oben.
+- Finanzen bisher mit Kassenbuch, Rechnungen, Beiträgen, Zahlungen, Kontoauszug, Lastschrift, Erinnerungen und Spenden samt Zuwendungsbestätigungen (noch keine Berichte und kein Export), Zwei-Faktor-Anmeldung nur freiwillig, keine öffentliche Veranstaltungsseite, kein Virenscan – siehe oben.
 - Das Docker-Image ist nicht in einer Docker-Umgebung gestartet worden (siehe [OPERATIONS.md](OPERATIONS.md)).
 - Die Oberfläche ist nur Deutsch; Zeiten stets in `Europe/Berlin` (auch für Vereine in anderen Zeitzonen).
 - Die Barrierefreiheit ist beim Bau berücksichtigt (Beschriftungen, Tastatur, Fokus, Fehlertexte, Farbe nie als einziger Hinweis) und wird automatisch mit axe

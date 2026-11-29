@@ -98,8 +98,9 @@ Stammdaten. **Wird ein Mitglied anonymisiert** (Löschantrag, Papierkorb nach 30
 Anonymisierung vorher Name und Anschrift in den Spender und **sperrt** ihn (Art. 18 DSGVO, Grund „Mitglied anonymisiert“):
 Spenden, Buchungen und Bestätigungen bleiben bis zum Ende der Frist erhalten (Art. 17 Abs. 3 lit. b DSGVO), es lassen sich
 aber keine neuen Spenden mehr erfassen; die Oberfläche zeigt „Früheres Mitglied (gesperrt)“. Eine noch fehlende
-Zuwendungsbestätigung für einen gesperrten Spender gibt es nur, wenn er ausdrücklich darum bittet (Teil 2, mit Vermerk im
-Protokoll). Andere Spender (Personen, Firmen) lassen sich **sperren** (mit Grund) und **löschen**, solange es keine Spenden von
+Zuwendungsbestätigung für einen gesperrten Spender stellt VereinsFlow nicht mehr aus; bittet er ausdrücklich darum, macht der
+Verein das von Hand. **Zuwendungsbestätigungen** speichern Name und Anschrift des Spenders so, wie sie gedruckt wurden (das
+Doppel, § 50 Abs. 7 EStDV) – sichtbar nur mit „Finanzen ansehen“, aufbewahrt bis Ende des Ausstellungsjahres + 10 Jahre. Andere Spender (Personen, Firmen) lassen sich **sperren** (mit Grund) und **löschen**, solange es keine Spenden von
 ihnen gibt; endgültig entfernt die Aufbewahrungsroutine sie erst nach Ablauf der 10 Jahre (Etappe 22). Auskunft für andere
 Spender gibt die Spender-Liste (alles Gespeicherte steht in der Zeile). Einträge der Spenden im Änderungsprotokoll enthalten
 **keine Namen und Anschriften** (sie bleiben 10 Jahre); bei einer geänderten Spender-Anschrift steht dort nur, welche Felder

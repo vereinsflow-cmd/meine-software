@@ -1,6 +1,6 @@
 # ADR-0013: Spenden – Geldspende als Zeile im Kassenbuch, Sach- und Aufwandsspenden ohne Buchung, Status berechnet
 
-Stand: 07.10.2026 · Status: angenommen (Teil 1 „Erfassen“ gebaut; Teil 2 „Zuwendungsbestätigungen“ folgt)
+Stand: 07.10.2026 · Status: angenommen (Teil 1 „Erfassen“ gebaut; Teil 2 „Zuwendungsbestätigungen“ gebaut am 29.11.2026, siehe [ADR-0018](0018-zuwendungsbestaetigungen.md))
 
 ## Kontext
 

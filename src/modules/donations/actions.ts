@@ -5,6 +5,7 @@ import { parseInput, type ActionResult } from "@/server/action";
 import { runActionAndRefresh } from "@/server/action-refresh";
 import { requireTenantContext } from "@/server/tenancy/context";
 import { attachDonationNote, removeDonationAttachment } from "./evidence";
+import { issueReceipt, recordReceiptCopy, voidReceipt } from "./receipts";
 import {
   assignDonationSchema,
   donationAttachmentIdSchema,
@@ -126,5 +127,30 @@ export async function removeDonationAttachmentAction(input: unknown): Promise<Ac
       await requireTenantContext(),
       parseInput(donationAttachmentIdSchema, value),
     ),
+  )(input);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Zuwendungsbestätigungen (Etappe 16)
+// ---------------------------------------------------------------------------------------------
+
+/** Bestätigung für genau diese Spenden ausstellen – Rückgabe mit Kennung (weiter zur Druckansicht) und Nummer. */
+export async function issueReceiptAction(
+  input: unknown,
+): Promise<ActionResult<{ id: string; label: string }>> {
+  return action("donation-receipt-issue", async (value) =>
+    issueReceipt(await requireTenantContext(), value),
+  )(input);
+}
+
+export async function voidReceiptAction(input: unknown): Promise<ActionResult<{ label: string }>> {
+  return action("donation-receipt-void", async (value) =>
+    voidReceipt(await requireTenantContext(), value),
+  )(input);
+}
+
+export async function recordReceiptCopyAction(input: unknown): Promise<ActionResult<void>> {
+  return action("donation-receipt-copy", async (value) =>
+    recordReceiptCopy(await requireTenantContext(), value),
   )(input);
 }

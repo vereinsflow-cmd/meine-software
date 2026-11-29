@@ -49,6 +49,7 @@ const adminPages = [
   "/finanzen/lastschrift",
   "/finanzen/rechnungen",
   "/finanzen/spenden",
+  "/finanzen/spenden/bestaetigungen",
   "/finanzen/spenden/alle",
   "/finanzen/spenden/spender",
   "/finanzen/spenden/beleg",

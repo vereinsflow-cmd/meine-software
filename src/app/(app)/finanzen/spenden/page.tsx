@@ -159,7 +159,10 @@ export default async function DonationsPage({
           }))}
         />
         <DonorsCard year={year} donors={page.donors} />
-        <ReceiptsCard receipts={page.receipts} />
+        <ReceiptsCard
+          receipts={page.receipts}
+          href={withYear("/finanzen/spenden/bestaetigungen")}
+        />
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:items-start">
