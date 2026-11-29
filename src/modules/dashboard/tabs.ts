@@ -5,15 +5,17 @@ import type { DashboardData } from "./service";
  *  - Übersicht: Kennzahlen, eigene Aufgaben und Einsätze, Benachrichtigungen – was jetzt wichtig ist.
  *  - Termine & Helfer: kommende Veranstaltungen, gesuchte Helfer, Auswertungen zu Veranstaltungen und Helferstunden.
  *  - Mitglieder: Geburtstage und die Auswertungen zu den Mitgliedern.
+ *  - Finanzen (Etappe 20, nur mit „Finanzen ansehen“): Kennzahlen, „Das steht an“ und Töpfe – dieselben Zahlen wie die
+ *    Übersicht der Finanzen.
  *  - Aufgaben & Aktivität: letzte Ereignisse im Verein und die Aufgabenauswertung.
- * Einen Reiter „Finanzen“ gibt es bewusst nicht: Die Finanzverwaltung ist noch eine Platzhalterseite ohne Daten.
  */
-export type DashboardTabId = "uebersicht" | "termine" | "mitglieder" | "aktivitaet";
+export type DashboardTabId = "uebersicht" | "termine" | "mitglieder" | "finanzen" | "aktivitaet";
 
 export const DASHBOARD_TABS: readonly { id: DashboardTabId; label: string }[] = [
   { id: "uebersicht", label: "Übersicht" },
   { id: "termine", label: "Termine & Helfer" },
   { id: "mitglieder", label: "Mitglieder" },
+  { id: "finanzen", label: "Finanzen" },
   { id: "aktivitaet", label: "Aufgaben & Aktivität" },
 ];
 
@@ -24,11 +26,14 @@ export const DASHBOARD_TAB_IDS: readonly DashboardTabId[] = DASHBOARD_TABS.map((
  * ein Reiter ohne Inhalt entfällt. Die Übersicht gibt es immer (Benachrichtigungen sieht jeder).
  */
 export function availableTabs(
-  data: Pick<DashboardData, "members" | "events" | "shifts" | "tasks" | "birthdays" | "activity">,
+  data: Pick<DashboardData, "members" | "events" | "shifts" | "tasks" | "birthdays" | "activity"> &
+    Partial<Pick<DashboardData, "payments">>,
 ): DashboardTabId[] {
   const tabs: DashboardTabId[] = ["uebersicht"];
   if (data.events || data.shifts) tabs.push("termine");
   if (data.members || data.birthdays) tabs.push("mitglieder");
+  // Offene Zahlungen gibt es genau mit „Finanzen ansehen“ – dann auch den Reiter „Finanzen“.
+  if (data.payments) tabs.push("finanzen");
   if (data.tasks || data.activity) tabs.push("aktivitaet");
   return tabs;
 }

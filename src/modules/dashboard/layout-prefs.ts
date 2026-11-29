@@ -8,7 +8,8 @@ import type { DashboardTabId } from "./tabs";
  * (die Seite reicht nur die erlaubten herein). Reine Funktionen ohne Server – einzeln getestet.
  */
 
-export type BlockGroup = "finanzen" | "fuer-dich" | "anstehend" | "geburtstage" | "aktivitaet";
+export type BlockGroup =
+  "finanzen" | "fuer-dich" | "anstehend" | "geburtstage" | "im-blick" | "aktivitaet";
 
 export interface DashboardBlock {
   id: string;
@@ -38,6 +39,11 @@ export const DASHBOARD_BLOCKS: Record<DashboardTabId, readonly DashboardBlock[]>
     { id: "jubilaeen", label: "Jubiläen", group: "geburtstage" },
     { id: "auswertungen", label: "Auswertungen" },
   ],
+  finanzen: [
+    { id: "finanz-zahlen", label: "Kennzahlen" },
+    { id: "finanz-steht-an", label: "Das steht an", group: "im-blick" },
+    { id: "toepfe", label: "Töpfe", group: "im-blick" },
+  ],
   aktivitaet: [
     { id: "aktivitaet", label: "Letzte Aktivitäten", group: "aktivitaet" },
     { id: "auswertungen", label: "Auswertungen" },
@@ -49,6 +55,7 @@ export const GROUP_TITLE: Record<BlockGroup, string> = {
   "fuer-dich": "Für dich",
   anstehend: "Anstehend",
   geburtstage: "Anstehend",
+  "im-blick": "Im Blick",
   aktivitaet: "Aktivität",
 };
 
@@ -93,6 +100,7 @@ export const dashboardLayoutSchema = z
       uebersicht: tabPrefs.optional(),
       termine: tabPrefs.optional(),
       mitglieder: tabPrefs.optional(),
+      finanzen: tabPrefs.optional(),
       aktivitaet: tabPrefs.optional(),
     }),
   })

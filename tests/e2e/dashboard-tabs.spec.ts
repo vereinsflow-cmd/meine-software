@@ -9,7 +9,9 @@ import { USERS, chooseTab, loginSettled as login, open, openNavGroup } from "./h
  */
 const nav = (page: Page) => page.getByRole("navigation", { name: "Hauptnavigation" });
 const tabBar = (page: Page) => page.getByRole("tablist", { name: "Bereiche des Dashboards" });
-const NAMES = ["Übersicht", "Termine & Helfer", "Mitglieder", "Aufgaben & Aktivität"];
+const NAMES = ["Übersicht", "Termine & Helfer", "Mitglieder", "Finanzen", "Aufgaben & Aktivität"];
+/** Ohne „Finanzen ansehen“ (z. B. Abteilungsleitung) gibt es den Reiter „Finanzen“ nicht. */
+const NAMES_WITHOUT_FINANCE = NAMES.filter((name) => name !== "Finanzen");
 
 /**
  * Gruppen der Seitenleiste – in der Symbolleiste (Standard ab 1024 px) je ein Knopf mit Ausklapp-Menü. „Persönlich“ trägt dort
@@ -89,7 +91,7 @@ test.describe("Dashboard-Reiter", () => {
     }
   });
 
-  test("Leiste: vier Reiter, der aktive ist eindeutig erkennbar (Auswahl, Farbe, Schrift, helle Fläche)", async ({
+  test("Leiste: fünf Reiter, der aktive ist eindeutig erkennbar (Auswahl, Farbe, Schrift, helle Fläche)", async ({
     page,
   }) => {
     await login(page, USERS.admin);
@@ -232,14 +234,15 @@ test.describe("Dashboard-Reiter", () => {
     // Mittendrin: beide Richtungen, mit dem Namen des Ziels
     await expect(pager.getByRole("button", { name: "Zurück: Übersicht" })).toBeVisible();
     await pager.getByRole("button", { name: "Weiter: Mitglieder" }).click();
+    await pager.getByRole("button", { name: "Weiter: Finanzen" }).click();
     await pager.getByRole("button", { name: "Weiter: Aufgaben & Aktivität" }).click();
     // Letzter Bereich: nur „Zurück“
     await expect(
       page.getByRole("tab", { name: "Aufgaben & Aktivität", selected: true }),
     ).toBeVisible();
     await expect(pager.getByRole("button", { name: /^Weiter/ })).toHaveCount(0);
-    await pager.getByRole("button", { name: "Zurück: Mitglieder" }).click();
-    await expect(page.getByRole("tab", { name: "Mitglieder", selected: true })).toBeVisible();
+    await pager.getByRole("button", { name: "Zurück: Finanzen" }).click();
+    await expect(page.getByRole("tab", { name: "Finanzen", selected: true })).toBeVisible();
   });
 
   test("Zurück/Weiter holt den Anfang des Bereichs ins Bild (Seite springt nicht unten stehen)", async ({
@@ -472,9 +475,9 @@ test.describe("Dashboard-Reiter", () => {
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("region", { name: "Kommende Veranstaltungen" })).toBeVisible();
     await page.keyboard.press("End");
-    await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.nth(4)).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("ArrowLeft");
-    await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.nth(3)).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press("Home");
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("region", { name: "Meine Aufgaben" })).toBeVisible();
@@ -498,11 +501,11 @@ test.describe("Dashboard-Reiter", () => {
     await expect(page.getByRole("tabpanel", { name: "Übersicht", exact: true })).toHaveCount(0);
   });
 
-  test("Was jede Rolle im jeweiligen Reiter sieht, bleibt erhalten: Abteilungsleiterin hat vier Reiter, Aktivitäten nur mit Protokollrecht", async ({
+  test("Was jede Rolle im jeweiligen Reiter sieht, bleibt erhalten: Abteilungsleiterin hat vier Reiter (keine Finanzen), Aktivitäten nur mit Protokollrecht", async ({
     page,
   }) => {
     await login(page, USERS.abteilung);
-    await expect(page.getByRole("tab")).toHaveText(NAMES); // Abteilungsleitung: Mitglieder der Abteilung, Aufgaben …
+    await expect(page.getByRole("tab")).toHaveText(NAMES_WITHOUT_FINANCE); // Abteilungsleitung: Mitglieder der Abteilung, Aufgaben …
     await chooseTab(page, "Aufgaben & Aktivität");
     await expect(page.getByRole("region", { name: "Letzte Aktivitäten" })).toHaveCount(0); // kein Protokollrecht
     await expect(page.getByRole("region", { name: "Auswertungen" })).toBeVisible();
@@ -516,7 +519,10 @@ test.describe("Dashboard-Reiter – Barrierefreiheit (axe)", () => {
       await login(page, USERS.admin);
       for (const name of NAMES) {
         await chooseTab(page, name);
-        if (name !== "Übersicht") {
+        if (name === "Finanzen") {
+          // Die Finanzen laden nach – „Das steht an“ abwarten, damit auch sie geprüft werden
+          await expect(page.getByRole("region", { name: "Das steht an" })).toBeVisible();
+        } else if (name !== "Übersicht") {
           // Auswertungen (laden nach) abwarten, damit auch sie geprüft werden
           await expect(page.getByRole("button", { name: /Einklappen Auswertungen/ })).toBeVisible();
         }

@@ -585,6 +585,27 @@ export async function listCharges(
   };
 }
 
+/** Offene Beiträge im Ganzen (Dashboard „Finanzen“): offener Rest, Anzahl, davon überfällig. */
+export async function openChargeTotals(
+  ctx: TenantContext,
+): Promise<{ cents: number; count: number; overdue: number }> {
+  assertFinance(ctx, "finance:read");
+  const [open, overdue] = await Promise.all([
+    ctx.db.charge.aggregate({
+      where: { status: "OPEN" },
+      _sum: { amountCents: true, paidCents: true, writtenOffCents: true },
+      _count: { _all: true },
+    }),
+    ctx.db.charge.count({ where: { status: "OPEN", dueDate: { lt: todayCalendarDate() } } }),
+  ]);
+  return {
+    cents:
+      (open._sum.amountCents ?? 0) - (open._sum.paidCents ?? 0) - (open._sum.writtenOffCents ?? 0),
+    count: open._count._all,
+    overdue,
+  };
+}
+
 export interface FeeRunDetail extends FeeRunSummary {
   periodStart: Date;
   periodEnd: Date;
