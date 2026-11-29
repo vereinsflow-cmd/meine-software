@@ -1,4 +1,4 @@
-# Verfahrensdokumentation Kassenbuch (Fassung 7, November 2026)
+# Verfahrensdokumentation Kassenbuch (Fassung 8, November 2026)
 
 Diese Beschreibung erklärt, wie VereinsFlow das Kassenbuch eines Vereins führt – für den Verein selbst, für Kassenprüfer
 und für das Finanzamt (GoBD, Rz. 151 ff.). Sie gilt für jeden Verein, der das Kassenbuch in VereinsFlow nutzt; der Verein
@@ -22,6 +22,8 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
 - **Finanzen bearbeiten** (`finance:manage`): buchen, stornieren, Belege anhängen, Kassensturz, Monatsabschluss, Konten
   und Kategorien pflegen, Spenden erfassen und zuordnen, Spender und Finanzamt-Angaben pflegen. Standard: Vorstand
   (Kassenwart), Vereinsadministration.
+- **Finanzen exportieren** (`finance:export`): das Buchungsjournal als CSV-Datei herunterladen. Standard: Vorstand,
+  Vereinsadministration.
 - Die Rechte gelten nur vereinsweit; Abteilungsleitungen und Mitglieder sehen die Finanzen nicht. Wer welche Rolle hat,
   legt der Verein unter „Mitglieder“ fest.
 
@@ -95,6 +97,12 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
   „Abschluss“ rechnet die Prüfsummen bei jedem Aufruf nach.
 - Danach ist der Monat **festgeschrieben**: keine neuen Buchungen in diesem Zeitraum, kein Entfernen von Belegen. Ein
   Abschluss lässt sich nicht zurücknehmen. Der Abschluss des Dezembers ist der Jahresabschluss.
+- **Kassenbericht und Datenzugriff** (Etappe 17–18): Den Kassenbericht eines Jahres (Kontenentwicklung, Einnahmen und
+  Ausgaben je Kategorie, je steuerlichem Bereich, je Abteilung und Veranstaltung) rechnet VereinsFlow bei jedem Aufruf aus
+  den Buchungen; er heißt „vorläufig“, bis der Dezember abgeschlossen ist. Für Kassenprüfer, Steuerberater und
+  Außenprüfung lässt sich das Buchungsjournal eines Jahres als CSV-Datei herunterladen (maschinell auswertbar, je
+  Buchungszeile eine Zeile mit Storno-Verweis und Zahl der Belege) – nur mit dem Recht „Finanzen exportieren“; jeder Export
+  steht im Änderungsprotokoll.
 
 ## 8. Spenden (Aufzeichnung nach § 50 Abs. 7 EStDV)
 
@@ -162,3 +170,4 @@ bleibt die einzige Aufzeichnung des Geldes.
 | 5       | 29.11.2026 | Lastschrift: Einzug, Gutschrift, Rücklastschrift.              |
 | 6       | 29.11.2026 | Erinnerungen, Mahngebühr, Ausbuchen.                           |
 | 7       | 29.11.2026 | Zuwendungsbestätigungen: Doppel, Storno, Zweitschrift.         |
+| 8       | 29.11.2026 | Kassenbericht, Export des Buchungsjournals.                    |

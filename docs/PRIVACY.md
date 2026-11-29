@@ -43,6 +43,11 @@ beim Herunterladen erzeugt (nicht gespeichert), jeder Abruf steht im Änderungsp
 einen Brief mit der Anschrift aus den Stammdaten. Festgehalten werden je Beitrag Stufe, Weg (E-Mail oder Brief), Frist, wer
 und wann – sichtbar nur mit dem Recht „Finanzen ansehen“, aufbewahrt wie der Beitrag.
 
+**Kassenbericht und Export:** Der Kassenbericht enthält nur Summen. Das Buchungsjournal als CSV-Datei enthält je Buchung
+auch den Namen des Gegenübers (Zahler, Empfänger) – herunterladen darf es nur, wer „Finanzen exportieren“ hat, und jeder
+Export steht im Änderungsprotokoll. Die Datei liegt danach beim Exportierenden; der Verein regelt, wer sie bekommt
+(Kassenprüfer, Steuerberater).
+
 **Nicht erhoben:** keine besonderen Kategorien (Art. 9) als eigene Felder, kein Tracking, keine Analyse- oder Werbedienste, keine
 Einbindung externer Inhalte (Schriften, Karten, Skripte). Die Anwendung lädt nichts von Drittanbietern nach.
 
