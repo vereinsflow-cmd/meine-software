@@ -29,10 +29,10 @@
   <meta name="twitter:description" content="Vereinsverwaltung mit Helferplanung: Mitglieder, Termine und Schichten an einem Ort. Helfer tragen sich selbst ein, der Vorstand sieht, wo jemand fehlt. Für Sport-, Kultur- und Fördervereine.">
 
   <script src="assets/js/frueh.js?v=20260927-2"></script>
-  <link rel="stylesheet" href="assets/css/site.css?v=2026112906">
-  <script src="assets/js/site.js?v=2026111602" defer></script>
-  <script src="assets/js/bewegung.js?v=2026112906" defer></script>
-  <script src="assets/js/funktionen.js?v=2026112805" defer></script>
+  <link rel="stylesheet" href="assets/css/site.css?v=2026112907">
+  <script src="assets/js/site.js?v=2026112907" defer></script>
+  <script src="assets/js/bewegung.js?v=2026112907" defer></script>
+  <script src="assets/js/funktionen.js?v=2026112907" defer></script>
 
   <script type="application/ld+json">
   {
@@ -152,8 +152,10 @@
 </svg>
 
 <!-- ===== Kopfleiste: eine Glasleiste über die ganze Breite (backdrop-filter), Marke, fünf Links, die Pille „Demo
-     anfragen“. Unter 900 px Marke, „Demo“ und Menüknopf; das Menü bedeckt dann das Fenster (alles andere ist inert).
-     site.js: Menü und der aktive Abschnitt (aria-current, data-navi ↔ data-kapitel). ===== -->
+     anfragen“. Unter 900 px Marke, „Demo“ und Menüknopf; das Menü bedeckt dann das Fenster (alles andere ist inert),
+     unten die Knöpfe, die Telefonnummer und – nur auf der Startseite, wie in der Fußzeile – „Bewegung anhalten“.
+     site.js: Menü, der aktive Abschnitt (aria-current, data-navi ↔ data-kapitel) und alle Schalter „Bewegung
+     anhalten“ im Gleichlauf. ===== -->
 <header class="kopf" data-kopf data-kapitel="1">
   <div class="kopf-leiste">
     <a class="kopf-marke" href="#top" aria-label="VereinsFlow – zum Seitenanfang" data-navi="1 2 3"><img src="assets/img/logo-dark.svg?v=2026112802" alt="" width="124" height="30"></a>
@@ -184,6 +186,7 @@
       <a class="pille pille-gross" href="#kontakt">Demo anfragen</a>
       <a class="pille pille-glas pille-gross" href="#benachrichtigen">Beim Start benachrichtigen</a>
       <a class="menue-tel" href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span><span class="sr-only">Anrufen: </span>+49&nbsp;176&nbsp;56792302</span></a>
+      <button class="ruhe-knopf" type="button" aria-pressed="false" data-ruhe-knopf><svg class="i i-pause" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i i-play" aria-hidden="true"><use href="#i-play"/></svg><span data-ruhe-label>Bewegung anhalten</span></button>
     </div>
   </div>
 </header>
@@ -196,13 +199,19 @@
        ein kleines Stück scrollt, von selbst zum Laptop (.rechner) zusammen (2,5 s; ganz oben wieder auseinander) – die
        Bühne klebt dabei kurz unter der Kopfleiste (.ex-strecke gibt den Weg, site.css Abschnitt 17,
        assets/js/bewegung.js). Hier steht die Endlage: zusammengesetzt, darunter „Alles greift ineinander.“ – so auch
-       ohne JavaScript, bei „Bewegung reduzieren“ und mit „Bewegung anhalten“ (Abschnitt 5). ===== -->
+       ohne JavaScript, bei „Bewegung reduzieren“ und mit „Bewegung anhalten“ (Abschnitt 5). Die Knöpfe „Demo anfragen“
+       und „Beim Start benachrichtigen“ stehen seit 29.11.2026 oben im Kopf unter der Unterzeile – in jeder Fenstergröße
+       im ersten Bildschirm, über der Szene (nie verdeckt). ===== -->
   <section class="kapitel k01" data-kapitel="1" aria-labelledby="einstieg-titel">
     <div class="ex-strecke" data-explosion>
       <div class="ex-buehne">
         <div class="ex-kopf ex-kopf-a">
           <h1 class="ex-titel" id="einstieg-titel">Ihr Verein in&nbsp;einer&nbsp;App.</h1>
-          <p class="ex-unter">Vereinsverwaltung mit Helferplanung, in ihre Ebenen zerlegt.</p>
+          <p class="ex-unter">Vereinsverwaltung mit Helferplanung&nbsp;– für Vorstand, Abteilungen und Helfer.</p>
+          <div class="knoepfe ex-knoepfe">
+            <a class="pille pille-gross" href="#kontakt">Demo anfragen</a>
+            <a class="pille pille-glas pille-gross" href="#benachrichtigen">Beim Start benachrichtigen</a>
+          </div>
         </div>
         <div class="ex-szene">
           <div class="ex-raum">
@@ -215,7 +224,7 @@
               <div class="ex-ebene ex-e0 ex-basis" data-ebene="0">
                 <span class="rechner" aria-hidden="true"><span class="rechner-kamera"></span><span class="rechner-unterteil"></span></span>
                 <span class="ex-schatten" aria-hidden="true"></span>
-                <img class="ex-bild" src="assets/img/app/uebersicht-light-1440.webp?v=2026112803" srcset="assets/img/app/uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/uebersicht-light-1440.webp?v=2026112803 1440w, assets/img/app/uebersicht-light-1920.webp?v=2026112803 1920w" sizes="(min-width: 900px) min(700px, 48.6vw, (100svh - 400px) * 1.3), min(300px, 100vw - 90px)" width="1920" height="1200" fetchpriority="high" decoding="async" alt="Übersicht von VereinsFlow für den Vereinsadministrator: oben die Begrüßung „Guten Tag, Anna“ mit Fotos der Abteilungen und den Zahlen 24 Mitglieder, 8 Termine in 30 Tagen und 16 offene Helferplätze, darunter Kennzahlen zu Mitgliedern, offenen Zahlungen, Terminen, Aufgaben, freien Helferplätzen und Helferstunden">
+                <img class="ex-bild" src="assets/img/app/uebersicht-light-1440.webp?v=2026112803" srcset="assets/img/app/uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/uebersicht-light-1440.webp?v=2026112803 1440w, assets/img/app/uebersicht-light-1920.webp?v=2026112803 1920w" sizes="(min-width: 900px) min(48.6vw, (100svh - 430px) * 1.3), min(85vw - 20px, 640px)" width="1920" height="1200" fetchpriority="high" decoding="async" alt="Übersicht von VereinsFlow für den Vereinsadministrator: oben die Begrüßung „Guten Tag, Anna“ mit Fotos der Abteilungen und den Zahlen 24 Mitglieder, 8 Termine in 30 Tagen und 16 offene Helferplätze, darunter Kennzahlen zu Mitgliedern, offenen Zahlungen, Terminen, Aufgaben, freien Helferplätzen und Helferstunden">
                 <span class="ex-kante ex-kante-l" aria-hidden="true"></span><span class="ex-kante ex-kante-u" aria-hidden="true"></span>
               </div>
               <div class="ex-ebene ex-e1" data-ebene="1" aria-hidden="true">
@@ -279,10 +288,6 @@
       </div>
     </div>
     <div class="ex-fuss">
-      <div class="knoepfe">
-        <a class="pille pille-gross" href="#kontakt">Demo anfragen</a>
-        <a class="pille pille-glas pille-gross" href="#benachrichtigen">Beim Start benachrichtigen</a>
-      </div>
       <p class="hinweis">Abbildungen mit Demodaten. Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
     </div>
   </section>
@@ -410,7 +415,7 @@
         <div class="tafel-text">
           <p>Die Übersicht passt sich der Rolle an: Helfer sehen ihre Einsätze, der Vorstand Mitglieder, Termine und Helferstunden.</p>
           <ul class="marken-liste" role="list">
-            <li><b>Ein Suchfeld für alles</b>, am Rechner auch mit Strg&nbsp;K</li>
+            <li><b>Ein Suchfeld für alles</b>, am Rechner auch mit Strg&nbsp;K, am Mac&nbsp;⌘K</li>
             <li><b>Kennzahlen</b> mit Verlauf und Vergleich</li>
             <li><b>Termine</b> der nächsten 30&nbsp;Tage</li>
           </ul>
@@ -517,7 +522,10 @@
   </section>
 
   <!-- ===== Kapitel 5 · Helferplanung: die Metall-„21“ (ein Beispiel aus der Demo, so gekennzeichnet), darunter der
-       Helferplan des Sommerfests als großes Bild mit drei Marken – Schichten anlegen, eintragen, Helferplan drucken. ===== -->
+       Helferplan des Sommerfests als großes Bild mit drei Marken – Schichten anlegen, eintragen, Helferplan drucken. Unter
+       600 px (seit 29.11.2026) derselbe Helferplan am Smartphone (picture/source; im Rechnerbild wäre die Schrift dort
+       nur 3–4 px groß), die Marken zeigen dann auf Schicht, Tagesablauf und Drucken (site.css Abschnitt 9). Der alt-Text
+       nennt nur, was auf beiden Aufnahmen zu sehen ist. ===== -->
   <section class="kapitel k05" id="helferschichten" data-kapitel="5" aria-labelledby="helfer-titel">
     <div class="breite">
       <div class="zahl-kopf">
@@ -531,7 +539,10 @@
     <figure class="helferplan">
       <div class="bildschirm">
         <div class="bildschirm-bild">
-          <img src="assets/img/app/helferplan-light-1440.webp?v=2026112803" srcset="assets/img/app/helferplan-light-720.webp?v=2026112803 720w, assets/img/app/helferplan-light-1080.webp?v=2026112803 1080w, assets/img/app/helferplan-light-1440.webp?v=2026112803 1440w, assets/img/app/helferplan-light-2048.webp?v=2026112803 2048w" sizes="(min-width: 1180px) 1040px, calc(100vw - 2 * clamp(20px, 5vw, 48px))" width="2048" height="1280" loading="lazy" decoding="async" alt="Helferplan „Sommerfest 2026“ in VereinsFlow: oben die Schaltflächen Neue Schicht, Drucken und CSV-Export, darunter der Tagesablauf mit „9 von 21 Plätzen besetzt · 12 frei“ – Aufbau voll, Getränkestand 2 von 4, Grillstand 0 von 3, Kuchenbuffet 1 von 3, Abbau 1 von 6 – und die Schichtliste mit Treffpunkt, Verantwortlichen und „Eintragen“">
+          <picture>
+            <source media="(max-width: 599px)" srcset="assets/img/app/handy-helferplan-light-288.webp?v=2026112901 288w, assets/img/app/handy-helferplan-light-576.webp?v=2026112901 576w, assets/img/app/handy-helferplan-light-864.webp?v=2026112901 864w" sizes="min(288px, 100vw - 52px)" width="864" height="1440">
+            <img src="assets/img/app/helferplan-light-1440.webp?v=2026112803" srcset="assets/img/app/helferplan-light-720.webp?v=2026112803 720w, assets/img/app/helferplan-light-1080.webp?v=2026112803 1080w, assets/img/app/helferplan-light-1440.webp?v=2026112803 1440w, assets/img/app/helferplan-light-2048.webp?v=2026112803 2048w" sizes="(min-width: 1180px) 1040px, calc(100vw - 2 * clamp(20px, 5vw, 48px))" width="2048" height="1280" loading="lazy" decoding="async" alt="Helferplan „Sommerfest 2026“ in VereinsFlow: die Schaltfläche Drucken, der Tagesablauf mit „9 von 21 Plätzen besetzt · 12 frei“ und die Schichten mit Uhrzeit, Treffpunkt und Verantwortlichen – etwa der Aufbau von 09:00 bis 11:00 Uhr, voll besetzt">
+          </picture>
           <span class="bp-marke bp-1" aria-hidden="true">1</span>
           <span class="bp-marke bp-2" aria-hidden="true">2</span>
           <span class="bp-marke bp-3" aria-hidden="true">3</span>
@@ -544,6 +555,8 @@
         <li><span class="nr" aria-hidden="true">2</span><h3>Helfer tragen sich ein.</h3><p>Der Tagesablauf zeigt, wo noch Plätze frei sind. Eintragen geht mit einem Fingertipp.</p></li>
         <li><span class="nr" aria-hidden="true">3</span><h3>Helferplan drucken.</h3><p>Zum Aushängen: je Schicht Uhrzeit, Aufgabe, Treffpunkt und Verantwortliche, dazu eine Schreiblinie je Platz.</p></li>
       </ol>
+      <!-- Knopfzeile mitten in der Seite (auch am Ende von Kapitel 7 und 8): die beiden Wege aus Kapitel 11 als Textlinks -->
+      <p class="weiter-links"><a href="#kontakt">Demo anfragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a> <a href="#benachrichtigen">Beim Start benachrichtigen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></p>
     </div>
   </section>
 
@@ -594,7 +607,8 @@
 
   <!-- ===== Kapitel 7 · Finanzen: der Laptop der Finanzen wörtlich wie bisher, er dreht sich ins Bild und steht frontal.
        Ab 1024 px Text links, Laptop rechts (die Bühne bleibt fensterbreit und schneidet das Gerät beim Drehen nicht ab),
-       darunter alles untereinander. ===== -->
+       darunter alles untereinander. Die Knopfzeile steht im Raster direkt unter dem Hinweis, ab 1024 px linksbündig in
+       der Textspalte. ===== -->
   <section class="kapitel k07" id="finanzen" data-kapitel="7" aria-labelledby="finanzen-titel">
     <div class="k07-raster">
       <p class="kapitelmarke k07-marke">Finanzen</p>
@@ -649,6 +663,7 @@
         <li><b>Monatsabschluss</b> und eine Übersicht mit Kontostand</li>
       </ul>
       <p class="hinweis k07-beispiel">Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
+      <p class="weiter-links k07-weiter"><a href="#kontakt">Demo anfragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a> <a href="#benachrichtigen">Beim Start benachrichtigen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></p>
     </div>
   </section>
 
@@ -684,7 +699,7 @@
         <summary><span>Mehr dazu</span><span class="mehr-plus" aria-hidden="true"><svg class="i"><use href="#i-plus"/></svg></span></summary>
         <ul class="checks" role="list">
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Rollen:</strong> Vereinsadministrator und Vorstand sehen den ganzen Verein, Abteilungsleiter ihre Abteilungen, Helfer und Mitglieder die eigenen Daten. Geprüft wird bei jedem Zugriff auf dem Server.</span></li>
-          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Passwörter:</strong> Gespeichert wird nur ein nicht umkehrbarer „Fingerabdruck“ (Argon2id). Nach mehreren falschen Eingaben heißt es eine Weile warten. Auf Wunsch sichert eine Zwei-Faktor-Anmeldung mit Authenticator-App das Konto zusätzlich.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Passwörter:</strong> Gespeichert wird nie das Passwort selbst, nur ein Prüfwert, aus dem es sich nicht zurückrechnen lässt (Argon2id). Nach mehreren falschen Eingaben heißt es eine Weile warten. Auf Wunsch sichert eine Zwei-Faktor-Anmeldung das Konto zusätzlich: Nach dem Passwort fragt VereinsFlow dann einen wechselnden Code ab, den eine Authenticator-App auf dem Handy anzeigt.</span></li>
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Abmelden:</strong> Ohne Nutzung meldet VereinsFlow nach einiger Zeit automatisch ab. Jede Person sieht ihre angemeldeten Geräte und kann einzelne abmelden.</span></li>
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Trennung der Vereine:</strong> dreifach abgesichert und bei jeder Änderung an VereinsFlow automatisch geprüft.</span></li>
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Protokoll:</strong> unveränderlich, zeigt, wer wann was geändert hat; sensible Werte erscheinen darin nur als „geändert“.</span></li>
@@ -692,6 +707,7 @@
           <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Cookies:</strong> In der Anwendung nur technisch notwendige Cookies (Anmeldung, bei Zwei-Faktor kurzzeitig ein zweites), kein Tracking.</span></li>
         </ul>
       </details>
+      <p class="weiter-links"><a href="#kontakt">Demo anfragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a> <a href="#benachrichtigen">Beim Start benachrichtigen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></p>
     </div>
   </section>
 
@@ -766,7 +782,7 @@
       <h2 class="titel-gross" id="kontakt-titel">Eine Demo für Ihren&nbsp;Verein.</h2>
       <p class="lead">Unverbindlich und passend zu den Fragen Ihres Vereins. Eine kurze E&#8209;Mail an <a href="mailto:kontakt@vereins-flow.com">kontakt@vereins-flow.com</a> genügt.</p>
       <div class="knoepfe">
-        <a class="pille pille-gross" href="mailto:kontakt@vereins-flow.com?subject=Demo-Anfrage%20VereinsFlow&amp;body=Guten%20Tag%2C%0D%0A%0D%0Awir%20interessieren%20uns%20f%C3%BCr%20VereinsFlow.%0D%0A%0D%0AVerein%3A%20%0D%0AAnsprechperson%3A%20%0D%0ACa.%20Mitglieder%3A%20%0D%0AWunschtermin%3A%20%0D%0A">Demo anfragen</a>
+        <a class="pille pille-gross" href="mailto:kontakt@vereins-flow.com?subject=Demo-Anfrage%20VereinsFlow&amp;body=Guten%20Tag%2C%0D%0A%0D%0Awir%20interessieren%20uns%20f%C3%BCr%20VereinsFlow.%0D%0A%0D%0AVerein%3A%20%0D%0AAnsprechperson%3A%20%0D%0ACa.%20Mitglieder%3A%20%0D%0AWunschtermin%3A%20%0D%0A">Demo per E&#8209;Mail anfragen</a>
         <a class="pille pille-glas pille-gross" href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Anrufen: +49&nbsp;176&nbsp;56792302</a>
       </div>
       <p class="kopier-zeile">

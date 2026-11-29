@@ -123,9 +123,16 @@
   }
 
   // ---- Aufklappbare Frage als Sprungziel (#ausprobieren): Führt die Adresse auf ein geschlossenes <details> (oder
-  // hinein), öffnet es sich – sonst stünde dort nur die Frage. ----
+  // hinein), öffnet es sich – sonst stünde dort nur die Frage. Eine beschädigte Sprungmarke (etwa im Chat abgeschnitten,
+  // „#kontakt%E0%A4%A“) wird ignoriert: Ohne try/catch bräche das Skript hier ab, und alles danach – Kopieren, „Bewegung
+  // anhalten“, der Start der Geräte – fehlte. ----
   const frageOeffnen = () => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    let id = "";
+    try {
+      id = decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      return;
+    }
     if (!id) return;
     const details = document.getElementById(id)?.closest("details");
     if (details && !details.open) details.open = true;
