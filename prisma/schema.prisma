@@ -556,6 +556,7 @@ model Club {
   bankTransactions       BankTransaction[]
   sepaMandates           SepaMandate[]
   chargeReminders        ChargeReminder[]
+  financeBudgets         FinanceBudget[]
   directDebitBatches     DirectDebitBatch[]
   directDebitItems       DirectDebitItem[]
   donors                 Donor[]
@@ -758,6 +759,8 @@ model Department {
   membershipApplications MembershipApplication[]
   /// Buchungszeilen, die dieser Abteilung zugeordnet sind (Töpfe, Auswertungen).
   ledgerLines            LedgerLine[]
+  /// Töpfe der Abteilung (je Jahr).
+  budgets                FinanceBudget[]
   feeTypes               FeeType[]
   chargeLines            ChargeLine[]
   /// Spenden mit dieser Abteilung als Zweck.
@@ -955,6 +958,8 @@ model Event {
   messages      Message[]
   /// Buchungszeilen dieser Veranstaltung (Ergebnis z. B. des Sommerfests).
   ledgerLines   LedgerLine[]
+  /// Topf der Veranstaltung (höchstens einer).
+  budgets       FinanceBudget[]
   /// Spenden mit dieser Veranstaltung als Zweck.
   donations     Donation[]
   /// Erfasste Anwesenheit (wer war da, entschuldigt, unentschuldigt).
@@ -1651,6 +1656,34 @@ model AuditLog {
 
 /// Monatsabschluss: bis `closedThrough` festgeschrieben. Kontostände, Zahl der Buchungen und Prüfsumme setzt die
 /// Datenbank (Migration finance_closing); die Prüfsumme ist mit der des Vormonats verkettet. Unveränderlich.
+/// Topf (Etappe 19, docs/adr/0020-toepfe.md): Plan für die Ausgaben einer Abteilung in einem Geschäftsjahr oder einer
+/// Veranstaltung. Verbraucht wird er durch Buchungen mit dieser Abteilung (im Jahr) bzw. Veranstaltung; auf Wunsch füllen
+/// Einnahmen mit ihr den Topf wieder auf. Eine Planzahl – änderbar und löschbar (protokolliert), keine Buchung, keine Sperre.
+model FinanceBudget {
+  id            String   @id @default(uuid(7))
+  clubId        String
+  /// Abteilung: das Geschäftsjahr. Veranstaltung: leer – der Topf gehört zur Veranstaltung.
+  year          Int?
+  departmentId  String?
+  eventId       String?
+  amountCents   Int
+  /// Einnahmen mit dieser Abteilung bzw. Veranstaltung füllen den Topf auf (z. B. Startgelder, Zuschüsse).
+  includeIncome Boolean  @default(false)
+  note          String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  createdById   String
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  updatedById   String?
+
+  club       Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Cascade)
+  event      Event?      @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@unique([clubId, departmentId, year])
+  @@unique([clubId, eventId])
+}
+
 model FinancePeriodClose {
   id            String          @id @default(uuid(7))
   clubId        String

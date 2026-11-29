@@ -30,6 +30,8 @@ import { dueReminders } from "@/modules/fees/reminders";
 import { feeRunDue } from "@/modules/fees/run";
 import { whoPays } from "@/modules/fees/service";
 import { getOpenPayments, unbookedPaidInvoiceCount, type OpenPayments } from "./service";
+import { potStatus, type PotStatus } from "./budget-status";
+import { eventPotAlerts } from "./budgets";
 
 /** So viele Buchungen zeigt „Zuletzt gebucht“ auf der Übersicht. */
 export const RECENT_ENTRIES = 6;
@@ -65,6 +67,9 @@ export interface DepartmentSpending {
   name: string;
   expenseCents: number;
   incomeCents: number;
+  /** Topf des Jahres (Etappe 19) – `null` ohne Topf. */
+  budgetCents: number | null;
+  pot: PotStatus;
 }
 
 export interface FinanceOverview {
@@ -114,7 +119,7 @@ async function departmentSpending(ctx: TenantContext, year: number): Promise<Dep
       category: { select: { direction: true } },
     },
   });
-  const departments = new Map<string, DepartmentSpending>();
+  const departments = new Map<string, Omit<DepartmentSpending, "budgetCents" | "pot">>();
   for (const line of lines) {
     if (!line.departmentId || !line.department) continue;
     const entry = departments.get(line.departmentId) ?? {
@@ -127,8 +132,39 @@ async function departmentSpending(ctx: TenantContext, year: number): Promise<Dep
     else entry.expenseCents -= line.amountCents;
     departments.set(line.departmentId, entry);
   }
+  // Abteilungen mit Topf zeigen sich auch ohne Buchung (der Topf ist dann noch voll).
+  const budgets = await ctx.db.financeBudget.findMany({
+    where: { year, departmentId: { not: null } },
+    select: {
+      departmentId: true,
+      amountCents: true,
+      includeIncome: true,
+      department: { select: { name: true } },
+    },
+  });
+  for (const budget of budgets)
+    if (!departments.has(budget.departmentId!))
+      departments.set(budget.departmentId!, {
+        departmentId: budget.departmentId!,
+        name: budget.department!.name,
+        expenseCents: 0,
+        incomeCents: 0,
+      });
   return [...departments.values()]
-    .filter((d) => d.expenseCents > 0 || d.incomeCents > 0)
+    .map((d) => {
+      const budget = budgets.find((b) => b.departmentId === d.departmentId) ?? null;
+      return {
+        ...d,
+        budgetCents: budget?.amountCents ?? null,
+        pot: potStatus({
+          budgetCents: budget?.amountCents ?? null,
+          includeIncome: budget?.includeIncome ?? false,
+          expenseCents: d.expenseCents,
+          incomeCents: d.incomeCents,
+        }),
+      };
+    })
+    .filter((d) => d.expenseCents > 0 || d.incomeCents > 0 || d.budgetCents !== null)
     .sort((a, b) => b.expenseCents - a.expenseCents || a.name.localeCompare(b.name, "de"));
 }
 
@@ -292,6 +328,7 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     credit,
     bankOpen,
     reminders,
+    eventPots,
   ] = await Promise.all([
     listAccounts(ctx),
     dailyBookingSums(ctx, today),
@@ -305,7 +342,29 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     creditToApply(ctx),
     openBankCount(ctx),
     dueReminders(ctx),
+    eventPotAlerts(ctx, thisYear),
   ]);
+  // Töpfe: fast leer oder überschritten (Abteilungen des Jahres, Veranstaltungen des Jahres).
+  const potAlerts = [
+    ...departments
+      .filter((d) => d.pot.state === "WARN" || d.pot.state === "OVER")
+      .map((d) => ({ target: `a:${d.departmentId}`, name: d.name, status: d.pot })),
+    ...eventPots,
+  ];
+  for (const pot of potAlerts) {
+    const over = pot.status.state === "OVER";
+    due.push({
+      key: `pot-${pot.target}`,
+      urgency: over ? 28 : 45,
+      title: over ? `Topf ${pot.name} überschritten` : `Topf ${pot.name} fast leer`,
+      detail: over
+        ? `${formatEuroFromCents(-(pot.status.remainingCents ?? 0))} mehr ausgegeben als geplant.`
+        : `${pot.status.usedPercent} % verbraucht – noch ${formatEuroFromCents(pot.status.remainingCents ?? 0)} übrig.`,
+      tone: "warning",
+      href: "/finanzen/toepfe",
+      actionLabel: "Töpfe ansehen",
+    });
+  }
   due.push(...donationInfo.due);
   // Erinnerungen: Zahler mit überfälligen Beiträgen.
   const remindCount = reminders?.payers.length ?? 0;

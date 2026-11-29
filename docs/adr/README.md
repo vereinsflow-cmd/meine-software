@@ -24,5 +24,6 @@ Abweichungen von den üblichen Standardlösungen. Eine Entscheidung wird nicht g
 | 0017 | [Erinnerungen und Mahnungen: je Zahler eine Nachricht, drei Stufen, Ausbuchen](0017-erinnerungen.md)                             | gültig |
 | 0018 | [Zuwendungsbestätigungen: amtliche Muster, unveränderliches Doppel, Sammelbestätigung, Storno](0018-zuwendungsbestaetigungen.md) | gültig |
 | 0019 | [Berichte und Export: Kassenbericht aus den Buchungen, Buchungsjournal als CSV](0019-berichte-export.md)                         | gültig |
+| 0020 | [Töpfe: Plan je Abteilung und Veranstaltung, verbraucht durch die Buchungen](0020-toepfe.md)                                     | gültig |
 
 Vorlage für neue Einträge: Titel, Status, Kontext, Entscheidung, Folgen (Vor- und Nachteile, was nun zu beachten ist).

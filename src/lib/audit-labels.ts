@@ -162,6 +162,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "finance.donation_receipt_voided": "Zuwendungsbestätigung storniert",
   "finance.donation_receipt_copy": "Zweitschrift einer Zuwendungsbestätigung gedruckt",
   "finance.exported": "Finanzen exportiert",
+  "finance.budget_set": "Topf festgelegt",
+  "finance.budget_removed": "Topf entfernt",
   "finance.donor_created": "Spender angelegt",
   "finance.donor_updated": "Spender geändert",
   "finance.donor_restricted": "Spender gesperrt",
