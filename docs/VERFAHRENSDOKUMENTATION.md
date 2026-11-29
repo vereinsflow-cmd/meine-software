@@ -1,4 +1,4 @@
-# Verfahrensdokumentation Kassenbuch (Fassung 4, November 2026)
+# Verfahrensdokumentation Kassenbuch (Fassung 5, November 2026)
 
 Diese Beschreibung erklärt, wie VereinsFlow das Kassenbuch eines Vereins führt – für den Verein selbst, für Kassenprüfer
 und für das Finanzamt (GoBD, Rz. 151 ff.). Sie gilt für jeden Verein, der das Kassenbuch in VereinsFlow nutzt; der Verein
@@ -58,6 +58,11 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
   Umsatz bleibt mit der Buchung verbunden (Nachweis). Ein Umsatz lässt sich nicht doppelt einlesen; was die Bank gemeldet hat,
   lässt sich nicht ändern. Der Kontostand laut Bank wird mit dem Kassenbuch abgeglichen. Der Kontoauszug selbst bleibt Beleg
   der Zahlung und wird wie bisher aufbewahrt.
+- **Lastschrift** (Etappe 11–13): Die Gutschrift eines Einzugs ist eine Einnahme mit einer Zahlung je Lastschrift;
+  Beitragsnummern, SEPA-Datei (Prüfsumme) und Vorabankündigung stehen im Programm (Eigenbeleg), der Kontoauszug ist der
+  Nachweis. Eine Rücklastschrift wird als eigene Buchung festgehalten (Minderung der Einnahmen, Bankgebühr gesondert) und
+  öffnet den Beitrag wieder. Die unterschriebenen Mandate bewahrt der Verein auf (mindestens 14 Monate nach dem letzten
+  Einzug).
 
 ## 5. Belege
 
@@ -144,3 +149,4 @@ bleibt die einzige Aufzeichnung des Geldes.
 | 2       | 07.10.2026 | Spenden als Nebenaufzeichnung, Aufbewahrung der Nachweise.     |
 | 3       | 29.11.2026 | Zahlungen auf Beiträge, Guthaben, Storno einer Zahlung.        |
 | 4       | 29.11.2026 | Kontoauszug einlesen, Umsätze buchen und abgleichen.           |
+| 5       | 29.11.2026 | Lastschrift: Einzug, Gutschrift, Rücklastschrift.              |

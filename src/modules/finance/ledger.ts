@@ -842,7 +842,8 @@ export interface LedgerEntryDto {
    * Guthaben ist.
    */
   feePayment: {
-    payerMemberId: string;
+    /** Bei mehreren Zahlern (Lastschrift-Gutschrift) leer. */
+    payerMemberId: string | null;
     payerName: string;
     charges: { id: string; number: string }[];
     creditCents: number;
@@ -879,7 +880,8 @@ const entryInclude = {
   },
   reversedBy: { select: { id: true, year: true, number: true } },
   reversalOf: { select: { id: true, year: true, number: true } },
-  feePayment: {
+  feePayments: {
+    where: { reversedAt: null },
     select: {
       payerMemberId: true,
       payerName: true,
@@ -910,17 +912,19 @@ const chargeLabel = (year: number, number: number) =>
   `B-${year}-${String(number).padStart(4, "0")}`;
 
 function entryDto(row: EntryRow, canManage: boolean, feeCategories: Set<string>): LedgerEntryDto {
-  const payment = row.feePayment && !row.feePayment.reversedAt ? row.feePayment : null;
-  const paymentCharges = payment
-    ? [
-        ...new Map(
-          payment.allocations.map((a) => [
-            a.charge.id,
-            { id: a.charge.id, number: chargeLabel(a.charge.year, a.charge.number) },
-          ]),
-        ).values(),
-      ]
-    : [];
+  // Geltende Zahlungen auf Beiträge (meist eine; bei einer Lastschrift-Gutschrift eine je Zahler).
+  const payments = row.feePayments;
+  const paymentCharges = [
+    ...new Map(
+      payments
+        .flatMap((p) => p.allocations)
+        .map((a) => [
+          a.charge.id,
+          { id: a.charge.id, number: chargeLabel(a.charge.year, a.charge.number) },
+        ]),
+    ).values(),
+  ];
+  const payers = [...new Set(payments.map((p) => p.payerMemberId))];
   const donationLines =
     row.kind === "STANDARD"
       ? row.lines
@@ -984,19 +988,25 @@ function entryDto(row: EntryRow, canManage: boolean, feeCategories: Set<string>)
       row.kind === "STANDARD" &&
       !row.reversedBy &&
       donationLines.some((line) => line.donationId === null),
-    feePayment: payment && {
-      payerMemberId: payment.payerMemberId,
-      payerName: payment.payerName,
-      charges: paymentCharges,
-      creditCents:
-        payment.amountCents - payment.allocations.reduce((sum, a) => sum + a.amountCents, 0),
-    },
+    feePayment:
+      payments.length > 0
+        ? {
+            payerMemberId: payers.length === 1 ? payers[0]! : null,
+            payerName: payers.length === 1 ? payments[0]!.payerName : `${payers.length} Zahler`,
+            charges: paymentCharges,
+            creditCents: payments.reduce(
+              (sum, p) =>
+                sum + p.amountCents - p.allocations.reduce((s, a) => s + a.amountCents, 0),
+              0,
+            ),
+          }
+        : null,
     canAssignFees:
       canManage &&
       row.kind === "STANDARD" &&
       row.amountCents > 0 &&
       !row.reversedBy &&
-      !row.feePayment &&
+      row.feePayments.length === 0 &&
       feeShareOf(row.lines, feeCategories) > 0,
   };
 }
@@ -1126,6 +1136,21 @@ export interface YearSummary {
 }
 
 /**
+ * Gehört eine Zeile zu den Einnahmen? Kategorien nur für Einnahmen bzw. Ausgaben entscheiden selbst – so mindert eine
+ * Rücklastschrift (negative Zeile „Mitgliedsbeiträge“) die Einnahmen, statt als Ausgabe zu zählen. Sonst die Richtung,
+ * bei einem Storno die des Originals (umgekehrtes Vorzeichen).
+ */
+export function countsAsIncome(line: {
+  amountCents: number;
+  entry: { kind: string };
+  category: { direction: string };
+}): boolean {
+  if (line.category.direction === "INCOME") return true;
+  if (line.category.direction === "EXPENSE") return false;
+  return (line.entry.kind === "REVERSAL" ? -line.amountCents : line.amountCents) > 0;
+}
+
+/**
  * Einnahmen und Ausgaben eines Jahres (ohne Umbuchungen und Anfangsbestände). Ein Storno zählt dorthin, wohin das Original
  * gehörte: Ein stornierter Einkauf senkt die Ausgaben, statt als Einnahme aufzutauchen.
  */
@@ -1142,6 +1167,7 @@ export async function yearSummary(ctx: TenantContext, year: number): Promise<Yea
       bookingDate: true,
       sphere: true,
       entry: { select: { kind: true } },
+      category: { select: { direction: true } },
     },
   });
   const months = Array.from({ length: 12 }, () => ({ incomeCents: 0, expenseCents: 0 }));
@@ -1149,11 +1175,9 @@ export async function yearSummary(ctx: TenantContext, year: number): Promise<Yea
   let income = 0;
   let expense = 0;
   for (const line of lines) {
-    // Richtung: bei einem Storno die des Originals (umgekehrtes Vorzeichen).
-    const direction = line.entry.kind === "REVERSAL" ? -line.amountCents : line.amountCents;
     const bucket = months[line.bookingDate.getUTCMonth()]!;
     const sphere = spheres.get(line.sphere) ?? { incomeCents: 0, expenseCents: 0 };
-    if (direction > 0) {
+    if (countsAsIncome(line)) {
       income += line.amountCents;
       bucket.incomeCents += line.amountCents;
       sphere.incomeCents += line.amountCents;

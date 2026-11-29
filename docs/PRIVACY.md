@@ -34,6 +34,10 @@ Rechtsberatung**; die rechtliche Bewertung (Rechtsgrundlagen, Datenschutzbeauftr
 | Kontoauszüge: Umsätze mit Tag, Betrag, Name des Gegenübers, Verwendungszweck, Buchungstext und SEPA-Referenzen; die IBAN des Gegenübers nur maskiert („DE02 •••• 2051“) und als HMAC zum Wiedererkennen, nie im Klartext                                           | Kassenbuch und Zuordnung von Zahlungen (Beiträge), Abgleich mit der Bank                      | Art. 6 Abs. 1 lit. c (Buchführung) / lit. f                 | Nur mit Recht „Finanzen ansehen“ (vereinsweit); Zahlungen auf Beiträge stehen im Datenexport der Person                                                                     |
 | Lastschriftmandate: Referenz, Unterschrift am, Kontoinhaber, IBAN (verschlüsselt; angezeigt nur maskiert), BIC und Bank, erster und letzter Einzug, Widerruf                                                                                                       | Einzug der Beiträge per SEPA-Lastschrift                                                      | lit. b (Mitgliedschaft) / Mandat                            | Nur mit Recht „Finanzen ansehen“ (vereinsweit); die IBAN im Klartext nur in der Lastschrift-Datei                                                                           |
 
+**Vorabankündigung der Lastschrift:** Vor einem Einzug bekommen Zahler mit E-Mail-Adresse eine E-Mail mit Betrag, Tag,
+gekürzter IBAN, Mandatsreferenz und Gläubiger-ID. Die SEPA-Datei für die Bank enthält die IBANs im Klartext – sie wird nur
+beim Herunterladen erzeugt (nicht gespeichert), jeder Abruf steht im Änderungsprotokoll.
+
 **Nicht erhoben:** keine besonderen Kategorien (Art. 9) als eigene Felder, kein Tracking, keine Analyse- oder Werbedienste, keine
 Einbindung externer Inhalte (Schriften, Karten, Skripte). Die Anwendung lädt nichts von Drittanbietern nach.
 

@@ -146,6 +146,8 @@ Beschrieben in [ADR-0016](adr/0016-lastschrift.md).
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FinanceSettings` (Lastschrift) | Gläubiger-ID, Name für die Kontoauszüge, Einzugskonto mit IBAN (verschlüsselt, dazu maskiert) und BIC, Tage der Vorabankündigung                                                                                                                  |
 | `SepaMandate`                   | Mandat eines Zahlers: Referenz (eindeutig), Unterschrift am, Kontoinhaber, IBAN verschlüsselt/maskiert/HMAC, BIC und Bank, Stand (gilt, widerrufen mit Grund), erster und letzter Einzug; unveränderlich, nie gelöscht; je Mitglied ein geltendes |
+| `DirectDebitBatch`              | Lastschrift-Einzug: Nummer, Einzugstag, Einzugskonto, Gläubiger-Angaben als Momentaufnahme, Zahl und Summe, Kennung der Datei, Prüfsumme der Datei, Vorabankündigung (wann, an wie viele), eingereicht bzw. verworfen (mit Grund)                 |
+| `DirectDebitItem`               | Lastschrift: Beitrag, Mandat, Zahler, Betrag, Erst-/Folgelastschrift, Kennung (EndToEndId), Kontoinhaber und Verwendungszweck wie in der Datei; Stand offen → eingegangen (mit Zahlung) → ggf. zurückgegeben (Buchung, Grund) bzw. verworfen      |
 
 ### Spenden (Finanzen)
 

@@ -100,9 +100,16 @@ function initialValues(data: BankBookDialogData): BankBookInput {
     description: data.defaultDescription,
     invoiceId: "",
     entryId: data.entries[0]?.value ?? "",
+    batchId: "",
+    itemId: "",
+    passOnFee: false,
   };
   if (!suggestion) return base;
   switch (suggestion.kind) {
+    case "return":
+      return { ...base, mode: "return", itemId: suggestion.itemId };
+    case "debit":
+      return { ...base, mode: "debit", batchId: suggestion.batchId };
     case "fees":
       return income ? { ...base, mode: "fees", payerMemberId: suggestion.payerMemberId } : base;
     case "entry":
@@ -137,13 +144,21 @@ function BookForm({
   });
   const [mode, payerId] = useWatch({ control: form.control, name: ["mode", "payerMemberId"] });
   const payer = data.payers.find((p) => p.value === payerId);
+  const debit = data.suggestion?.kind === "debit" ? data.suggestion : null;
+  const returned = data.suggestion?.kind === "return" ? data.suggestion : null;
   const choices: Choice[] = income
     ? [
+        ...(debit
+          ? [{ value: "debit", label: "Lastschrift-Einzug", description: debit.label }]
+          : []),
         { value: "fees", label: "Beitragszahlung", description: "eines Mitglieds" },
         { value: "entry", label: "Andere Einnahme", description: "mit Kategorie" },
         { value: "link", label: "Schon gebucht", description: "im Kassenbuch" },
       ]
     : [
+        ...(returned
+          ? [{ value: "return", label: "Rücklastschrift", description: returned.number }]
+          : []),
         ...(data.invoices.length > 0
           ? [{ value: "invoice", label: "Rechnung", description: "bezahlt" }]
           : []),
@@ -288,6 +303,31 @@ function BookForm({
             />
           )}
         </div>
+      )}
+
+      {mode === "return" && returned && (
+        <div className="grid gap-2 rounded-xl border bg-muted/40 p-3 text-sm">
+          <p>
+            Die Lastschrift {returned.number} von {returned.payerName} kam zurück: Der Beitrag ist
+            danach wieder offen und wird nicht von selbst neu eingezogen.
+            {returned.feeCents > 0 &&
+              ` Die Gebühr der Bank (${formatEuroFromCents(returned.feeCents)}) geht an „Bankgebühren“.`}
+          </p>
+          {returned.feeCents > 0 && (
+            <CheckboxField
+              form={form}
+              name="passOnFee"
+              label={`Gebühr von ${formatEuroFromCents(returned.feeCents)} ${returned.payerName} berechnen`}
+            />
+          )}
+        </div>
+      )}
+
+      {mode === "debit" && debit && (
+        <p className="rounded-xl border bg-muted/40 p-3 text-sm">
+          Gutschrift zum Einzug {debit.label}: Jede der {debit.count} Lastschriften wird als Zahlung
+          ihres Beitrags gebucht – in einer Einnahme.
+        </p>
       )}
 
       {mode === "link" &&

@@ -483,14 +483,15 @@ export async function assignEntryAsPayment(
         amountCents: true,
         bookingDate: true,
         reversedBy: { select: { id: true } },
-        feePayment: { select: { id: true } },
+        feePayments: { where: { reversedAt: null }, select: { id: true } },
         lines: { select: { categoryId: true, amountCents: true } },
       },
     });
     if (!entry) throw notFound("Die Buchung");
     if (entry.kind !== "STANDARD" || entry.amountCents <= 0 || entry.reversedBy)
       throw conflict("Nur eine geltende Einnahme lässt sich Beiträgen zuordnen.");
-    if (entry.feePayment) throw conflict("Diese Einnahme ist schon eine Zahlung auf Beiträge.");
+    if (entry.feePayments.length > 0)
+      throw conflict("Diese Einnahme ist schon eine Zahlung auf Beiträge.");
     const share = feeShareOf(entry.lines, await feeCategoryIds(tx));
     if (share === 0)
       throw conflict(
@@ -791,12 +792,17 @@ export async function getEntryPaymentDialogData(
       counterpartyMemberId: true,
       account: { select: { name: true } },
       reversedBy: { select: { id: true } },
-      feePayment: { select: { id: true } },
+      feePayments: { where: { reversedAt: null }, select: { id: true } },
       lines: { select: { categoryId: true, amountCents: true } },
     },
   });
   if (!entry) throw notFound("Die Buchung");
-  if (entry.kind !== "STANDARD" || entry.amountCents <= 0 || entry.reversedBy || entry.feePayment)
+  if (
+    entry.kind !== "STANDARD" ||
+    entry.amountCents <= 0 ||
+    entry.reversedBy ||
+    entry.feePayments.length > 0
+  )
     throw conflict("Diese Buchung lässt sich nicht (mehr) Beiträgen zuordnen.");
   const [categories, members, open] = await Promise.all([
     feeCategoryIds(ctx.db),

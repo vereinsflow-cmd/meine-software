@@ -324,6 +324,27 @@ enum SepaMandateStatus {
   REVOKED
 }
 
+/// Lastschrift-Einzug: erstellt (Datei kann zur Bank), eingereicht, verworfen (vor dem Einreichen).
+enum DirectDebitBatchStatus {
+  CREATED
+  SUBMITTED
+  CANCELLED
+}
+
+/// Eine Lastschrift im Einzug: offen, eingegangen (gebucht), zurückgegeben (Rücklastschrift), verworfen.
+enum DirectDebitItemStatus {
+  PENDING
+  COLLECTED
+  RETURNED
+  CANCELLED
+}
+
+/// Erst- bzw. Folgelastschrift (SEPA „FRST“/„RCUR“).
+enum SepaSequence {
+  FRST
+  RCUR
+}
+
 enum CounterKind {
   LEDGER
   CHARGE
@@ -528,6 +549,8 @@ model Club {
   bankImports            BankImport[]
   bankTransactions       BankTransaction[]
   sepaMandates           SepaMandate[]
+  directDebitBatches     DirectDebitBatch[]
+  directDebitItems       DirectDebitItem[]
   donors                 Donor[]
   donations              Donation[]
   donationAttachments    DonationAttachment[]
@@ -694,6 +717,7 @@ model Member {
   feePayments            FeePayment[]
   /// Lastschriftmandate dieses Mitglieds (als Zahler).
   sepaMandates           SepaMandate[]
+  directDebitItems       DirectDebitItem[]
   /// Als Spender (Name und Anschrift kommen aus dem Mitglied, siehe Donor).
   donor                  Donor?
   /// Qualifikationen und Lizenzen (Übungsleiterlizenz, Erste Hilfe, Schiedsrichter …).
@@ -1386,12 +1410,13 @@ model FinanceAccount {
   createdAt   DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
 
-  club             Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  entries          LedgerEntry[]
-  cashCounts       CashCount[]
+  club               Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entries            LedgerEntry[]
+  cashCounts         CashCount[]
   /// Eingelesene Kontoauszüge und ihre Umsätze (Etappe 9).
-  bankImports      BankImport[]
-  bankTransactions BankTransaction[]
+  bankImports        BankImport[]
+  bankTransactions   BankTransaction[]
+  directDebitBatches DirectDebitBatch[]
 
   @@unique([clubId, id])
   @@unique([clubId, name])
@@ -1471,10 +1496,12 @@ model LedgerEntry {
   attachments        LedgerAttachment[]
   /// Kassensturz, dessen Differenz diese Buchung festhält.
   cashCount          CashCount?
-  /// Beitragszahlung, die diese Einnahme ist (Etappe 8).
-  feePayment         FeePayment?
+  /// Beitragszahlungen in dieser Einnahme (Etappe 8; mehrere bei einer Lastschrift-Gutschrift, Etappe 12).
+  feePayments        FeePayment[]
   /// Umsatz vom Kontoauszug, zu dem diese Buchung gehört (Etappe 9).
   bankTransaction    BankTransaction?
+  /// Rücklastschriften, die diese Buchung festhält (Etappe 13).
+  returnedDebits     DirectDebitItem[]  @relation("DirectDebitReturn")
 
   @@unique([clubId, id])
   @@unique([clubId, year, number])
@@ -1918,16 +1945,18 @@ model Charge {
   createdById      String?
   updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
 
-  club        Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  member      Member             @relation("ChargeMember", fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
-  payer       Member             @relation("ChargePayer", fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
-  family      FeeFamily?         @relation(fields: [clubId, familyId], references: [clubId, id], onDelete: NoAction)
-  feeRun      FeeRun?            @relation(fields: [clubId, feeRunId], references: [clubId, id], onDelete: NoAction)
-  replaces    Charge?            @relation("ChargeReplaces", fields: [replacesChargeId], references: [id], onDelete: NoAction)
-  replacedBy  Charge?            @relation("ChargeReplaces")
-  lines       ChargeLine[]
+  club         Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member       Member             @relation("ChargeMember", fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  payer        Member             @relation("ChargePayer", fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
+  family       FeeFamily?         @relation(fields: [clubId, familyId], references: [clubId, id], onDelete: NoAction)
+  feeRun       FeeRun?            @relation(fields: [clubId, feeRunId], references: [clubId, id], onDelete: NoAction)
+  replaces     Charge?            @relation("ChargeReplaces", fields: [replacesChargeId], references: [id], onDelete: NoAction)
+  replacedBy   Charge?            @relation("ChargeReplaces")
+  lines        ChargeLine[]
   /// Zahlungen, die diesem Beitrag zugeordnet sind bzw. waren (Etappe 8).
-  allocations ChargeAllocation[]
+  allocations  ChargeAllocation[]
+  /// Lastschriften zu diesem Beitrag (Etappe 12).
+  directDebits DirectDebitItem[]
 
   @@unique([clubId, id])
   @@unique([clubId, year, number])
@@ -2015,13 +2044,15 @@ model FeePayment {
   createdAt     DateTime  @default(now()) @db.Timestamptz(3)
   createdById   String?
 
-  club        Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  entry       LedgerEntry        @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: NoAction)
-  payer       Member             @relation(fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
-  allocations ChargeAllocation[]
+  club         Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entry        LedgerEntry        @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: NoAction)
+  payer        Member             @relation(fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
+  allocations  ChargeAllocation[]
+  /// Lastschrift, aus der diese Zahlung stammt (Etappe 12).
+  directDebits DirectDebitItem[]
 
   @@unique([clubId, id])
-  @@unique([clubId, entryId])
+  @@index([clubId, entryId])
   @@index([clubId, payerMemberId, receivedOn])
 }
 
@@ -2160,13 +2191,91 @@ model SepaMandate {
   createdAt        DateTime          @default(now()) @db.Timestamptz(3)
   createdById      String?
 
-  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  club         Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member       Member            @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  directDebits DirectDebitItem[]
 
   @@unique([clubId, id])
   @@unique([clubId, reference])
   @@index([clubId, memberId])
   @@index([clubId, ibanHash])
+}
+
+/// Lastschrift-Einzug (Etappe 12, docs/adr/0016-lastschrift.md): Lastschriften offener Beiträge an einem Tag, als SEPA-
+/// Datei (pain.008.001.08) für die Bank. Die Angaben des Vereins stehen als Momentaufnahme hier; die Datei entsteht bei
+/// jedem Herunterladen gleich neu (IBANs aus den Mandaten, nie im Klartext gespeichert) – `fileHash` sichert das.
+model DirectDebitBatch {
+  id                 String                 @id @default(uuid(7))
+  clubId             String
+  year               Int
+  number             Int
+  accountId          String
+  collectionDate     DateTime               @db.Date
+  status             DirectDebitBatchStatus @default(CREATED)
+  /// Kennung der Datei (MsgId), eindeutig je Verein.
+  messageId          String
+  creditorId         String
+  creditorName       String
+  creditorIbanMasked String
+  creditorBic        String?
+  itemCount          Int
+  totalCents         Int
+  fileHash           String?
+  /// Vorabankündigung per E-Mail verschickt (an wie viele; die übrigen informiert der Verein selbst).
+  prenotifiedAt      DateTime?              @db.Timestamptz(3)
+  prenotifiedCount   Int                    @default(0)
+  submittedAt        DateTime?              @db.Timestamptz(3)
+  submittedById      String?
+  cancelledAt        DateTime?              @db.Timestamptz(3)
+  cancelReason       String?
+  cancelledById      String?
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  createdById        String?
+
+  club    Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account FinanceAccount    @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  items   DirectDebitItem[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, year, number])
+  @@unique([clubId, messageId])
+  @@index([clubId, status, collectionDate])
+}
+
+/// Eine Lastschrift: Beitrag, Mandat, Betrag, Erst-/Folgelastschrift, Kennung (EndToEndId = Beitragsnummer). Eingegangen mit
+/// der Zahlung, zurückgegeben mit der Buchung der Rücklastschrift und dem Grund der Bank.
+model DirectDebitItem {
+  id            String                @id @default(uuid(7))
+  clubId        String
+  batchId       String
+  chargeId      String
+  mandateId     String
+  memberId      String
+  amountCents   Int
+  sequence      SepaSequence
+  endToEndId    String
+  /// Kontoinhaber und Verwendungszweck wie in der Datei.
+  debtorName    String
+  remittance    String
+  status        DirectDebitItemStatus @default(PENDING)
+  paymentId     String?
+  returnedAt    DateTime?             @db.Timestamptz(3)
+  returnReason  String?
+  returnEntryId String?
+
+  club        Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  batch       DirectDebitBatch @relation(fields: [clubId, batchId], references: [clubId, id], onDelete: NoAction)
+  charge      Charge           @relation(fields: [clubId, chargeId], references: [clubId, id], onDelete: NoAction)
+  mandate     SepaMandate      @relation(fields: [clubId, mandateId], references: [clubId, id], onDelete: NoAction)
+  member      Member           @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  payment     FeePayment?      @relation(fields: [clubId, paymentId], references: [clubId, id], onDelete: NoAction)
+  returnEntry LedgerEntry?     @relation("DirectDebitReturn", fields: [clubId, returnEntryId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@unique([clubId, batchId, chargeId])
+  @@index([clubId, chargeId])
+  @@index([clubId, endToEndId])
+  @@index([clubId, mandateId])
 }
 
 // ----------------------------------------------------------------------------

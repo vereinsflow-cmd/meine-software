@@ -23,6 +23,21 @@ export interface TransactionRef {
   ibanHash?: string | null;
   purpose?: string | null;
   bankText?: string | null;
+  endToEndId?: string | null;
+  mandateReference?: string | null;
+  returnReason?: string | null;
+}
+
+/** Eingegangene Lastschrift – kann als Rücklastschrift zurückkommen (Etappe 13). */
+export interface ReturnCandidateRef {
+  itemId: string;
+  number: string;
+  payerName: string;
+  accountId: string;
+  amountCents: number;
+  endToEndId: string;
+  mandateReference: string;
+  ibanHash: string;
 }
 
 export interface OpenChargeRef {
@@ -57,8 +72,22 @@ export interface LearnedCategory {
   label: string;
 }
 
+export interface PendingDebitRef {
+  batchId: string;
+  label: string;
+  accountId: string;
+  /** „JJJJ-MM-TT“ */
+  collectionDate: string;
+  amountCents: number;
+  count: number;
+}
+
 export interface MatchContext {
   charges: OpenChargeRef[];
+  /** Eingereichte Lastschrift-Einzüge, deren Gutschrift noch aussteht (Etappe 12). */
+  debits?: PendingDebitRef[];
+  /** Eingegangene Lastschriften (Etappe 13). */
+  returns?: ReturnCandidateRef[];
   /** Zahler mit offenen Beiträgen (für Namen): Id → Vor- und Nachname. */
   people: Map<string, { firstName: string; lastName: string }>;
   /** Gelernt: IBAN (HMAC) → Zahler, der damit schon Beiträge bezahlt hat. */
@@ -82,6 +111,17 @@ export type Suggestion =
       entryId: string;
       label: string;
       description: string;
+    }
+  | { kind: "debit"; sure: boolean; reason: string; batchId: string; label: string; count: number }
+  | {
+      kind: "return";
+      sure: boolean;
+      reason: string;
+      itemId: string;
+      number: string;
+      payerName: string;
+      /** Gebühr der Bank (Belastung minus Lastschrift). */
+      feeCents: number;
     }
   | {
       kind: "fees";
@@ -226,6 +266,34 @@ export function suggestAll(
       description: best.description,
     });
   }
+  // Gutschrift eines Lastschrift-Einzugs: gleiches Konto, genau der offene Betrag, um den Tag des Einzugs.
+  const usedDebits = new Set<string>();
+  for (const tx of sorted) {
+    if (out.has(tx.id) || tx.amountCents <= 0) continue;
+    const debits = (context.debits ?? []).filter((d) => {
+      const offset =
+        (Date.parse(`${tx.bookingDate}T00:00:00Z`) - Date.parse(`${d.collectionDate}T00:00:00Z`)) /
+        DAY_MS;
+      return (
+        !usedDebits.has(d.batchId) &&
+        d.accountId === tx.accountId &&
+        d.amountCents === tx.amountCents &&
+        offset >= -3 &&
+        offset <= 10
+      );
+    });
+    if (debits.length === 0) continue;
+    const debit = debits[0]!;
+    usedDebits.add(debit.batchId);
+    out.set(tx.id, {
+      kind: "debit",
+      sure: debits.length === 1,
+      reason: "Betrag und Tag passen zum Lastschrift-Einzug",
+      batchId: debit.batchId,
+      label: debit.label,
+      count: debit.count,
+    });
+  }
   // Offene Beträge, die schon einem früheren Umsatz vorgeschlagen sind, stehen den späteren nicht mehr zur Verfügung.
   const pool: MatchContext = { ...context, charges: context.charges.map((c) => ({ ...c })) };
   for (const tx of sorted) {
@@ -300,6 +368,32 @@ function suggestOne(tx: TransactionRef, context: MatchContext): Suggestion | nul
     if (byText.length === 1)
       return feesSuggestion(context, byText[0]!, tx.amountCents, "Name im Verwendungszweck", false);
   } else {
+    // Rücklastschrift: dieselbe Kennung bzw. Mandatsreferenz (sicher, wenn die Bank einen Grund nennt) oder dieselbe IBAN.
+    const returns = (context.returns ?? []).filter(
+      (r) =>
+        r.accountId === tx.accountId &&
+        -tx.amountCents >= r.amountCents &&
+        -tx.amountCents - r.amountCents <= 2_500,
+    );
+    const strong = returns.filter(
+      (r) =>
+        (tx.endToEndId && tx.endToEndId === r.endToEndId) ||
+        (tx.mandateReference && tx.mandateReference === r.mandateReference),
+    );
+    const weak = tx.ibanHash ? returns.filter((r) => r.ibanHash === tx.ibanHash) : [];
+    const hit = strong[0] ?? (weak.length === 1 ? weak[0] : undefined);
+    if (hit) {
+      const fee = -tx.amountCents - hit.amountCents;
+      return {
+        kind: "return",
+        sure: strong.length === 1 && Boolean(tx.returnReason),
+        reason: `${strong.length > 0 ? "Kennung der Lastschrift" : "IBAN des Zahlers"}${fee > 0 ? `, Gebühr der Bank ${(fee / 100).toFixed(2).replace(".", ",")} €` : ""}`,
+        itemId: hit.itemId,
+        number: hit.number,
+        payerName: hit.payerName,
+        feeCents: fee,
+      };
+    }
     // 5. Offene Rechnung über genau diesen Betrag.
     const invoices = context.invoices.filter((i) => i.amountCents === -tx.amountCents);
     if (invoices.length === 1)
@@ -401,6 +495,16 @@ export function suggestionText(suggestion: Suggestion): { title: string; detail:
           suggestion.numbers.length > 0
             ? `${suggestion.numbers.length === 1 ? "Beitrag" : "Beiträge"} ${suggestion.numbers.join(", ")} von ${suggestion.payerName}`
             : `Guthaben von ${suggestion.payerName}`,
+        detail: suggestion.reason,
+      };
+    case "debit":
+      return {
+        title: `Lastschrift-Einzug ${suggestion.label} (${suggestion.count} ${suggestion.count === 1 ? "Lastschrift" : "Lastschriften"})`,
+        detail: suggestion.reason,
+      };
+    case "return":
+      return {
+        title: `Rücklastschrift ${suggestion.number} von ${suggestion.payerName}`,
         detail: suggestion.reason,
       };
     case "invoice":

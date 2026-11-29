@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseCalendarDate } from "@/lib/dates";
+import { parseEuroToCents } from "@/lib/money";
 import { trimmedIdString as id } from "@/lib/id-schema";
 import { normalizeIban } from "@/modules/bank/statement-types";
 import { bicValid, compactId, creditorIdValid, referenceValid } from "./format";
@@ -87,3 +88,33 @@ export const mandateRevokeSchema = z.object({
   id,
   reason: z.string().trim().min(2, "Bitte gib kurz den Grund an.").max(300),
 });
+
+/** Häufige Rückgabegründe für das Fenster „Rücklastschrift erfassen“ (wie auf dem Kontoauszug). */
+export const RETURN_REASONS = [
+  { value: "MD06", label: "Widerspruch des Zahlers (MD06)" },
+  { value: "AM04", label: "Keine Deckung (AM04)" },
+  { value: "AC04", label: "Konto aufgelöst (AC04)" },
+  { value: "AC01", label: "IBAN falsch (AC01)" },
+  { value: "MD01", label: "Kein Mandat (MD01)" },
+  { value: "MS02", label: "Ohne Grund abgelehnt (MS02)" },
+  { value: "AC06", label: "Konto gesperrt (AC06)" },
+  { value: "MD07", label: "Kontoinhaber verstorben (MD07)" },
+] as const;
+
+/** „Rücklastschrift erfassen“: Belastung laut Kontoauszug als Text, ergibt Cent. */
+export const returnFormSchema = z
+  .object({
+    itemId: id,
+    bookingDate: z
+      .string()
+      .trim()
+      .refine((value) => parseCalendarDate(value) !== null, "Bitte gib ein gültiges Datum ein."),
+    amount: z
+      .string()
+      .trim()
+      .refine((value) => (parseEuroToCents(value) ?? 0) > 0, "Bitte den Betrag laut Kontoauszug."),
+    returnReason: z.string().trim().max(70).optional(),
+    passOnFee: z.boolean(),
+  })
+  .transform(({ amount, ...rest }) => ({ ...rest, amountCents: parseEuroToCents(amount)! }));
+export type ReturnFormInput = z.input<typeof returnFormSchema>;
