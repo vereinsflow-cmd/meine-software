@@ -2,8 +2,11 @@
 // das große Telefon in Kapitel 6; die Kamerafahrt der Gestaltung B4 gibt es nicht mehr) – wiederholbar, damit sich
 // vorher und nachher vergleichen lassen. Je Fall: Seite laden, warten, bis sie steht (load, Bilder der Explosion
 // dekodiert, 600 ms Ruhe), dann
-//   - Telefon: 0,3 Fensterhöhen vor das Pinnen springen und mit dem Mausrad durch die ganze Strecke bis 0,5 Fensterhöhen
-//     hinter das Lösen der Bühne scrollen (bei „-zurueck“ von dort rückwärts an den Anfang),
+//   - Telefon (seit 29.11.2026 selbstlaufend, auf der Zeit, 2,4 s): 0,3 Fensterhöhen bevor sein Raum (.tf-raum) unten
+//     ins Fenster tritt, springen und mit dem Mausrad durch die ganze Strecke bis 0,5 Fensterhöhen hinter das Lösen der
+//     Bühne (am Handy: hinter das Verlassen) scrollen – unterwegs, ist der Raum zur Hälfte im Fenster, läuft das Telefon
+//     von selbst ab; gemessen wird, bis die Seite ruht und der Ablauf fertig ist (bei „-zurueck“ von dort rückwärts an
+//     den Anfang, das Telefon läuft dann fast ganz unter dem Fensterrand rückwärts),
 //   - Explosion (seit 26.11.2026 selbstlaufend, auf der Zeit): oben ein kleiner Anstoß mit dem Mausrad (80 px), danach
 //     läuft der Zusammenbau von selbst – gemessen wird, bis er fertig ist und die Seite ruht (gut 2,5 s; „anstoss“);
 //     „anstoss-zurueck“: zusammengesetzt bei 80 px, Anstoß nach oben, die Explosion läuft rückwärts auseinander;
@@ -16,8 +19,8 @@
 //     nächsten Aufgabe: Stil, Layout, Paint, Übergabe – auch in WebKit), Long Animation Frames (mit Skript und Funktion),
 //     lange Aufgaben; Zeit nach Art (Skript, Stil, Layout, Paint, Layer/Commit, GC, Beobachter, Canvas, Dekodierung)
 //   - GPU-Prozess: Stopps beim Zeichnen, davon Pipeline-/Shader-Kompilierung (Dawn/Graphite), Rasterung, Dekodierung
-//   - je verpasstem Bild die Ursache (was in der Lücke lief) und in welchem Abschnitt der Strecke es geschah (Phasen wie
-//     die Keyframe-Offsets in site.css, dazu „vorher“ und „danach“; Explosion: nach der Zeit ihrer Animationen)
+//   - je verpasstem Bild die Ursache (was in der Lücke lief) und in welchem Abschnitt es geschah (Phasen wie die
+//     Keyframe-Offsets in site.css nach der Zeit der Animationen, dazu „vorher“ und „danach“)
 //   - Speicher (JS-Heap, GPU-Speicher des Renderers), CPU-Zeit von Renderer und GPU-Prozess
 //   - (Chromium, eigener Durchgang je Strecke) Compositing-Ebenen mit Gründen, welche Ebenen während der Strecke neu
 //     gezeichnet bzw. neu gerastert werden (Explosion: während des Ablaufs und getrennt nach seinem Ende – dort darf
@@ -106,12 +109,12 @@ const SCROLL = liste("scroll", "");
 const SCROLL_TELEFON = /^(trackpad|schnell|geste|geste-schnell)(-zurueck)?$/;
 const SCROLL_EXPLOSION = /^anstoss(-zurueck|-weiter)?$/;
 for (const s of SCROLL) if (!SCROLL_TELEFON.test(s) && !SCROLL_EXPLOSION.test(s)) throw new Error(`Scroll-Art „${s}“ unbekannt (trackpad, schnell, geste, geste-schnell, je auch mit -zurueck; anstoss, anstoss-zurueck, anstoss-weiter)`);
-// Die gepinnten Bühnen: Element der Zeitleiste (site.css) und die Abschnitte der Strecke (Fortschritt der Zeitleiste bis
-// zur genannten Grenze, wie die Keyframe-Offsets in site.css). Die Explosion läuft auf der Zeit (zeit: true) – ihre
-// Abschnitte sind Anteile der Dauer ihrer Animationen (2,5 s), rückwärts dieselben Anteile.
+// Die gepinnten Bühnen: Element der Strecke (site.css) und die Abschnitte (Anteile der Dauer ihrer Animationen bis zur
+// genannten Grenze, wie die Keyframe-Offsets in site.css; rückwärts dieselben Anteile). Beide laufen auf der Zeit (zeit:
+// true); die Explosion startet mit einem kleinen Anstoß oben (anstoss: true), das Telefon beim Durchscrollen.
 const STRECKE = {
-  explosion: { sel: "[data-explosion]", name: "Explosion", zeit: true, scroll: SCROLL_EXPLOSION, standard: ["anstoss", "anstoss-zurueck"], abschnitte: [[0.065, "0–6,5 % Beschriftung"], [0.46, "6,5–46 % Zusammenbau"], [0.76, "46–76 % Ebenen in die Platte"], [1.0001, "76–100 % Laptop, Kopf B"]] },
-  telefon: { sel: "[data-telefon]", name: "Telefon", scroll: SCROLL_TELEFON, standard: ["trackpad", "schnell"], abschnitte: [[0.06, "0–6 % gedreht"], [0.7, "6–70 % Aufrichten"], [0.8, "70–80 % Glocke"], [1.0001, "80–100 % halten"]] },
+  explosion: { sel: "[data-explosion]", name: "Explosion", zeit: true, anstoss: true, scroll: SCROLL_EXPLOSION, standard: ["anstoss", "anstoss-zurueck"], abschnitte: [[0.065, "0–6,5 % Beschriftung"], [0.46, "6,5–46 % Zusammenbau"], [0.76, "46–76 % Ebenen in die Platte"], [1.0001, "76–100 % Laptop, Kopf B"]] },
+  telefon: { sel: "[data-telefon]", name: "Telefon", zeit: true, scroll: SCROLL_TELEFON, standard: ["trackpad", "schnell"], abschnitte: [[0.2, "0–20 % Aufrichten"], [0.48, "20–48 % Bildschirm"], [0.58, "48–58 % fast gerade"], [1.0001, "58–100 % Glocke"]] },
 };
 // Scroll-Arten je Strecke: die passenden aus --scroll, sonst der Standard der Strecke
 const scrollArten = (name) => {
@@ -593,12 +596,12 @@ async function bereit(page) {
   await warte(600);
 }
 
-// Explosion: warten, bis keine ihrer Animationen mehr läuft (höchstens 5 s)
-async function exFertig(page) {
+// Zeit-Bühne (Standard: Explosion): warten, bis keine ihrer Animationen mehr läuft (höchstens 5 s)
+async function exFertig(page, sel = "[data-explosion]") {
   await page.evaluate(
-    () =>
+    (sel) =>
       new Promise((fertig) => {
-        const anims = document.querySelector("[data-explosion]").getAnimations({ subtree: true });
+        const anims = document.querySelector(sel).getAnimations({ subtree: true });
         const t0 = performance.now();
         const blick = () => {
           if ((performance.now() - t0 > 200 && !anims.some((a) => a.playState === "running")) || performance.now() - t0 > 5000) fertig();
@@ -606,11 +609,13 @@ async function exFertig(page) {
         };
         requestAnimationFrame(blick);
       }),
+    sel,
   );
 }
 
-// Strecke einer Bühne: Spanne ihrer Zeitleiste wie in site.css (gepinnt: contain, sonst cover; Kopfleiste 52 px
-// abgezogen), Anfang und Ziel des Scrollens
+// Strecke einer Bühne (Kopfleiste 52 px abgezogen): Explosion gepinnt („contain“); Telefon vom Eintreten seines Raums
+// (.tf-raum, Bühne ungepinnt gerechnet) bis zum Lösen der Bühne (Rechner) bzw. zum Verlassen (Handy); Anfang und Ziel
+// des Scrollens
 async function strecke(page, name) {
   return page.evaluate(
     ([sel, vor, nach]) => {
@@ -619,8 +624,10 @@ async function strecke(page, name) {
       const top = r.top + scrollY;
       const H = innerHeight;
       const k = 52;
+      const raum = el.querySelector(".tf-raum");
       const pin = sel === "[data-explosion]" || innerWidth >= 900;
-      const [a, e] = pin ? [top - k, top + r.height - H] : [top - H, top + r.height - k];
+      const a = raum ? top + raum.getBoundingClientRect().top - el.firstElementChild.getBoundingClientRect().top - H : top - k;
+      const e = pin ? top + r.height - H : top + r.height - k;
       return { a, e, pin, start: Math.max(0, Math.round(a - vor * H)), ziel: Math.round(e + nach * H) };
     },
     [STRECKE[name].sel, VOR, NACH],
@@ -658,9 +665,10 @@ async function fall({ browserName, fenster, streckeName, cache, scrollArt, probe
   const ruheNach = Date.now() - tLaden;
   const s = await strecke(page, streckeName);
   const zeit = Boolean(STRECKE[streckeName].zeit);
+  const anstoss = Boolean(STRECKE[streckeName].anstoss);
   const zurueck = scrollArt.endsWith("-zurueck");
   let weg;
-  if (zeit) {
+  if (anstoss) {
     // Explosion: oben (zerlegt); bei „-zurueck“ erst bei 80 px zusammensetzen lassen, dann nach oben anstoßen
     await page.evaluate(() => scrollTo(0, 0));
     await warte(400);
@@ -677,7 +685,7 @@ async function fall({ browserName, fenster, streckeName, cache, scrollArt, probe
     weg = (zurueck ? s.start : s.ziel) - (await page.evaluate(() => scrollY));
   }
   const geste = scrollArt.startsWith("geste") && cdp;
-  const deltas = geste ? [] : schritte(Math.abs(weg), zeit ? "trackpad" : scrollArt.replace(/^geste-?/, "").replace(/-zurueck$/, "") || "trackpad").map((d) => d * Math.sign(weg));
+  const deltas = geste ? [] : schritte(Math.abs(weg), anstoss ? "trackpad" : scrollArt.replace(/^geste-?/, "").replace(/-zurueck$/, "") || "trackpad").map((d) => d * Math.sign(weg));
   await page.mouse.move(Math.round(fenster.width * 0.55), Math.round(fenster.height * 0.5));
   await warte(PAUSE);
 
@@ -700,16 +708,16 @@ async function fall({ browserName, fenster, streckeName, cache, scrollArt, probe
   const sendeDauer = geste
     ? (await cdp.send("Input.synthesizeScrollGesture", { x: mx, y: my, yDistance: -weg, speed: PROFILE[scrollArt.replace(/^geste-?/, "").replace(/-?zurueck$/, "") || "trackpad"] ?? 700, gestureSourceType: "mouse", preventFling: true }), performance.now() - t0Senden)
     : await scrollen(page, cdp, deltas, mx, my);
-  // warten, bis die Scrollposition ruht (300 ms unverändert) – bei der Explosion auch, bis ihre Animationen fertig sind;
-  // dabei den Stand ihrer Animation im ersten Bild merken, in dem sie läuft (für die Abschnitte nach der Zeit)
+  // warten, bis die Scrollposition ruht (300 ms unverändert) – bei einer Zeit-Bühne auch, bis ihre Animationen fertig
+  // sind; dabei den Stand ihrer Animation im ersten Bild merken, in dem sie läuft (für die Abschnitte nach der Zeit)
   const { ruhe: tRuhe, ref: exRef, dauer: exD } = await page.evaluate(
-    (zeit) =>
+    ([zeit, sel]) =>
       new Promise((fertig) => {
         let y = scrollY;
         let seit = performance.now();
         let ende = 0;
         let ref = null;
-        const anims = zeit ? document.querySelector("[data-explosion]").getAnimations({ subtree: true }).filter((a) => "animationName" in a) : [];
+        const anims = zeit ? document.querySelector(sel).getAnimations({ subtree: true }).filter((a) => "animationName" in a) : [];
         const dauer = anims.length ? anims[0].effect.getComputedTiming().endTime : 0;
         const blick = () => {
           const jetzt = performance.now();
@@ -719,7 +727,7 @@ async function fall({ browserName, fenster, streckeName, cache, scrollArt, probe
           }
           if (anims.some((a) => a.playState === "running")) {
             ende = 0;
-            // Stand im Sinne des Zusammenbaus; rückwärts läuft sie mit direction: reverse (bewegung.js)
+            // Stand im Sinne des Hinlaufs; rückwärts läuft sie mit direction: reverse (bewegung.js)
             const rueck = anims[0].effect.getTiming().direction === "reverse";
             if (!ref) ref = { t: jetzt, ct: rueck ? dauer - anims[0].currentTime : anims[0].currentTime, r: rueck ? -1 : 1 };
           } else if (!ende) ende = jetzt;
@@ -729,7 +737,7 @@ async function fall({ browserName, fenster, streckeName, cache, scrollArt, probe
         };
         requestAnimationFrame(blick);
       }),
-    zeit,
+    [zeit, STRECKE[streckeName].sel],
   );
   await warte(200);
   const seite = await page.evaluate(() => {
@@ -782,7 +790,7 @@ async function fall({ browserName, fenster, streckeName, cache, scrollArt, probe
     for (const [bis, name] of STRECKE[streckeName].abschnitte) if (p < bis) return name;
     return "danach";
   };
-  // Explosion (auf der Zeit): Fortschritt ihrer Animationen zur Seitenzeit t (aus dem gemerkten Stand) und Abschnitt
+  // Zeit-Bühne: Fortschritt ihrer Animationen zur Seitenzeit t (aus dem gemerkten Stand) und Abschnitt
   const exAnfang = exRef ? exRef.t - (exRef.r > 0 ? exRef.ct : exD - exRef.ct) : Infinity;
   const exWert = (t) => (exRef ? Math.min(1, Math.max(0, (exRef.ct + (t - exRef.t) * exRef.r) / exD)) : 0);
   const abschnittBei = (t) => {
@@ -893,7 +901,7 @@ async function fall({ browserName, fenster, streckeName, cache, scrollArt, probe
       : null,
     cpu: Object.fromEntries(Object.keys(cpuNachher).map((k) => [k, (cpuNachher[k] - (cpuVorher[k] ?? 0)) * 1000])),
     spur: spur && { ...spur, bmfListe: undefined, drawListe: undefined, verpasstJe: spur.verpasstJe.map((v) => ({ ...v, t: Math.round(v.t - tStart), p: pBei(v.t) })), anfragen: spur.anfragen.map((a) => ({ ...a, t: Math.round(a.t - tStart) })), dekodierung: { ...spur.dekodierung, liste: spur.dekodierung.liste.map((x) => ({ ...x, t: Math.round(x.t - tStart), p: pBei(x.t) })) }, gpuStopps: spur.gpuStopps.map((g) => ({ ...g, t: Math.round(g.t - tStart), p: pBei(g.t) })), hauptLang: spur.hauptLang.map((h) => ({ ...h, t: Math.round(h.t - tStart), p: pBei(h.t) })) },
-    explosion: zeit ? { dauer: exD, anfang: exRef ? Math.round(exAnfang - tStart) : null, richtung: exRef?.r ?? null } : undefined,
+    ablauf: zeit ? { dauer: exD, anfang: exRef ? Math.round(exAnfang - tStart) : null, richtung: exRef?.r ?? null } : undefined,
     konsole,
   };
 }
@@ -926,7 +934,7 @@ async function ebenenDurchgang(browserName, fenster, streckeName) {
   await cdp.send("Tracing.start", { transferMode: "ReturnAsStream", traceConfig: { includedCategories: ["blink.animations", "cc", "disabled-by-default-devtools.timeline", "blink.user_timing"], recordMode: "recordAsMuchAsPossible" } });
   await bereit(page);
   const s = await strecke(page, streckeName);
-  const zeit = Boolean(STRECKE[streckeName].zeit);
+  const zeit = Boolean(STRECKE[streckeName].anstoss);
   if (zeit) {
     // Explosion: einmal zusammensetzen und wieder auseinander laufen lassen (alles einmal gezeichnet und gerastert)
     await page.evaluate((y) => scrollTo(0, y), ANSTOSS);
@@ -935,11 +943,13 @@ async function ebenenDurchgang(browserName, fenster, streckeName) {
     await exFertig(page);
     await warte(400);
   } else {
-    // ein erster Durchgang durch die Strecke (alles einmal gezeichnet und gerastert), dann zurück an den Anfang
+    // ein erster Durchgang durch die Strecke (alles einmal gezeichnet und gerastert; das Telefon läuft dabei ab), dann
+    // zurück an den Anfang (dorthin springt es gleich in die Ausgangslage)
     for (let i = 0; i <= 20; i++) {
       await page.evaluate((y) => scrollTo(0, y), Math.round(s.start + ((s.ziel - s.start) * i) / 20));
       await warte(50);
     }
+    await exFertig(page, STRECKE[streckeName].sel);
     await page.evaluate((y) => scrollTo(0, y), s.start);
     await warte(400);
   }
@@ -1246,7 +1256,7 @@ async function main() {
       const ab = ABSCHNITTE(sn);
       const gs = [...gruppen.values()].filter((g) => g[0].strecke === sn);
       if (!gs.length) continue;
-      console.log(`Wo in der Strecke ${STRECKE[sn].name} (verpasste Bilder je Abschnitt; Prozent = Fortschritt der Zeitleiste wie die Keyframe-Offsets in site.css)`);
+      console.log(`Wo in der Strecke ${STRECKE[sn].name} (verpasste Bilder je Abschnitt; Prozent = Anteil der Dauer des Ablaufs wie die Keyframe-Offsets in site.css)`);
       tabelle(
         ["Strecke", "Browser", "Fenster", "Cache", "Scroll", "Gegenprobe", ...ab],
         gs.map((g) => {

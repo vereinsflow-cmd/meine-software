@@ -19,8 +19,8 @@
     15. GERÄTE WÖRTLICH (Laptop und Telefon wie in c112a20, eingesetzt von tools/geraete-css.mjs – nicht von Hand ändern)
     16. Geräte in der neuen Seite: Hüllen .geraet, .pose, .k03-buehne und Größen (--sw, --pw) je Kapitel
     17. Bewegung (nur prefers-reduced-motion: no-preference): Pose der Geräte, Übergänge (auch das Überblenden der Felder
-        in Kapitel 4), die selbstlaufende Explosion samt Herausheben der Ebenen mit der Maus und die Bewegung beim
-        Scrollen (Aussage, Metall-Zahlen, großes Telefon): Strecken, Zeitleisten, Keyframes
+        in Kapitel 4), die selbstlaufende Explosion samt Herausheben der Ebenen mit der Maus, das selbstlaufende große
+        Telefon und die Bewegung beim Scrollen (Aussage, Metall-Zahlen): Strecken, Zeitleisten, Keyframes
     18. Bevorzugungen (weniger Bewegung, weniger Transparenz, erzwungene Farben) und Druck
     19. Ganz am Ende, wörtlich: die Keyframes der Geräte (tools/make-showcase-keyframes.mjs ersetzt sie dort)
    Regeln:
@@ -30,8 +30,9 @@
      wörtlichen Bereiche nur Größen (--sw, --pw, --rim), Raster und display der Eckstreifen des gedrehten Telefons – nie
      transform, opacity, filter, animation, clip-path, mask oder overflow (geprüft von tools/geraete-pruefen.mjs). Die
      neuen Geräte heißen deshalb anders: .rechner (Laptop der Explosion) und .telefon (großes Telefon).
-   - Bewegung (Abschnitt 17) nur über transform und opacity, direkt in Keyframes (die Explosion auf der Zeit, gestartet
-     von assets/js/bewegung.js; die übrigen Bühnen mit CSS scroll-driven animations, sonst bewegung.js). Die Endlage steht
+   - Bewegung (Abschnitt 17) nur über transform und opacity, direkt in Keyframes (Explosion und großes Telefon auf der
+     Zeit, gestartet von assets/js/bewegung.js; Aussage und Metall-Zahlen mit CSS scroll-driven animations, sonst
+     bewegung.js). Die Endlage steht
      in den Abschnitten 3, 5, 6 und 10: Explosion zusammengesetzt (--ex-s: 1), Telefon gerade (--tf-p: 1), Zahlen ruhig,
      Aussage hell. So auch ohne Skript, bei „Bewegung reduzieren“ und mit „Bewegung anhalten“ (dann ohne Strecken).
    - Systemschrift, keine Webfonts. Farben der Marke wie im Logo-Paket.
@@ -2135,7 +2136,7 @@ html:not(.js) .fn-feld {
 
 /* ==========================================================================
    10. Kapitel 6 · Unterwegs: links der Text, rechts das große Telefon (Entwurf 06). Zustand (hier die Endlage; die
-   Bewegung in Abschnitt 17, am Rechner gepinnt):
+   Bewegung in Abschnitt 17 läuft von selbst ab, sobald das Telefon zur Hälfte im Fenster ist; am Rechner kurz gepinnt):
      --tf-p  Aufrichten: 0 gedreht und größer … 1 gerade (Endlage)
      --tf-x  Bildschirm: 0 Tagesablauf … 1 Schichtliste (Endlage)
    Maße am Telefon in --tf (ein Hundertstel der Breite --tb).
@@ -7167,7 +7168,8 @@ html:not(.js) .k03 .iphone-rim,
 
 /* ==========================================================================
    17. Bewegung (nur ohne „Bewegung reduzieren“): Pose der Geräte und kurze Übergänge (dazu das Überblenden der Felder
-   in Kapitel 4), danach die Bewegung beim Scrollen (Explosion, Aussage, Metall-Zahlen, großes Telefon).
+   in Kapitel 4), danach die selbstlaufenden Bühnen (Explosion, großes Telefon) und die Bewegung beim Scrollen (Aussage,
+   Metall-Zahlen).
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {
   /* Pose: weich in die Ruhelage */
@@ -7348,11 +7350,11 @@ html:not(.js) .k03 .iphone-rim,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Strecken: Die Explosion läuft von selbst (auf der Zeit) – ihre Bühne klebt nur eine halbe Fensterhöhe lang unter der
-     Kopfleiste: Man sieht den Ablauf auch, wenn man gleich weiterscrollt, und hat keinen langen leeren Weg. Das Telefon
-     hat am Rechner eineinhalb Fensterhöhen Weg; am Handy klebt es nicht (es richtet sich beim Durchscrollen auf). Gepinnt
-     ist die Bühne genau das Fenster ohne Kopfleiste – auch bei wenig Höhe (320 × 568, 1280 × 600) ohne Mindesthöhe,
-     sonst schnitte das Fenster ihren unteren Rand ab (Legende, Stapel, „Alles greift ineinander.“). */
+  /* Strecken: Explosion und Telefon laufen von selbst (auf der Zeit) – ihre Bühne klebt nur eine halbe Fensterhöhe lang
+     unter der Kopfleiste (das Telefon nur am Rechner, am Handy klebt es nicht): Man sieht den Ablauf auch, wenn man
+     gleich weiterscrollt, und hat keinen langen leeren Weg. Gepinnt ist die Bühne genau das Fenster ohne Kopfleiste –
+     bei der Explosion auch bei wenig Höhe (320 × 568, 1280 × 600) ohne Mindesthöhe, sonst schnitte das Fenster ihren
+     unteren Rand ab (Legende, Stapel, „Alles greift ineinander.“). */
   .js:not(.ist-ruhig) .ex-strecke {
     height: calc(100vh - var(--kopf-h) + 50vh);
     height: calc(100svh - var(--kopf-h) + 50vh);
@@ -7364,7 +7366,8 @@ html:not(.js) .k03 .iphone-rim,
     min-height: 0;
   }
 
-  /* Alle bewegten Teile: dieselbe Grundform (ohne scroll-driven animations angehalten, bewegung.js setzt die Zeit).
+  /* Alle bewegten Teile: dieselbe Grundform, angehalten (bewegung.js spielt Explosion und Telefon ab; ohne scroll-driven
+     animations setzt es für Aussage und Metall-Zahlen die Zeit).
      Nur einfache Klassen in :is(), damit die Regeln mit Zeitleiste weiter unten (gleiche Spezifität) gewinnen. */
   .js:not(.ist-ruhig) :is(.ex-stapel, .ex-ebene, .ex-schatten, .ex-kante, .ex-bild, .ex-boden, .ex-achse, .ex-marken, .ex-legende, .rechner, .ex-kopf-b, .telefon, .telefon-bild-b, .glockenfeld, .aw, .metall-koerper, .metall-glanz),
   .js:not(.ist-ruhig) .ex-ebene::after {
@@ -7466,7 +7469,13 @@ html:not(.js) .k03 .iphone-rim,
     animation-name: mz-glanz-r;
   }
 
-  /* Großes Telefon (Kapitel 6) */
+  /* Großes Telefon (Kapitel 6): auf der Zeit, 2,4 s; angehalten am Anfang (gedreht), bewegung.js spielt es vor- und
+     rückwärts ab, sobald sein Raum zur Hälfte im Fenster bzw. fast ganz unter dem Fensterrand ist. Alle Teile haben
+     dieselbe Dauer (Gleichschritt beim Umkehren). */
+  .js:not(.ist-ruhig) :is(.telefon, .telefon-bild-b, .glockenfeld) {
+    animation-duration: 2.4s;
+  }
+
   .js:not(.ist-ruhig) .telefon {
     animation-name: tf-telefon;
   }
@@ -7483,8 +7492,8 @@ html:not(.js) .k03 .iphone-rim,
 
   @media (min-width: 900px) {
     .js:not(.ist-ruhig) .tf-strecke {
-      height: calc(100vh - var(--kopf-h) + 150vh);
-      height: calc(100svh - var(--kopf-h) + 150vh);
+      height: calc(100vh - var(--kopf-h) + 50vh);
+      height: calc(100svh - var(--kopf-h) + 50vh);
     }
 
     /* genau das Fenster ohne Kopfleiste (wie die Explosion); nur wenn der Text mehr Höhe braucht, wächst sie */
@@ -7517,16 +7526,9 @@ html:not(.js) .k03 .iphone-rim,
       --ex-ye: max(0px, 50cqh - 102 * var(--u) - 28px);
     }
 
+    /* Telefon: kleiner gedreht (Bildschirm und Glocke wie am Rechner) */
     .js:not(.ist-ruhig) .telefon {
       animation-name: tf-telefon-schmal;
-    }
-
-    .js:not(.ist-ruhig) .telefon-bild-b {
-      animation-name: tf-bild-schmal;
-    }
-
-    .js:not(.ist-ruhig) .glockenfeld {
-      animation-name: tf-glocke-schmal;
     }
   }
 
@@ -7820,15 +7822,10 @@ html:not(.js) .k03 .iphone-rim,
 }
 
 /* Mit scroll-driven animations: die Zeitleisten (die Kopfleiste abgezogen) und je Bühne die Spanne. Verlangt wird auch
-   animation-range – ohne Spanne liefe jede Animation über „cover“ und die gepinnte Bühne des Telefons bewegte sich vor
-   dem Pinnen (bewegung.js fragt dasselbe ab). Die Explosion braucht keine Zeitleiste (sie läuft auf der Zeit). */
+   animation-range – ohne Spanne liefen die Wörter der Aussage alle zugleich über „cover“ (bewegung.js fragt dasselbe
+   ab). Explosion und Telefon brauchen keine Zeitleiste (sie laufen auf der Zeit). */
 @supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    .js:not(.ist-ruhig) .tf-strecke {
-      view-timeline: --tf block;
-      view-timeline-inset: var(--kopf-h) 0px;
-    }
-
     .js:not(.ist-ruhig) .aussage {
       view-timeline: --aw block;
       view-timeline-inset: var(--kopf-h) 0px;
@@ -7837,12 +7834,6 @@ html:not(.js) .k03 .iphone-rim,
     .js:not(.ist-ruhig) .metall {
       view-timeline: --mz block;
       view-timeline-inset: var(--kopf-h) 0px;
-    }
-
-    .js:not(.ist-ruhig) :is(.telefon, .telefon-bild-b, .glockenfeld) {
-      animation-play-state: running;
-      animation-timeline: --tf;
-      animation-range: contain 0% contain 100%;
     }
 
     .js:not(.ist-ruhig) .aw {
@@ -7858,12 +7849,6 @@ html:not(.js) .k03 .iphone-rim,
       animation-timeline: --mz;
       animation-range: cover 0% cover 100%;
     }
-
-    @media (max-width: 899px) {
-      .js:not(.ist-ruhig) :is(.telefon, .telefon-bild-b, .glockenfeld) {
-        animation-range: cover 0% cover 100%;
-      }
-    }
   }
 }
 
@@ -7872,7 +7857,7 @@ html:not(.js) .k03 .iphone-rim,
    Beschriftung aus, 6,5–76 % (0,16–1,9 s) fährt der Stapel zusammen (isometrisch → frontal, die Abstände schrumpfen;
    sanft an, lang und weich aus: cubic-bezier(0.32, 0, 0.18, 1)), Kanten, Schatten, Glanz und Boden blenden dabei aus, 46–74 %
    (1,15–1,85 s) tauchen die Ebenen in die Grundplatte, 54–82 % (1,35–2,05 s) entsteht der Laptop, 69–100 %
-   (1,73–2,5 s) erscheint „Alles greift ineinander.“. Rückwärts (playbackRate −1) dieselben Wege in umgekehrter Folge. */
+   (1,73–2,5 s) erscheint „Alles greift ineinander.“. Rückwärts (direction: reverse) dieselben Wege in umgekehrter Folge. */
 @keyframes ex-stapel {
   0%,
   6.5% {
@@ -8123,96 +8108,60 @@ html:not(.js) .k03 .iphone-rim,
   }
 }
 
-/* Telefon (gepinnt): 0–6 % gedreht, bis 70 % richtet es sich auf, 34–54 % wechselt der Bildschirm zur Schichtliste,
-   64–80 % klappt das Feld der Glocke auf, danach steht alles still */
+/* Telefon (auf der Zeit, 2,4 s; Prozent der Dauer, in Klammern ab dem Auslösen): 0–72 % (0–1,73 s) richtet es sich auf –
+   weich auslaufend (cubic-bezier(0.22, 1, 0.36, 1): sofort in Bewegung wie vom Scrollen angestoßen, lang und leise
+   aus; nach gut der Hälfte dieser Zeit steht es fast gerade) –, 20–48 % (0,48–1,15 s) wechselt der Bildschirm vom
+   Tagesablauf zur Schichtliste, 58–100 % (1,39–2,4 s) klappt das Feld der Glocke auf, wenn das Telefon schon gerade
+   steht (dieselbe weiche Kurve: in gut 0,3 s fast offen, dann setzt es sich). Rückwärts dieselben Wege in umgekehrter
+   Folge. Am Handy (unter 900 px) ist es nur weniger gedreht, Bildschirm und Glocke laufen gleich. */
 @keyframes tf-telefon {
-  0%,
-  6% {
+  0% {
     transform: rotateZ(-9deg) rotateY(-20deg) rotateX(9deg) scale(1.5);
-    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  70%,
+  72%,
   100% {
     transform: rotateZ(0deg) rotateY(0deg) rotateX(0deg) scale(1);
   }
 }
 
-@keyframes tf-glocke {
-  0%,
-  64% {
-    opacity: 0;
-    transform: translateY(-12px) scale(0.96);
-    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
-  }
-
-  71% {
-    opacity: 1;
-  }
-
-  80%,
-  100% {
-    opacity: 1;
-    transform: translateY(0px) scale(1);
-  }
-}
-
-/* Handy (ohne Pinnen, Spanne „cover“ der Strecke): kleiner gedreht, gerade, sobald das Telefon ganz zu sehen ist */
 @keyframes tf-telefon-schmal {
-  0%,
-  20% {
+  0% {
     transform: rotateZ(-6deg) rotateY(-16deg) rotateX(7deg) scale(1.12);
-    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  55%,
+  72%,
   100% {
     transform: rotateZ(0deg) rotateY(0deg) rotateX(0deg) scale(1);
-  }
-}
-
-@keyframes tf-glocke-schmal {
-  0%,
-  48% {
-    opacity: 0;
-    transform: translateY(-12px) scale(0.96);
-    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
-  }
-
-  53% {
-    opacity: 1;
-  }
-
-  60%,
-  100% {
-    opacity: 1;
-    transform: translateY(0px) scale(1);
   }
 }
 
 @keyframes tf-bild {
   0%,
-  34% {
+  20% {
     opacity: 0;
     animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
   }
 
-  54%,
+  48%,
   100% {
     opacity: 1;
   }
 }
 
-@keyframes tf-bild-schmal {
+@keyframes tf-glocke {
   0%,
-  30% {
+  58% {
     opacity: 0;
-    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+    transform: translateY(-12px) scale(0.96);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  50%,
   100% {
     opacity: 1;
+    transform: translateY(0px) scale(1);
   }
 }
 
