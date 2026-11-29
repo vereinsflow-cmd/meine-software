@@ -379,15 +379,27 @@ svg.icon {
   text-wrap: pretty;
 }
 
+/* Links im Fließtext (alle Seiten, seit 29.11.2026): nicht nur an der Farbe erkennbar (WCAG 1.4.1, axe
+   „link-in-text-block“) – dezent unterstrichen, die Linie in Himmelblau mit etwas Transparenz, beim Überfahren voll.
+   Navigation, Pillen, Knopfzeilen und die Fußzeile haben eigene Regeln und bleiben ohne Linie. */
 .lead a,
-.hinweis a {
+.hinweis a,
+.kopier-zeile a,
+.notify-note a,
+.prose a,
+.mail-help a,
+.ueber-kontakt dd a {
   color: var(--himmel);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(143 176 255 / 45%);
+  text-underline-offset: 3px;
 }
 
-.lead a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  :is(.lead, .hinweis, .kopier-zeile, .notify-note, .prose, .mail-help, .ueber-kontakt dd) a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 .kapitelmarke {
@@ -470,6 +482,52 @@ svg.icon {
   justify-content: center;
   align-items: center;
   gap: 14px;
+}
+
+/* Knopfzeile mitten in der Seite (seit 29.11.2026, am Ende von Kapitel 5, 7 und 8): die beiden Wege aus Kapitel 11 als
+   ruhige Textlinks in Himmelblau mit Pfeil dahinter – kein eigener Block, kein Satz davor. Tippfläche mindestens 44 px
+   hoch; passt die Zeile nicht (Handy), stehen die Links untereinander. In Kapitel 7 steht sie ab 1024 px linksbündig in
+   der Textspalte neben dem Laptop (.k07-weiter, Abschnitt 11). */
+.weiter-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 36px;
+  margin-top: clamp(36px, 4vw, 56px);
+}
+
+.weiter-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding-inline: 4px;
+  color: var(--himmel);
+  font: 500 clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem) / 1.3 var(--f-text);
+  letter-spacing: -0.012em;
+  text-decoration: none;
+}
+
+.weiter-links svg.i {
+  width: 1.05em;
+  height: 1.05em;
+  stroke-width: 2.1;
+  translate: 0 0.04em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .weiter-links a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+
+@media (max-width: 519px) {
+  .weiter-links {
+    flex-direction: column;
+    align-items: center;
+  }
 }
 
 /* --- Metall-Zahlen (Entwurf 05): gebürstete Metall-Front über einer fest vorberechneten Tiefe (28 Lagen text-shadow,
@@ -668,11 +726,21 @@ svg.icon {
 }
 
 .kopf-demo {
+  position: relative;
   display: inline-block;
   min-height: 32px;
   padding: 6px 15px;
   font-size: 0.875rem;
   line-height: 20px;
+}
+
+/* Tippziel (seit 29.11.2026): Die Pille bleibt in der 52 px hohen Leiste optisch 32 px hoch, eine unsichtbare Fläche
+   (::after, oben und unten je 6 px, seitlich 4 px) macht sie 44 px hoch antippbar */
+.kopf-demo::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+  border-radius: inherit;
 }
 
 .kopf-demo[aria-current] {
@@ -802,11 +870,28 @@ svg.icon {
   text-decoration: none;
 }
 
+/* „Bewegung anhalten“ auch im Menü (seit 29.11.2026, nur auf der Startseite wie in der Fußzeile; site.js hält alle
+   Schalter gleich): ruhige Glas-Pille unter der Telefonnummer, mittig, 44 px hoch */
+.menue-fuss .ruhe-knopf {
+  justify-self: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 18px;
+  font-size: 0.9375rem;
+}
+
+.menue-fuss .ruhe-knopf svg.i {
+  width: 16px;
+  height: 16px;
+}
+
 /* ==========================================================================
    5. Kapitel 1 · Explosion „Ihr Verein in einer App.“ (Entwurf 02)
-   Die Bühne ist eine Fensterhöhe hoch: oben „Ihr Verein in einer App.“, in der Mitte die Szene, unten „Alles greift
-   ineinander.“. Die Szene ist ein Größen-Container: --u ist ein Entwurfs-Pixel (am Rechner 1440 × 560 Szene, am Handy
-   390 × 420), alle Maße hängen daran – so sitzen Ebenen, Laptop und Beschriftungen in jeder Fenstergröße gleich.
+   Die Bühne ist eine Fensterhöhe hoch: oben „Ihr Verein in einer App.“ mit Unterzeile und den beiden Knöpfen, in der
+   Mitte die Szene, unten „Alles greift ineinander.“. Die Szene ist ein Größen-Container: --u ist ein Entwurfs-Pixel
+   (am Rechner 1440 × 540 Szene – bis 29.11.2026 560, seitdem stehen die Knöpfe im Kopf und der Laptop füllt die Szene
+   etwas mehr –, am Handy ohne Bewegung 390 × 236, mit Bewegung siehe Abschnitt 17), alle Maße hängen daran – so sitzen
+   Ebenen, Laptop und Beschriftungen in jeder Fenstergröße gleich.
    Zustand (hier die Endlage; die Bewegung in Abschnitt 17 animiert transform und opacity mit denselben Formeln):
      --ex-s  Zusammenbau: 0 zerlegt (isometrisch, Ebenen gespreizt, kleiner) … 1 zusammengesetzt (frontal, flach)
      --ex-l  Beschriftung, Achsen und Legende (0 … 1)
@@ -874,12 +959,68 @@ svg.icon {
 }
 
 .ex-unter {
-  max-width: 44rem;
+  max-width: 52rem;
   margin: 10px auto 0;
   font: 500 var(--t-lead) / 1.35 var(--f-text);
   letter-spacing: -0.014em;
   color: var(--text);
   text-wrap: balance;
+}
+
+/* Knöpfe im Kopf (seit 29.11.2026, vorher unter der Bühne): in jeder Fenstergröße im ersten Bildschirm, in jedem
+   Zustand bedienbar. Der Kopf liegt über der Szene (z-index 3 gegen 1) – Stapel, Beschriftung, Treffer-Flächen und das
+   Herausheben verdecken sie nie. Am Rechner nebeneinander (in niedrigen Fenstern kompakter, damit der Stapel groß
+   bleibt), am Handy untereinander, höchstens 320 px breit; immer mindestens 44 px hoch. */
+.ex-knoepfe {
+  margin-top: clamp(16px, 2.6vh, 26px);
+}
+
+@media (min-width: 900px) {
+  .ex-kopf-a {
+    padding-bottom: clamp(8px, 1.2vh, 12px);
+  }
+}
+
+@media (min-width: 900px) and (max-height: 780px) {
+  .ex-kopf-b {
+    padding-bottom: 14px;
+  }
+
+  .ex-knoepfe {
+    margin-top: 14px;
+  }
+
+  .ex-knoepfe .pille-gross {
+    min-height: 44px;
+    padding: 11px 22px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 899px) {
+  /* ohne Bewegung etwas Luft zwischen Knöpfen und Laptop (mit Bewegung regelt das die Szene, Abschnitt 17) */
+  .ex-kopf-a {
+    padding-bottom: 14px;
+  }
+
+  .ex-kopf-a .ex-unter {
+    font-size: 1.0625rem;
+  }
+
+  .ex-knoepfe .pille-gross {
+    min-height: 46px;
+    padding-block: 12px;
+  }
+}
+
+@media (max-width: 519px) {
+  .ex-knoepfe {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: min(100%, 320px);
+    margin-inline: auto;
+  }
 }
 
 /* Die Szene: Größen-Container zwischen den beiden Köpfen; Ursprung der Endlage in ihrer Mitte (etwas angehoben) */
@@ -893,7 +1034,7 @@ svg.icon {
 
 .ex-raum,
 .ex-marken {
-  --u: min(100cqw / 1440, 100cqh / 560);
+  --u: min(100cqw / 1440, 100cqh / 540);
   --ex-bw: calc(700 * var(--u)); /* Grundplatte in der Endlage (= Bildschirm des Laptops) */
   --ex-k0: 0.723; /* Maßstab zerlegt */
   --ex-x0: calc(40 * var(--u)); /* Versatz zerlegt */
@@ -909,7 +1050,7 @@ svg.icon {
 @supports not (width: 1cqw) {
   .ex-raum,
   .ex-marken {
-    --u: min(100vw / 1440, (100vh - 400px) / 560);
+    --u: min(100vw / 1440, (100vh - 440px) / 540);
   }
 }
 
@@ -1266,8 +1407,9 @@ svg.icon {
   box-shadow: 0 0 0 1.5px #d6e4ff;
 }
 
-/* Wenig Platz: nur Nummer und Name */
-@container ex (max-height: 470px) {
+/* Wenig Platz: nur Nummer und Name (Grenzen: --u unter 0,81 bzw. 0,59 – der Text mit Beschreibung ist 52 px hoch, der
+   Zeilenabstand 64 Entwurfs-Pixel) */
+@container ex (max-height: 437px) {
   .ex-text small {
     display: none;
   }
@@ -1275,7 +1417,7 @@ svg.icon {
 
 /* Noch weniger (niedrige Fenster, etwa 1280 × 600): Nummer und Name in einer Zeile, sonst stießen die Zeilen
    (Abstand 64 Entwurfs-Pixel) aneinander */
-@container ex (max-height: 330px) {
+@container ex (max-height: 318px) {
   .ex-text {
     flex-direction: row;
     align-items: baseline;
@@ -1308,7 +1450,15 @@ svg.icon {
   font-variant-numeric: tabular-nums;
 }
 
-/* Unter der Bühne: die Knöpfe und der Hinweis auf die Demodaten */
+/* Schmale Handys: enger, damit „03 Helferschichten“ in einer Zeile bleibt (sonst vier statt drei Zeilen) */
+@media (max-width: 359px) {
+  .ex-legende {
+    gap: 6px 10px;
+    font-size: 0.875rem;
+  }
+}
+
+/* Unter der Bühne: der Hinweis auf die Demodaten (die Knöpfe stehen seit 29.11.2026 oben im Kopf) */
 .ex-fuss {
   display: grid;
   justify-items: center;
@@ -1329,19 +1479,33 @@ svg.icon {
   }
 }
 
-/* Handy und Tablet: eigenes Maß (390 × 420), Laptop schmaler, keine Beschriftung (die Legende übernimmt). Ohne Bewegung
+/* Handy und Tablet: eigenes Maß (390 × 236), Laptop schmaler, keine Beschriftung (die Legende übernimmt). Ohne Bewegung
    ist die Bühne so hoch wie ihr Inhalt und die Szene so hoch wie der Laptop – keine Lücke zwischen Laptop und „Alles greift
-   ineinander.“ (mit Bewegung: Fensterhöhe für die zerlegte Lage, Abschnitt 17) */
+   ineinander.“ (mit Bewegung: Fensterhöhe für die zerlegte Lage, Abschnitt 17). Die Bühne ist hier in jedem Zustand ein
+   Raster (seit 29.11.2026; mit Bewegung kommen nur Zeilen dazu): Wechselte sie beim Umschalten von „Bewegung anhalten“
+   bzw. „Bewegung reduzieren“ zwischen Raster und Flexbox, liefen in WebKit die Animationen im Stapel (Nachfahren des
+   Größen-Containers .ex-szene) einfach weiter. */
 @media (max-width: 899px) {
   .ex-buehne {
+    display: grid;
+    grid-template: "kopf" auto "szene" auto "unten" auto / minmax(0, 1fr);
     height: auto;
     min-height: 0;
   }
 
+  .ex-kopf-a {
+    grid-area: kopf;
+  }
+
   .ex-szene {
+    grid-area: szene;
     flex: none;
     height: min(62vw, 100vh - 172px);
     height: min(62vw, 100svh - 172px);
+  }
+
+  .ex-kopf-b {
+    grid-area: unten;
   }
 
   .ex-raum,
@@ -1375,6 +1539,33 @@ svg.icon {
 
   .ex-kopf-b .ex-unter {
     font-size: 1.0625rem;
+  }
+}
+
+/* Niedrige Handys (etwa 320 × 568): Köpfe und Knöpfe etwas enger, damit zwischen Knöpfen und Legende Platz für den
+   Stapel bleibt (und für den Laptop über „Alles greift ineinander.“) */
+@media (max-width: 899px) and (max-height: 640px) {
+  .ex-kopf-a {
+    padding-top: 12px;
+  }
+
+  .ex-unter {
+    margin-top: 6px;
+  }
+
+  .ex-kopf .ex-unter {
+    font-size: 0.9375rem;
+  }
+
+  .ex-knoepfe {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .ex-knoepfe .pille-gross {
+    min-height: 44px;
+    padding-block: 10px;
+    font-size: 1rem;
   }
 }
 
@@ -1706,6 +1897,12 @@ svg.icon {
   height: auto;
 }
 
+/* Bild, das beim Wechsel des Reiters noch lädt (langsames Netz; funktionen.js wartet höchstens 300 ms): unsichtbar, bis es
+   da ist – mit Bewegung blendet es dann ein (Abschnitt 17), sonst erscheint es sofort */
+.js .fn-feld img.ist-ladend {
+  opacity: 0;
+}
+
 /* Ausschnitte: Rahmen mit dem Seitenverhältnis des Ausschnitts; das Bild ist so breit, dass der Ausschnitt den Rahmen
    füllt, und wird um die linke obere Ecke des Ausschnitts verschoben (Prozent der eigenen Bildmaße). Quelle je
    Ausschnitt: Kennzahlen und Suche aus uebersicht-light, Aufgaben aus dashboard-light, Abteilung aus
@@ -1904,10 +2101,11 @@ svg.icon {
     gap: 8px 6px;
   }
 
+  /* Tippziel 44 px (seit 29.11.2026, vorher 38 px) */
   .fn-pille {
     gap: 7px;
-    min-height: 38px;
-    padding: 7px 13px 7px 10px;
+    min-height: 44px;
+    padding: 8px 14px 8px 11px;
     font-size: 0.875rem;
   }
 
@@ -2082,10 +2280,36 @@ html:not(.js) .fn-feld {
   top: 11.9%;
 }
 
-/* Am Handy wären die Marken größer als die Knöpfe, auf die sie zeigen – dort tragen die Schritte darunter die Nummern */
+/* Am Handy (unter 600 px, seit 29.11.2026): Im Rechnerbild wäre die Schrift nur 3–4 px groß. Dort zeigt das Bild
+   denselben Helferplan am Smartphone (picture/source in index.html, Aufnahme vom selben Tag, hell; App-Schrift etwa
+   11–12 px statt 3–4 px), in einem schlichten Rahmen wie der Bildschirm oben, höchstens 300 px breit. Die Marken zeigen
+   dort auf die erste Schicht mit Zeit, Treffpunkt und Verantwortlicher (1), den Tagesablauf mit den freien Plätzen (2) und
+   den Knopf Drucken (3); Lage in Prozent der Aufnahme. */
 @media (max-width: 599px) {
-  .bp-marke {
-    display: none;
+  .bildschirm {
+    width: min(100%, 300px);
+    margin-inline: auto;
+    padding: 6px;
+    border-radius: 30px;
+  }
+
+  .bildschirm-bild img {
+    border-radius: 24px;
+  }
+
+  .bp-1 {
+    left: 71%;
+    top: 80.4%;
+  }
+
+  .bp-2 {
+    left: 76%;
+    top: 57%;
+  }
+
+  .bp-3 {
+    left: 41%;
+    top: 41%;
   }
 }
 
@@ -2534,7 +2758,7 @@ html:not(.js) .fn-feld {
 
   .k07-raster {
     grid-template-columns: var(--rand-x) var(--k07-text) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) repeat(6, auto) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) repeat(7, auto) minmax(0, 1fr);
   }
 
   .k07-raster > :not(.showcase) {
@@ -2576,6 +2800,15 @@ html:not(.js) .fn-feld {
   .k07-beispiel {
     grid-row: 7;
     margin-top: 16px;
+  }
+
+  /* Knopfzeile direkt unter dem Hinweis, linksbündig wie der Text (die Links haben 4 px Innenabstand) – sie steht mit
+     dem Textblock mittig neben dem Laptop, nicht erst unter seiner Bühne (dort lagen sonst 150–240 px Leere davor).
+     Passt sie nicht in die Spalte (bis etwa 1350 px), stehen die Links untereinander. */
+  .k07-raster > .k07-weiter {
+    grid-row: 8;
+    justify-content: flex-start;
+    margin-left: -4px;
   }
 }
 
@@ -2955,11 +3188,6 @@ ol.plan {
   font-size: 0.9375rem;
 }
 
-.kopier-zeile a {
-  color: var(--himmel);
-  text-decoration: none;
-}
-
 .kopier-knopf {
   display: inline-flex;
   align-items: center;
@@ -3059,10 +3287,6 @@ ol.plan {
   color: var(--leise);
   font-size: 0.875rem;
   line-height: 1.5;
-}
-
-.notify-note a {
-  color: var(--himmel);
 }
 
 .notify-trap {
@@ -3335,6 +3559,30 @@ ol.plan {
   display: none;
 }
 
+/* Tippziele am Handy und an Geräten mit Touch-Bedienung (seit 29.11.2026): Links der Fußzeile, „Impressum“ und
+   „Datenschutz“, „Bewegung anhalten“ und „Adresse kopieren“ (Kapitel 11) mindestens 44 px hoch – vorher 36, 22 bzw. 40 px */
+@media (max-width: 899px), (pointer: coarse) {
+  .fuss-kontakt a,
+  .fuss ul a {
+    min-height: 44px;
+  }
+
+  .fuss-recht {
+    align-items: center;
+  }
+
+  .fuss-recht a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .ruhe-knopf,
+  .kopier-knopf {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 719px) {
   .fuss-raster {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3394,6 +3642,13 @@ ol.plan {
   height: 18px;
 }
 
+/* Tippziel am Handy und mit Touch-Bedienung (seit 29.11.2026): 44 statt 40 px */
+@media (max-width: 899px), (pointer: coarse) {
+  .text-link {
+    min-height: 44px;
+  }
+}
+
 .prose {
   max-width: 46rem;
   color: var(--text);
@@ -3435,11 +3690,6 @@ ol.plan {
 
 .prose li + li {
   margin-top: 0.35em;
-}
-
-.prose a {
-  color: var(--himmel);
-  text-underline-offset: 3px;
 }
 
 .prose dl {
@@ -3675,11 +3925,6 @@ ol.plan {
 .mail-help {
   max-width: 36rem;
   margin-top: 16px;
-}
-
-.mail-help a {
-  color: var(--himmel);
-  text-underline-offset: 3px;
 }
 
 .mail-facts + .mail-help {
@@ -3921,11 +4166,6 @@ ol.plan {
 
 .ueber-kontakt dd {
   color: var(--hell);
-}
-
-.ueber-kontakt dd a {
-  color: var(--himmel);
-  text-decoration: none;
 }
 
 .ueber-knoepfe {
@@ -7231,8 +7471,17 @@ html:not(.js) .k03 .iphone-rim,
     transition: opacity 0.6s var(--ease-out) 0.06s, visibility 0s;
   }
 
+  /* ein Bild, das erst nach dem Wechsel geladen ist (.ist-ladend, Abschnitt 8), blendet ein; unsichtbar wird es sofort */
+  .js:not(.ist-ruhig) .ist-bereit .fn-feld img:not(.ist-ladend) {
+    transition: opacity 0.5s var(--ease-out);
+  }
+
   .js:not(.ist-ruhig) .ist-bereit .fn-abb-voll .fn-bild img {
     transition: transform 0.9s var(--ease-out);
+  }
+
+  .js:not(.ist-ruhig) .ist-bereit .fn-abb-voll .fn-bild img:not(.ist-ladend) {
+    transition: transform 0.9s var(--ease-out), opacity 0.5s var(--ease-out);
   }
 
   /* Ausgangsgröße schon vor .ist-bereit, sonst begänne mit .ist-bereit an jedem Bild ein Übergang */
@@ -7506,24 +7755,65 @@ html:not(.js) .k03 .iphone-rim,
   }
 
   @media (max-width: 899px) {
-    /* Bühne in Fensterhöhe (Platz für die zerlegte Lage und die Legende); zusammengesetzt rückt der Laptop an „Alles
-       greift ineinander.“ heran – sonst bliebe dort die Lücke der zerlegten Lage */
+    /* Handy und Tablet (seit 29.11.2026): Die Bühne ist ein Raster (wie ohne Bewegung, Abschnitt 5) in Fensterhöhe –
+       oben der Kopf mit den Knöpfen, darunter die Szene, darunter in derselben Zeile die Legende (zerlegt) und „Alles
+       greift ineinander.“ (zusammengesetzt; nie beide sichtbar); was übrig bleibt (hohe Fenster), liegt zu einem Drittel
+       über dem Kopf und zu zwei Dritteln ganz unten – das Ganze steht so etwas über der Mitte. Die Szene ist höchstens so
+       hoch, wie der Laptop der Endlage samt 52 px darüber und 24 px darunter braucht, in niedrigen Fenstern weniger. Der Laptop
+       ist samt Unterteil 212 Entwurfs-Pixel hoch (der Rahmen .rechner 203, Mitte bei 0, unten 111) und 351 breit; er
+       darf mit dem Unterteil 8 px in den Seitenrand ragen. Darin
+         - zerlegt (--u): der Stapel (286 Entwurfs-Pixel hoch) mittig mit 12 px Rand, höchstens so breit wie bisher,
+         - zusammengesetzt (--ex-ue, Maßstab --ex-ke = --ex-ue / --u): der Laptop unten in der Szene, sein Unterteil
+           24 px über „Alles greift ineinander.“, darüber höchstens 52 px bis zu den Knöpfen – keine Lücke der
+           zerlegten Lage mehr.
+       Die Endlage ist nur transform (translate und scale in ex-stapel), das Raster ändert sich nie: kein Springen. */
     .js:not(.ist-ruhig) .ex-buehne {
+      grid-template:
+        "." minmax(0, 1fr)
+        "kopf" auto
+        "szene" minmax(0, calc(212 * (100vw - 2 * var(--rand) + 16px) / 351 + 76px))
+        "unten" auto
+        "." minmax(0, 2fr) / minmax(0, 1fr);
       height: calc(100vh - var(--kopf-h));
       height: calc(100svh - var(--kopf-h));
     }
 
+    .js:not(.ist-ruhig) .ex-kopf-a {
+      padding-bottom: 0;
+    }
+
     .js:not(.ist-ruhig) .ex-szene {
-      flex: 1 1 0;
       height: auto;
     }
 
-    .js:not(.ist-ruhig) :is(.ex-raum, .ex-marken) {
-      --u: min(100cqw / 390, 100cqh / 360);
+    .js:not(.ist-ruhig) :is(.ex-legende, .ex-kopf-b) {
+      grid-area: unten;
+      align-self: start;
+    }
+
+    .js:not(.ist-ruhig) .ex-legende {
+      position: relative;
+      bottom: auto;
+    }
+
+    .js:not(.ist-ruhig) .ex-kopf-b {
+      padding-bottom: clamp(10px, 2vh, 16px);
     }
 
     .js:not(.ist-ruhig) .ex-raum {
-      --ex-ye: max(0px, 50cqh - 102 * var(--u) - 28px);
+      --u: min(100cqw / 390, (100cqh - 24px) / 286);
+      --ex-ue: var(--u);
+      --ex-ye: calc(50cqh - 24px - 111 * var(--u) + 29.5 * var(--u));
+      top: calc(50% - 29.5 * var(--u));
+    }
+
+    /* Maßstab der Endlage als Zahl (Länge durch Länge über tan(atan2())); ohne diese Funktionen bleibt er 1 */
+    @supports (scale: tan(atan2(1px, 2px))) {
+      .js:not(.ist-ruhig) .ex-raum {
+        --ex-ue: min((100cqw - 2 * var(--rand) + 16px) / 351, (100cqh - 36px) / 212);
+        --ex-ke: tan(atan2(var(--ex-ue), var(--u)));
+        --ex-ye: calc(50cqh - 24px - 111 * var(--ex-ue) + 29.5 * var(--u));
+      }
     }
 
     /* Telefon: kleiner gedreht (Bildschirm und Glocke wie am Rechner) */
@@ -7867,7 +8157,7 @@ html:not(.js) .k03 .iphone-rim,
 
   76%,
   100% {
-    transform: translate(0px, var(--ex-ye, 0px)) scale(1) rotateX(0deg) rotateZ(0deg);
+    transform: translate(0px, var(--ex-ye, 0px)) scale(var(--ex-ke, 1)) rotateX(0deg) rotateZ(0deg);
   }
 }
 

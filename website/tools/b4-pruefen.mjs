@@ -41,7 +41,8 @@
 // Dazu einmal je Browser: ohne JavaScript (Endlage, Strecken eingeklappt; Kapitel 4 ohne Reiter, alle 13 Felder
 // sichtbar) und das Umschalten zur Laufzeit – „Bewegung anhalten“ an fünf Stellen (Explosion mitten im Weg, Kapitel 4,
 // Telefon mitten im Weg, Kapitel 8, Fußzeile) und wieder fortsetzen, „Bewegung reduzieren“ an und aus: Die Leseposition
-// springt nicht (Anker höchstens 2 px versetzt), die Strecken klappen ein bzw. auf.
+// springt nicht (Anker höchstens 2 px versetzt), die Strecken klappen ein bzw. auf; geklickt wird der Schalter in der
+// Fußzeile, und alle Schalter (seit 29.11.2026 auch der im Menü) zeigen danach denselben Zustand (aria-pressed, Text).
 // Dazu je Browser die Reiter in Kapitel 4 (seit 28.11.2026, „Nahaufnahme“) in 320, 390 und 1440 px: 13 Reiter und 13
 // Felder, ARIA (tablist/tab/tabpanel, aria-controls ↔ aria-labelledby, Überschrift = Name des Reiters, aria-orientation
 // je Breite), genau ein gewählter Reiter mit tabindex 0 und genau sein Feld sichtbar (die übrigen unsichtbar und inert);
@@ -142,7 +143,10 @@ function textUeberlauf() {
 }
 
 // Zustand der Bühnen (im Browser ausgeführt): Deckkraft und Abweichung der Matrix von „gerade“ (größter Betrag der
-// Differenz zur Einheitsmatrix, ohne Verschiebung), Lage der Bühnen, Deckkraft der Wörter, Matrix der Metall-„13“
+// Differenz zur Einheitsmatrix, ohne Verschiebung), Lage der Bühnen, Deckkraft der Wörter, Matrix der Metall-„13“.
+// Der Stapel der Explosion darf unter 900 px (seit 29.11.2026) in der Endlage gleichmäßig in der Ebene skaliert sein
+// (--ex-ke, der Laptop rückt dort per scale an seinen Platz): gemessen wird dann gegen diesen Maßstab (frontal, ohne
+// Drehung und Scherung, Tiefe 1), ein Maßstab außerhalb 0,8–1,6 zählt als Abweichung; ab 900 px muss er 1 sein.
 function zustand() {
   const q = (s) => document.querySelector(s);
   const op = (s) => (q(s) ? Number(getComputedStyle(q(s)).opacity) : null);
@@ -154,9 +158,17 @@ function zustand() {
   };
   const top = (s) => (q(s) ? q(s).getBoundingClientRect().top : null);
   const breit = innerWidth >= 900;
+  const abwStapel = () => {
+    const t = getComputedStyle(q(".ex-stapel")).transform;
+    if (t === "none") return 0;
+    const m = new DOMMatrixReadOnly(t);
+    const k = breit ? 1 : m.m11;
+    const ausser = k < 0.8 || k > 1.6 ? Math.abs(k - 1) : 0;
+    return Math.max(ausser, ...[m.m11 - k, m.m12, m.m13, m.m14, m.m21, m.m22 - k, m.m23, m.m24, m.m31, m.m32, m.m33 - 1, m.m34].map(Math.abs));
+  };
   const anims = (s) => [...document.querySelectorAll(s)].reduce((n, e) => n + e.getAnimations({ subtree: true }).filter((a) => "animationName" in a).length, 0);
   return {
-    stapel: abw(".ex-stapel"),
+    stapel: abwStapel(),
     marken: op(breit ? ".ex-marken" : ".ex-legende"),
     kopfB: op(".ex-kopf-b"),
     rechner: op(".rechner"),
@@ -601,13 +613,20 @@ async function umschaltenPruefen(browser, name, ohneSd, w, h) {
   await page.goto(URL0, { waitUntil: "load" });
   await page.waitForTimeout(700);
   const ankerTop = (sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top, sel);
-  const knopf = () => page.evaluate(() => document.querySelector("[data-ruhe-knopf]").click());
+  const knopf = () => page.evaluate(() => document.querySelector(".fuss [data-ruhe-knopf]").click());
+  // alle Schalter „Bewegung anhalten“ (Fußzeile und Menü) im selben Zustand wie html.ist-ruhig
+  const schalterGleich = () =>
+    page.evaluate(() => {
+      const ruhig = document.documentElement.classList.contains("ist-ruhig");
+      const k = [...document.querySelectorAll("[data-ruhe-knopf]")];
+      return k.length >= 2 && k.every((x) => x.getAttribute("aria-pressed") === String(ruhig) && x.querySelector("[data-ruhe-label]").textContent === (ruhig ? "Bewegung fortsetzen" : "Bewegung anhalten"));
+    });
   const stellen = [
     ["Explosion (Mitte)", () => page.evaluate(stelle, ["[data-explosion]", "contain", 0.5]), ".ex-buehne"],
     ["Kapitel 4", () => page.evaluate(() => document.querySelector(".k04").getBoundingClientRect().top + scrollY + 260), ".k04 .fn-nah"],
     ...(breit ? [["Telefon (Mitte)", () => page.evaluate(stelle, ["[data-telefon]", "contain", 0.5]), ".tf-buehne"]] : []),
     ["Kapitel 8", () => page.evaluate(() => document.querySelector(".k08").getBoundingClientRect().top + scrollY + 120), ".k08 .datenblatt"],
-    ["Fußzeile", () => page.evaluate(() => document.documentElement.scrollHeight), "[data-ruhe-knopf]"],
+    ["Fußzeile", () => page.evaluate(() => document.documentElement.scrollHeight), ".fuss [data-ruhe-knopf]"],
   ];
   for (const [ort, y, anker] of stellen) {
     await page.evaluate((yy) => window.scrollTo(0, yy), await y());
@@ -618,6 +637,7 @@ async function umschaltenPruefen(browser, name, ohneSd, w, h) {
     await dreiBilder(page);
     await page.waitForTimeout(80);
     const ruhig = await ankerTop(anker);
+    if (!(await schalterGleich())) f.push(`${ort}: Schalter „Bewegung anhalten“ nach dem Anhalten nicht alle gleich`);
     const z = await page.evaluate(zustand);
     const end = endlageFehler(z);
     if (end.length) f.push(`${ort}, angehalten: ${end.join(", ")}`);
@@ -626,6 +646,7 @@ async function umschaltenPruefen(browser, name, ohneSd, w, h) {
     await dreiBilder(page);
     await page.waitForTimeout(80);
     const wieder = await ankerTop(anker);
+    if (!(await schalterGleich())) f.push(`${ort}: Schalter „Bewegung anhalten“ nach dem Fortsetzen nicht alle gleich`);
     const z2 = await page.evaluate(zustand);
     if (Math.abs(wieder - ruhig) > 2) f.push(`${ort}: Sprung beim Fortsetzen (${Math.round(ruhig)} → ${Math.round(wieder)} px)`);
     if (z2.exWeg < 100 || (breit && z2.tfWeg < 100)) f.push(`${ort}: Strecken nach dem Fortsetzen nicht aufgeklappt`);
@@ -744,11 +765,11 @@ async function reiterPruefen(browser, name, w, h) {
   let s = await wechsel(4);
   if (!s.uebergaenge) f.push("mit Bewegung: kein Überblenden beim Wechsel");
   await page.waitForTimeout(1100);
-  await page.evaluate(() => document.querySelector("[data-ruhe-knopf]").click());
+  await page.evaluate(() => document.querySelector(".fuss [data-ruhe-knopf]").click());
   await page.waitForTimeout(100);
   s = await wechsel(6);
   if (s.uebergaenge || s.deckkraft < 1 || s.sichtbar !== "visible") f.push(`„Bewegung anhalten“: Wechsel nicht sofort (${JSON.stringify(s)})`);
-  await page.evaluate(() => document.querySelector("[data-ruhe-knopf]").click());
+  await page.evaluate(() => document.querySelector(".fuss [data-ruhe-knopf]").click());
   await page.waitForTimeout(1100);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForTimeout(100);
