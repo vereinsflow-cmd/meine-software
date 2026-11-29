@@ -231,7 +231,13 @@ export default async function FinancePage() {
             Ausgaben der Abteilungen {year}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Was die Abteilungen ausgegeben und eingenommen haben – aus den Buchungen mit Abteilung
+            Was die Abteilungen ausgegeben und eingenommen haben – aus den Buchungen mit Abteilung.{" "}
+            <Link
+              href="/finanzen/toepfe"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {canManage ? "Töpfe planen" : "Töpfe ansehen"}
+            </Link>
           </p>
         </div>
         {overview.departments.length > 0 ? (

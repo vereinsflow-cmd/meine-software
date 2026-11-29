@@ -159,6 +159,14 @@ Erinnerung (`lastReminderAt`) und – beim Ausbuchen – Betrag, Zeitpunkt, Pers
 | `FinanceSettings` (Erinnerungen) | Erinnern nach (Tage überfällig), nächste Stufe nach (Tagen), Mahngebühr ab der Mahnung (0 = keine)                                                   |
 | `ChargeReminder`                 | Erinnerung zu einem Beitrag: Zahler, Stufe (1–3), Weg (E-Mail/Brief), Frist, ggf. Beitrag der Mahngebühr, wer und wann; unveränderlich, nie gelöscht |
 
+### Töpfe (Finanzen)
+
+Beschrieben in [ADR-0020](adr/0020-toepfe.md).
+
+| Modell          | Zweck                                                                                                                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FinanceBudget` | Topf: Betrag für eine Abteilung in einem Jahr **oder** eine Veranstaltung (genau ein Ziel, je Ziel einer), „Einnahmen füllen auf“, Notiz; Planzahl – änderbar und löschbar (protokolliert), keine Buchung |
+
 ### Spenden (Finanzen)
 
 Kassenbuch, Belege, Abschluss und Beiträge sind in [ADR-0010](adr/0010-finanzen-kassenbuch.md) bis
@@ -220,6 +228,7 @@ Fremdschlüssel mit `NO ACTION`: Ein Mitglied, eine Abteilung oder eine Buchungs
 | Zahlungsstand und „bezahlt“ eines Beitrags nur aus den geltenden Zuordnungen                                                                                                                                                                  | Trigger `charge_allocation_refresh`, `charge_guard`                                                                                                                                                                                                |
 | Erinnerungen: Tage 1–365, Mahngebühr 0–1.000 €; Stufe 1–3; eine verschickte Erinnerung unveränderlich, gelöscht nur mit dem Verein                                                                                                            | CHECK (`FinanceSettings_reminder_chk`, `ChargeReminder_values_chk`), Trigger `charge_reminder_guard`                                                                                                                                               |
 | Zuwendungsbestätigung: Positionen genau wie die Spenden ihres Spenders, nicht storniert, Sach nur auf Sach, im Zeitraum, Summe = Betrag; je Spende eine geltende; unveränderlich, nur stornieren; bestätigte Spende und ihre Buchung gesperrt | Index `DonationReceiptItem_active_donation_key`, CHECK (`DonationReceipt_values_chk`), Trigger `donation_receipt_item_before_insert`, `donation_receipt_check`, `donation_receipt_guard`, `donation_receipt_lock`, `ledger_reversal_receipt_check` |
+| Topf: genau ein Ziel (Abteilung mit Jahr oder Veranstaltung ohne Jahr), Betrag 0–1.000.000 €, Notiz ≤ 300 Zeichen; je Abteilung und Jahr bzw. je Veranstaltung einer                                                                          | CHECK (`FinanceBudget_target_chk`, `FinanceBudget_values_chk`), eindeutige Indizes                                                                                                                                                                 |
 | Kontoauszug: Bankangaben unveränderlich; gebucht ⇔ genau eine geltende Buchung desselben Kontos und Betrags; gebucht nie gelöscht; Storno öffnet wieder                                                                                       | Trigger `bank_transaction_guard`, `bank_transaction_link_check`, `bank_transaction_reopen`; CHECK                                                                                                                                                  |
 
 Interne Pfade (`Notification.linkUrl`, `SupportTicket.pagePath`) beginnen mit `/`, ihr zweites Zeichen ist weder `/` noch `\`, und

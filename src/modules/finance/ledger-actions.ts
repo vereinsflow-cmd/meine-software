@@ -22,6 +22,7 @@ import {
   reverseSchema,
   transferSchema,
 } from "./ledger-schemas";
+import { removeBudget, setBudget } from "./budgets";
 import { attachReceiptNote, removeAttachment } from "./receipts";
 
 /** Alle Finanzseiten zeigen nach einer Buchung den neuen Stand (Übersicht, Kassenbuch, Rechnungen, Dashboard, Dokumente). */
@@ -89,6 +90,23 @@ export async function attachReceiptNoteAction(input: unknown): Promise<ActionRes
 export async function removeAttachmentAction(input: unknown): Promise<ActionResult> {
   return runActionAndRefresh("finance-receipt", refresh, async () => {
     await removeAttachment(await requireTenantContext(), parseInput(attachmentIdSchema, input));
+    return undefined;
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Töpfe (Etappe 19)
+// ---------------------------------------------------------------------------------------------
+
+export async function setBudgetAction(input: unknown): Promise<ActionResult<{ id: string }>> {
+  return runActionAndRefresh("finance-budget", refresh, async () =>
+    setBudget(await requireTenantContext(), input),
+  );
+}
+
+export async function removeBudgetAction(input: unknown): Promise<ActionResult> {
+  return runActionAndRefresh("finance-budget-remove", refresh, async () => {
+    await removeBudget(await requireTenantContext(), input);
     return undefined;
   });
 }

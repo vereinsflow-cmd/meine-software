@@ -97,6 +97,7 @@ export const MODEL_SCOPE = {
   DonationAttachment: "tenant",
   DonationReceipt: "tenant",
   DonationReceiptItem: "tenant",
+  FinanceBudget: "tenant",
   SupportTicket: "tenant",
   CalendarFeedToken: "tenant",
   AuditLog: "tenant",
