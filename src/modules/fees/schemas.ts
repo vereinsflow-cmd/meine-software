@@ -333,6 +333,45 @@ export const feeRunRevertSchema = z.object({ id, reason });
 /** Einen Beitrag streichen. */
 export const chargeVoidSchema = z.object({ id, reason });
 
+// ---------------------------------------------------------------------------------------------
+// Zahlungen (Etappe 8)
+// ---------------------------------------------------------------------------------------------
+
+/** Positiver Betrag als Text („36,00“). */
+const paymentAmount = z
+  .string()
+  .trim()
+  .min(1, "Bitte gib den Betrag ein.")
+  .max(30)
+  .refine((value) => {
+    const cents = parseEuroToCents(value);
+    return cents !== null && cents > 0 && cents <= MAX_AMOUNT_CENTS;
+  }, "Bitte gib einen gültigen Betrag ein (z. B. 36,00).");
+
+/**
+ * „Zahlung erfassen“: Geld eines Zahlers kam an (Konto, Tag). Es bezahlt zuerst den gewählten Beitrag, dann die übrigen
+ * offenen Beiträge des Zahlers nach Fälligkeit; der Rest wird Guthaben. Auf Wunsch wird vorhandenes Guthaben zuerst
+ * verrechnet.
+ */
+export const paymentRecordSchema = z.object({
+  payerMemberId: id,
+  chargeId: optionalId,
+  amount: paymentAmount,
+  bookingDate: calendarDate,
+  accountId: id,
+  useCredit: z.boolean(),
+});
+export type PaymentRecordInput = z.input<typeof paymentRecordSchema>;
+
+/** „Guthaben verrechnen“: für einen Zahler – oder (leer) für alle mit Guthaben und offenen Beiträgen. */
+export const creditApplySchema = z.object({ payerMemberId: optionalId });
+
+/** „Zahlung lösen“: Die Zuordnung zu diesem Beitrag gilt nicht mehr; das Geld wird Guthaben des Zahlers. */
+export const allocationReleaseSchema = z.object({ id, reason });
+
+/** Kassenbuch „⋯“ → „Beiträgen zuordnen“: eine schon gebuchte Einnahme als Zahlung eines Zahlers. */
+export const entryPaymentSchema = z.object({ entryId: id, payerMemberId: id });
+
 export const CHARGE_STATUS_LABEL = {
   OPEN: "offen",
   PAID: "bezahlt",

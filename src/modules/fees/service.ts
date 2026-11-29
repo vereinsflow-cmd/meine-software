@@ -8,10 +8,12 @@ import {
 import { parseEuroToCents } from "@/lib/money";
 import { parseInput } from "@/server/action";
 import { recordAudit } from "@/server/audit/audit";
-import { lockUntilCommit, type TenantTx } from "@/server/db/tenant";
+import type { TenantTx } from "@/server/db/tenant";
 import { conflict, notFound, validationFailed } from "@/server/errors";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { assertFinance, canFinance } from "@/modules/finance/access";
+import { creditByPayer } from "./credit";
+import { lockCharges } from "./ledger-hooks";
 import { calculateFees } from "./engine";
 import type {
   ChargePreview,
@@ -499,7 +501,7 @@ async function assertNotBilled(
   where: { feeRateId: string } | { assignmentId: string },
   message: string,
 ) {
-  await lockUntilCommit(tx, clubId, "finance:fee-run");
+  await lockCharges(tx, clubId);
   const billed = await tx.chargeLine.count({
     where: { ...where, charge: { status: { not: "VOID" } } },
   });
@@ -1076,6 +1078,8 @@ export interface MemberFeeInfo {
   paysForFamilies: { id: string; name: string }[];
   /** Offene Beiträge, die das Mitglied betreffen oder die es zahlt. */
   openCharges: { count: number; cents: number };
+  /** Guthaben als Zahler (Zahlungen, die mehr waren als offen war – Etappe 8). */
+  creditCents: number;
   note: string | null;
   assignments: {
     id: string;
@@ -1178,13 +1182,14 @@ export async function getMemberFee(
     },
   });
   if (!member) return null;
-  const [result, open] = await Promise.all([
+  const [result, open, credit] = await Promise.all([
     whoPays(ctx, { memberId }),
     ctx.db.charge.aggregate({
       where: { status: "OPEN", OR: [{ memberId }, { payerMemberId: memberId }] },
       _count: { _all: true },
       _sum: { amountCents: true, paidCents: true, writtenOffCents: true },
     }),
+    creditByPayer(ctx.db, [memberId]),
   ]);
   const today = todayCalendarDate();
   const charge = result.charges.find((c) => c.family === null) ?? null;
@@ -1228,6 +1233,7 @@ export async function getMemberFee(
         (open._sum.paidCents ?? 0) -
         (open._sum.writtenOffCents ?? 0),
     },
+    creditCents: credit.get(memberId) ?? 0,
     note: member.finance?.note ?? null,
     assignments: member.feeAssignments.map((a) => ({
       id: a.id,

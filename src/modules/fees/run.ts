@@ -8,7 +8,6 @@ import {
 } from "@/lib/dates";
 import { parseInput } from "@/server/action";
 import { recordAudit } from "@/server/audit/audit";
-import { lockUntilCommit } from "@/server/db/tenant";
 import { conflict, notFound, validationFailed } from "@/server/errors";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { assertFinance } from "@/modules/finance/access";
@@ -16,6 +15,7 @@ import { nextNumbers } from "@/modules/finance/ledger";
 import type { EnginePreview } from "./engine-types";
 import { periodFor, type FeePeriod } from "./periods";
 import { chargeVoidSchema, feeRunExecuteSchema, feeRunRevertSchema } from "./schemas";
+import { lockCharges } from "./ledger-hooks";
 import { calculatePreview, getFeeSettings, type FeeSettings } from "./service";
 import { likeText } from "@/lib/like-pattern";
 
@@ -173,7 +173,7 @@ export async function executeFeeRun(
     throw validationFailed({ periodStart: ["Bitte einen Zeitraum aus der Liste wählen."] });
   return ctx.db.$transaction(
     async (tx) => {
-      await lockUntilCommit(tx, ctx.clubId, "finance:fee-run");
+      await lockCharges(tx, ctx.clubId);
       // Doppelter Klick (gleicher Prüfwert) ergibt denselben Lauf – nach dem Streichen (einzeln oder per „rückgängig“)
       // aber einen neuen: Die Zahl der gestrichenen Beiträge des Zeitraums gehört zum Schlüssel.
       const voided = await tx.charge.count({
@@ -354,7 +354,7 @@ export async function revertFeeRun(ctx: TenantContext, input: unknown): Promise<
   const data = parseInput(feeRunRevertSchema, input);
   await ctx.db.$transaction(
     async (tx) => {
-      await lockUntilCommit(tx, ctx.clubId, "finance:fee-run");
+      await lockCharges(tx, ctx.clubId);
       const run = await tx.feeRun.findFirst({ where: { id: data.id } });
       if (!run) throw notFound("Der Beitragslauf");
       if (run.status === "REVERTED") throw conflict("Dieser Beitragslauf ist schon rückgängig.");
@@ -410,7 +410,7 @@ export async function voidCharge(ctx: TenantContext, input: unknown): Promise<vo
   assertFinance(ctx, "finance:manage");
   const data = parseInput(chargeVoidSchema, input);
   await ctx.db.$transaction(async (tx) => {
-    await lockUntilCommit(tx, ctx.clubId, "finance:fee-run");
+    await lockCharges(tx, ctx.clubId);
     const charge = await tx.charge.findFirst({ where: { id: data.id } });
     if (!charge) throw notFound("Der Beitrag");
     if (charge.status === "VOID") throw conflict("Dieser Beitrag ist schon gestrichen.");

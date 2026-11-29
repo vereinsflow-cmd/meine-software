@@ -13,14 +13,20 @@ import {
 import { BackLink } from "@/components/shared/back-link";
 import { NoAccess } from "@/components/shared/no-access";
 import { PageStack } from "@/components/shared/page-section";
-import { formatCalendarDate, formatEuroFromCents } from "@/lib/dates";
+import { formatCalendarDate, formatDate, formatEuroFromCents } from "@/lib/dates";
 import { canFinance } from "@/modules/finance/access";
 import { FinanceHeader } from "@/modules/finance/components/finance-header";
 import { financeTabCounts } from "@/modules/finance/overview";
 import { chargeStatusText } from "@/modules/fees/components/charges-table";
+import {
+  ApplyCreditButton,
+  PaymentButton,
+  ReleaseAllocationButton,
+} from "@/modules/fees/components/payment-dialogs";
 import { VoidChargeDialog } from "@/modules/fees/components/run-actions";
 import { PAYMENT_METHOD_LABEL } from "@/modules/fees/schemas";
 import { getCharge } from "@/modules/fees/run";
+import { listChargePayments, payerBalance } from "@/modules/fees/payments";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Beitrag" };
@@ -31,8 +37,15 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
   const canManage = canFinance(ctx, "finance:manage");
-  const [charge, counts] = await Promise.all([getCharge(ctx, chargeId), financeTabCounts(ctx)]);
+  const [charge, counts, payments] = await Promise.all([
+    getCharge(ctx, chargeId),
+    financeTabCounts(ctx),
+    listChargePayments(ctx, chargeId),
+  ]);
   if (!charge) notFound();
+  const balance = await payerBalance(ctx, charge.payerMemberId);
+  // Guthaben lässt sich verrechnen, solange dieser (oder ein anderer) Beitrag des Zahlers offen ist.
+  const creditUsable = Math.min(balance.creditCents, balance.openCents);
   const facts: [string, React.ReactNode][] = [
     [
       charge.familyId ? "Familie" : "Mitglied",
@@ -71,6 +84,7 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
     ["Fällig am", formatCalendarDate(charge.dueDate)],
     ["Zahlweg", PAYMENT_METHOD_LABEL[charge.paymentMethod]],
     ["Status", chargeStatusText(charge)],
+    ["Bezahlt", formatEuroFromCents(charge.paidCents)],
     ["Offen", charge.status === "OPEN" ? formatEuroFromCents(charge.openCents) : "–"],
   ];
 
@@ -118,10 +132,93 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
                 , erstellt am {formatCalendarDate(charge.createdAt)}.
               </p>
             )}
-            {canManage && charge.status === "OPEN" && charge.paidCents === 0 && (
-              <div>
-                <VoidChargeDialog id={charge.id} number={charge.number} />
+            {canManage && charge.status === "OPEN" && (
+              <div className="flex flex-wrap gap-2">
+                <PaymentButton target={{ chargeId: charge.id }} />
+                {charge.paidCents === 0 && (
+                  <VoidChargeDialog id={charge.id} number={charge.number} />
+                )}
               </div>
+            )}
+            {canManage && charge.status === "OPEN" && creditUsable > 0 && (
+              <div className="grid gap-2 rounded-xl border bg-muted/40 p-3 sm:flex sm:items-center sm:justify-between">
+                <p>
+                  {charge.payerName} hat {formatEuroFromCents(balance.creditCents)} Guthaben aus
+                  früheren Zahlungen.
+                </p>
+                <ApplyCreditButton
+                  payerMemberId={charge.payerMemberId}
+                  centsText={formatEuroFromCents(creditUsable)}
+                  who={charge.payerName}
+                />
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Zahlungen
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 text-sm">
+            {payments.length === 0 ? (
+              <p className="text-muted-foreground">
+                {charge.status === "OPEN"
+                  ? "Noch keine Zahlung. Kam das Geld an, erfasse es mit „Zahlung erfassen“ – es kommt dann auch ins Kassenbuch."
+                  : "Keine Zahlung."}
+              </p>
+            ) : (
+              <ul className="grid gap-3" aria-label={`Zahlungen zu Beitrag ${charge.number}`}>
+                {payments.map((payment) => (
+                  <li
+                    key={payment.id}
+                    className="flex items-start justify-between gap-3 border-b pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <span className="min-w-0">
+                      <span
+                        className={
+                          payment.releasedAt
+                            ? "block text-muted-foreground line-through"
+                            : "block font-medium"
+                        }
+                      >
+                        {formatEuroFromCents(payment.amountCents)}{" "}
+                        {payment.fromCredit ? "aus Guthaben" : "eingegangen"} am{" "}
+                        {payment.fromCredit
+                          ? formatDate(payment.createdAt)
+                          : formatCalendarDate(payment.receivedOn)}
+                      </span>
+                      <span className="block text-muted-foreground">
+                        {payment.fromCredit
+                          ? `Zahlung vom ${formatCalendarDate(payment.receivedOn)}, `
+                          : ""}
+                        <Link
+                          href={`/finanzen/kassenbuch?q=${encodeURIComponent(payment.entry.label)}`}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          Buchung {payment.entry.label}
+                        </Link>{" "}
+                        · {payment.entry.accountName}
+                      </span>
+                      {payment.releasedAt && (
+                        <span className="block text-muted-foreground">
+                          Gelöst am {formatDate(payment.releasedAt)}: {payment.releaseReason}
+                        </span>
+                      )}
+                    </span>
+                    {canManage && !payment.releasedAt && charge.status !== "WRITTEN_OFF" && (
+                      <ReleaseAllocationButton
+                        id={payment.id}
+                        amountText={formatEuroFromCents(payment.amountCents)}
+                        chargeNumber={charge.number}
+                        payerName={charge.payerName}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
           </CardContent>
         </Card>

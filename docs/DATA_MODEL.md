@@ -120,10 +120,20 @@ erDiagram
 | `SupportTicket`               | Meldung an die Vereinsverwaltung (Hilfe & Support): Art, Überschrift, Text, Seite, gekürztes Gerät, Status, Antwort; `createdById` ohne Fremdschlüssel             |
 | `CalendarFeedToken`           | Persönlicher Kalender-Abo-Link (nur Hash gespeichert, widerrufbar)                                                                                                 |
 
+### Zahlungen auf Beiträge (Finanzen)
+
+Beschrieben in [ADR-0014](adr/0014-zahlungen.md).
+
+| Modell             | Zweck                                                                                                                                                                                                                                         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FeePayment`       | Zahlung eines Zahlers: genau eine Einnahme im Kassenbuch (`entryId`, eindeutig), Betrag (Beitragsteil, höchstens der Betrag der Buchung), Tag aus der Buchung, Name des Zahlers als Momentaufnahme; `reversedAt` setzt das Storno der Buchung |
+| `ChargeAllocation` | Teil einer Zahlung → Beitrag desselben Zahlers; `fromCredit` = später aus Guthaben verrechnet; gelöst mit Zeitpunkt, Person und Grund (`releasedAt`, `releasedById`, `releaseReason`) – nie geändert oder gelöscht                            |
+
 ### Spenden (Finanzen)
 
 Kassenbuch, Belege, Abschluss und Beiträge sind in [ADR-0010](adr/0010-finanzen-kassenbuch.md) bis
-[ADR-0012](adr/0012-beitragslauf.md) beschrieben; die Spenden in [ADR-0013](adr/0013-spenden.md).
+[ADR-0012](adr/0012-beitragslauf.md) beschrieben, die Zahlungen in [ADR-0014](adr/0014-zahlungen.md); die Spenden in
+[ADR-0013](adr/0013-spenden.md).
 
 | Modell                        | Zweck                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -173,6 +183,9 @@ Fremdschlüssel mit `NO ACTION`: Ein Mitglied, eine Abteilung oder eine Buchungs
 | Gesperrter Spender bekommt keine neuen Spenden; die Verknüpfung Spender ↔ Mitglied steht fest                                                         | Trigger `donation_donor_check`, `donor_guard`                                         |
 | Nachweise 10 Jahre gesperrt (längere Frist gewinnt, wenn das Dokument auch an einer Buchung hängt)                                                    | Trigger `DonationAttachment_retention`, `document_finance_retain_until`               |
 | Finanzamt-Angaben: Steuernummer-Form, Art und Datum gemeinsam, letzter Veranlagungszeitraum nicht nach dem Bescheid                                   | CHECK (`FinanceSettings_tax_chk`)                                                     |
+| Zahlung nur zu einer geltenden Einnahme, höchstens ihr Betrag; unveränderlich, aufgehoben nur durch das Storno der Buchung                            | Trigger `fee_payment_before_insert`, `fee_payment_guard`, `fee_payment_reverse`       |
+| Zuordnung: Beitrag offen und vom selben Zahler, nie überzahlt, Zahlung nie überschritten; nur lösen (mit Grund)                                       | Trigger `charge_allocation_before_insert`, `charge_allocation_guard`; CHECK           |
+| Zahlungsstand und „bezahlt“ eines Beitrags nur aus den geltenden Zuordnungen                                                                          | Trigger `charge_allocation_refresh`, `charge_guard`                                   |
 
 Interne Pfade (`Notification.linkUrl`, `SupportTicket.pagePath`) beginnen mit `/`, ihr zweites Zeichen ist weder `/` noch `\`, und
 sie enthalten keine Steuerzeichen – Browser lesen `/\host` wie `//host` und entfernen Tabulator und Zeilenumbruch aus Adressen. Bis zur

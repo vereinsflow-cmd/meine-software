@@ -13,11 +13,15 @@ import {
   updateFamily,
 } from "./families";
 import { executeFeeRun, revertFeeRun, voidCharge } from "./run";
+import { applyCredit, assignEntryAsPayment, recordPayment, releaseAllocation } from "./payments";
 import {
+  allocationReleaseSchema,
   assignmentDeleteSchema,
   assignmentEndSchema,
   assignmentSchema,
   chargeVoidSchema,
+  creditApplySchema,
+  entryPaymentSchema,
   familyCreateSchema,
   familyDissolveSchema,
   familyMemberAddSchema,
@@ -34,6 +38,7 @@ import {
   feeTypeMoveSchema,
   feeTypeUpdateSchema,
   memberFinanceSchema,
+  paymentRecordSchema,
 } from "./schemas";
 import {
   addAssignment,
@@ -172,5 +177,29 @@ export async function revertFeeRunAction(input: unknown) {
 export async function voidChargeAction(input: unknown) {
   return runActionAndRefresh("charge", refresh, async () =>
     voidCharge(await requireTenantContext(), parseInput(chargeVoidSchema, input)),
+  );
+}
+
+export async function recordPaymentAction(input: unknown) {
+  return runActionAndRefresh("payment", refresh, async () =>
+    recordPayment(await requireTenantContext(), parseInput(paymentRecordSchema, input)),
+  );
+}
+
+export async function applyCreditAction(input: unknown) {
+  return runActionAndRefresh("credit", refresh, async () =>
+    applyCredit(await requireTenantContext(), parseInput(creditApplySchema, input)),
+  );
+}
+
+export async function releaseAllocationAction(input: unknown) {
+  return runActionAndRefresh("allocation", refresh, async () =>
+    releaseAllocation(await requireTenantContext(), parseInput(allocationReleaseSchema, input)),
+  );
+}
+
+export async function assignEntryPaymentAction(input: unknown) {
+  return runActionAndRefresh("entry-payment", refresh, async () =>
+    assignEntryAsPayment(await requireTenantContext(), parseInput(entryPaymentSchema, input)),
   );
 }

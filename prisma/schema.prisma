@@ -504,6 +504,8 @@ model Club {
   charges                Charge[]
   chargeLines            ChargeLine[]
   chargeCoverages        ChargeCoverage[]
+  feePayments            FeePayment[]
+  chargeAllocations      ChargeAllocation[]
   donors                 Donor[]
   donations              Donation[]
   donationAttachments    DonationAttachment[]
@@ -666,6 +668,8 @@ model Member {
   charges                Charge[]                @relation("ChargeMember")
   chargesPaid            Charge[]                @relation("ChargePayer")
   chargeCoverages        ChargeCoverage[]
+  /// Zahlungen auf Beiträge, die dieses Mitglied geleistet hat (als Zahler).
+  feePayments            FeePayment[]
   /// Als Spender (Name und Anschrift kommen aus dem Mitglied, siehe Donor).
   donor                  Donor?
   /// Qualifikationen und Lizenzen (Übungsleiterlizenz, Erste Hilfe, Schiedsrichter …).
@@ -1427,6 +1431,8 @@ model LedgerEntry {
   attachments        LedgerAttachment[]
   /// Kassensturz, dessen Differenz diese Buchung festhält.
   cashCount          CashCount?
+  /// Beitragszahlung, die diese Einnahme ist (Etappe 8).
+  feePayment         FeePayment?
 
   @@unique([clubId, id])
   @@unique([clubId, year, number])
@@ -1870,14 +1876,16 @@ model Charge {
   createdById      String?
   updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
 
-  club       Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  member     Member       @relation("ChargeMember", fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
-  payer      Member       @relation("ChargePayer", fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
-  family     FeeFamily?   @relation(fields: [clubId, familyId], references: [clubId, id], onDelete: NoAction)
-  feeRun     FeeRun?      @relation(fields: [clubId, feeRunId], references: [clubId, id], onDelete: NoAction)
-  replaces   Charge?      @relation("ChargeReplaces", fields: [replacesChargeId], references: [id], onDelete: NoAction)
-  replacedBy Charge?      @relation("ChargeReplaces")
-  lines      ChargeLine[]
+  club        Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member      Member             @relation("ChargeMember", fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  payer       Member             @relation("ChargePayer", fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
+  family      FeeFamily?         @relation(fields: [clubId, familyId], references: [clubId, id], onDelete: NoAction)
+  feeRun      FeeRun?            @relation(fields: [clubId, feeRunId], references: [clubId, id], onDelete: NoAction)
+  replaces    Charge?            @relation("ChargeReplaces", fields: [replacesChargeId], references: [id], onDelete: NoAction)
+  replacedBy  Charge?            @relation("ChargeReplaces")
+  lines       ChargeLine[]
+  /// Zahlungen, die diesem Beitrag zugeordnet sind bzw. waren (Etappe 8).
+  allocations ChargeAllocation[]
 
   @@unique([clubId, id])
   @@unique([clubId, year, number])
@@ -1943,6 +1951,62 @@ model ChargeCoverage {
   @@index([clubId, chargeLineId])
   /// Abdeckungen, die einen Zeitraum berühren (Beitragslauf für den ganzen Verein).
   @@index([clubId, coversTo])
+}
+
+/// Zahlung auf Beiträge (Etappe 8, docs/adr/0014-zahlungen.md): Geld eines Zahlers, das als Einnahme im Kassenbuch steht
+/// (`entryId`) und Beiträgen zugeordnet wird. Was davon nicht zugeordnet ist, ist **Guthaben** des Zahlers und wird mit
+/// späteren Beiträgen verrechnet. Unveränderlich; das Storno der Buchung hebt die Zahlung auf (`reversedAt`, alle
+/// Zuordnungen gelöst – setzt die Datenbank).
+model FeePayment {
+  id            String    @id @default(uuid(7))
+  clubId        String
+  entryId       String
+  payerMemberId String
+  /// Name des Zahlers beim Erfassen.
+  payerName     String
+  /// Teil der Buchung, der Beitragszahlung ist (höchstens ihr Betrag).
+  amountCents   Int
+  /// Tag des Geldeingangs = Buchungstag (setzt die Datenbank).
+  receivedOn    DateTime  @db.Date
+  /// Buchung storniert: Zahlung aufgehoben (setzt die Datenbank).
+  reversedAt    DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  createdById   String?
+
+  club        Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entry       LedgerEntry        @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: NoAction)
+  payer       Member             @relation(fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
+  allocations ChargeAllocation[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, entryId])
+  @@index([clubId, payerMemberId, receivedOn])
+}
+
+/// Zuordnung (eines Teils) einer Zahlung zu einem Beitrag desselben Zahlers. Gilt, bis sie gelöst wird: von Hand mit Grund
+/// (das Geld wird Guthaben) oder durch das Storno der Buchung. Zahlungsstand und Status des Beitrags folgen allein den
+/// geltenden Zuordnungen (Trigger) – nie von Hand.
+model ChargeAllocation {
+  id            String    @id @default(uuid(7))
+  clubId        String
+  paymentId     String
+  chargeId      String
+  amountCents   Int
+  /// Später aus Guthaben verrechnet (nicht beim Erfassen der Zahlung zugeordnet).
+  fromCredit    Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  createdById   String?
+  releasedAt    DateTime? @db.Timestamptz(3)
+  releasedById  String?
+  releaseReason String?
+
+  club    Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  payment FeePayment @relation(fields: [clubId, paymentId], references: [clubId, id], onDelete: NoAction)
+  charge  Charge     @relation(fields: [clubId, chargeId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@index([clubId, chargeId])
+  @@index([clubId, paymentId])
 }
 
 // ----------------------------------------------------------------------------

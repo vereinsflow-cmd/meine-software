@@ -1,4 +1,4 @@
-# Verfahrensdokumentation Kassenbuch (Fassung 2, Oktober 2026)
+# Verfahrensdokumentation Kassenbuch (Fassung 3, November 2026)
 
 Diese Beschreibung erklärt, wie VereinsFlow das Kassenbuch eines Vereins führt – für den Verein selbst, für Kassenprüfer
 und für das Finanzamt (GoBD, Rz. 151 ff.). Sie gilt für jeden Verein, der das Kassenbuch in VereinsFlow nutzt; der Verein
@@ -48,6 +48,11 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
   den ersten offenen Tag.
 - Anfangsbestände werden über „Anfangsbestand korrigieren“ geändert (Storno und neuer Anfangsbestand), solange der Beginn
   des Kassenbuchs nicht abgeschlossen ist.
+- **Zahlungen auf Beiträge** (Etappe 8): „Zahlung erfassen“ bucht die Einnahme (Kategorien aus den Zeilen der bezahlten
+  Beiträge, ein Überschuss als „Mitgliedsbeiträge – Guthaben“) und ordnet sie den Beiträgen des Zahlers zu; die Buchung
+  trägt einen Eigenbeleg mit den Beitragsnummern. Eine falsch erfasste Zahlung wird storniert – das Storno hebt auch ihre
+  Zuordnungen auf, die Beiträge sind wieder offen. „Korrigieren“ gibt es dafür nicht (stornieren und neu erfassen). Guthaben
+  später zu verrechnen und eine Zuordnung zu lösen ändert das Kassenbuch nicht (das Geld ist schon gebucht).
 
 ## 5. Belege
 
@@ -132,3 +137,4 @@ bleibt die einzige Aufzeichnung des Geldes.
 | ------- | ---------- | -------------------------------------------------------------- |
 | 1       | 05.10.2026 | Erste Fassung: Buchen, Storno, Belege, Kassensturz, Abschluss. |
 | 2       | 07.10.2026 | Spenden als Nebenaufzeichnung, Aufbewahrung der Nachweise.     |
+| 3       | 29.11.2026 | Zahlungen auf Beiträge, Guthaben, Storno einer Zahlung.        |

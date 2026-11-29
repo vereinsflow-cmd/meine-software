@@ -12,7 +12,7 @@ import { formatCalendarDate, formatEuroFromCents } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { ChargeRow } from "../run";
 import { CHARGE_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "../schemas";
-import { VoidChargeDialog } from "./run-actions";
+import { ChargeRowActions } from "./charge-row-actions";
 
 /** Status als Text („offen“, „überfällig“, „bezahlt“, „gestrichen“). */
 export function chargeStatusText(charge: ChargeRow): string {
@@ -106,8 +106,13 @@ export function ChargesTable({
                 </TableCell>
                 {canManage && (
                   <TableCell className="text-right align-top">
-                    {charge.status === "OPEN" && charge.openCents === charge.amountCents && (
-                      <VoidChargeDialog id={charge.id} number={charge.number} variant="ghost" />
+                    {charge.status === "OPEN" && (
+                      <ChargeRowActions
+                        id={charge.id}
+                        number={charge.number}
+                        debtorName={charge.debtorName}
+                        unpaid={charge.openCents === charge.amountCents}
+                      />
                     )}
                   </TableCell>
                 )}

@@ -160,6 +160,20 @@ export async function buildUserDataExport(
             orderBy: [{ year: "asc" }, { number: "asc" }],
             take: LIMIT,
           },
+          // Zahlungen auf Beiträge, die das Mitglied geleistet hat (Etappe 8).
+          feePayments: {
+            select: {
+              amountCents: true,
+              receivedOn: true,
+              reversedAt: true,
+              allocations: {
+                where: { releasedAt: null },
+                select: { amountCents: true, charge: { select: { year: true, number: true } } },
+              },
+            },
+            orderBy: { receivedOn: "asc" },
+            take: LIMIT,
+          },
           // Familienbeiträge, die den Grundbeitrag des Mitglieds abgedeckt haben (Beitrag steht auf dem Zahler).
           chargeCoverages: {
             select: { line: { select: { charge: { select: chargeExportSelect } } } },
@@ -430,6 +444,15 @@ export async function buildUserDataExport(
                 bezahltCent: c.paidCents,
                 faelligAm: day(c.dueDate),
                 status: c.status,
+              })),
+              zahlungen: member.feePayments.map((payment) => ({
+                eingegangenAm: day(payment.receivedOn),
+                betragCent: payment.amountCents,
+                storniert: payment.reversedAt !== null,
+                fuerBeitraege: payment.allocations.map((a) => ({
+                  nummer: `B-${a.charge.year}-${String(a.charge.number).padStart(4, "0")}`,
+                  betragCent: a.amountCents,
+                })),
               })),
               zahltFuerFamilien: member.paysForFamilies.map((f) => ({
                 familie: f.name,

@@ -414,6 +414,10 @@ export default async function LedgerPage({
                               lines: entry.donationLines,
                               canAssign: entry.canAssignDonation,
                             }}
+                            fees={{
+                              canAssign: entry.canAssignFees,
+                              isPayment: entry.feePayment !== null,
+                            }}
                           />
                         ) : null
                       }
@@ -488,6 +492,7 @@ function EntryRow({
           <span className="block text-sm">storniert durch Nr. {entry.reversedBy.label}</span>
         )}
         <DonationHint entry={entry} struck={struck} />
+        <FeePaymentHint entry={entry} />
         {/* „Storno zu Nr. …“ steht schon in der Beschreibung des Stornos. */}
         {entry.attachments.map((attachment) =>
           attachment.documentId ? (
@@ -559,6 +564,39 @@ function DonationHint({ entry, struck }: { entry: LedgerEntryDto; struck: boolea
       )}
       {linked && missing && " · "}
       {missing && "Spende – Spender fehlt"}
+    </span>
+  );
+}
+
+/**
+ * Hinweis an Zahlungen auf Beiträge (Etappe 8): „Zahlung auf B-2026-0412“ mit Link zum Beitrag, dazu ein verbliebenes
+ * Guthaben. Nach dem Storno gilt die Zahlung nicht mehr (kein Hinweis).
+ */
+function FeePaymentHint({ entry }: { entry: LedgerEntryDto }) {
+  const payment = entry.feePayment;
+  if (!payment) return null;
+  return (
+    <span className="block text-sm text-muted-foreground">
+      {payment.charges.length > 0 ? (
+        <>
+          Zahlung auf{" "}
+          {payment.charges.slice(0, 4).map((charge, index) => (
+            <span key={charge.id}>
+              {index > 0 && ", "}
+              <Link
+                href={`/finanzen/beitraege/${charge.id}`}
+                className="text-primary tabular-nums underline-offset-4 hover:underline"
+              >
+                {charge.number}
+              </Link>
+            </span>
+          ))}
+          {payment.charges.length > 4 && ` und ${payment.charges.length - 4} weitere`}
+        </>
+      ) : (
+        "Vorauszahlung auf Beiträge"
+      )}
+      {payment.creditCents > 0 && ` · Guthaben ${formatEuroFromCents(payment.creditCents)}`}
     </span>
   );
 }
