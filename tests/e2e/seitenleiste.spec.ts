@@ -99,11 +99,11 @@ test.describe("Seitenleiste", () => {
     await expect(settings).toHaveAccessibleDescription("enthält die aktuelle Seite");
     await expect(settings).toBeInViewport({ ratio: 1 });
 
-    // Unten das Kürzel der Person: Es öffnet Profil, Datenschutz und Hilfe & Support.
+    // Unten das Kürzel der Person: Es öffnet Profil, Mein Beitrag, Datenschutz und Hilfe & Support.
     const personal = nav.getByRole("button", { name: /^Persönlich/ });
     await expect(personal).toBeInViewport({ ratio: 1 });
     await openNavGroup(nav, /^Persönlich/);
-    for (const name of ["Mein Profil", "Datenschutz", "Hilfe & Support"]) {
+    for (const name of ["Mein Profil", "Mein Beitrag", "Datenschutz", "Hilfe & Support"]) {
       await expect(nav.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
     }
     await page.keyboard.press("Escape");
@@ -121,7 +121,7 @@ test.describe("Seitenleiste", () => {
     await expect(collapse).toBeFocused();
     await expect(expand).toHaveCount(0);
     // Breit steht „Persönlich“ unten angeheftet mit Text da.
-    for (const name of ["Mein Profil", "Datenschutz", "Hilfe & Support"]) {
+    for (const name of ["Mein Profil", "Mein Beitrag", "Datenschutz", "Hilfe & Support"]) {
       await expect(nav.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
     }
 

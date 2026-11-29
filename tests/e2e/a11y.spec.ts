@@ -56,6 +56,7 @@ const adminPages = [
   "/finanzen/berichte",
   "/finanzen/berichte/kassenbericht",
   "/finanzen/toepfe",
+  "/mein-beitrag",
   "/finanzen/beitraege",
   "/finanzen/beitraege/arten",
   "/finanzen/beitraege/familien",

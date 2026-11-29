@@ -129,6 +129,7 @@ const einstellungen: NavDefinition[] = [
 
 const personal: NavDefinition[] = [
   { href: "/profil", label: "Mein Profil", area: "profil" },
+  { href: "/mein-beitrag", label: "Mein Beitrag", area: "beitrag" },
   { href: "/datenschutz", label: "Datenschutz", area: "datenschutz" },
   { href: "/hilfe", label: "Hilfe & Support", area: "hilfe" },
 ];

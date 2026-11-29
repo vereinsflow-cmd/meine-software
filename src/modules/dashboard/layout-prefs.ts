@@ -40,7 +40,8 @@ export const DASHBOARD_BLOCKS: Record<DashboardTabId, readonly DashboardBlock[]>
     { id: "auswertungen", label: "Auswertungen" },
   ],
   finanzen: [
-    { id: "finanz-zahlen", label: "Kennzahlen" },
+    // Eigener Name: „Kennzahlen“ gibt es schon in der Übersicht – im Fenster „Anpassen“ muss jede Karte eindeutig heißen.
+    { id: "finanz-zahlen", label: "Kennzahlen der Finanzen" },
     { id: "finanz-steht-an", label: "Das steht an", group: "im-blick" },
     { id: "toepfe", label: "Töpfe", group: "im-blick" },
   ],

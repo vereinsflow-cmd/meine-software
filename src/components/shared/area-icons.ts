@@ -1,4 +1,5 @@
 import {
+  ReceiptEuroIcon,
   BellIcon,
   CalendarCheckIcon,
   CalendarClockIcon,
@@ -54,6 +55,8 @@ export const AREA_ICON = {
   profil: CircleUserIcon,
   datenschutz: ShieldUserIcon,
   hilfe: LifeBuoyIcon,
+  /** „Mein Beitrag“: die eigenen Mitgliedsbeiträge (Quittung mit Euro). */
+  beitrag: ReceiptEuroIcon,
 } as const satisfies Record<string, LucideIcon>;
 
 export type Area = keyof typeof AREA_ICON;

@@ -43,6 +43,10 @@ beim Herunterladen erzeugt (nicht gespeichert), jeder Abruf steht im Änderungsp
 einen Brief mit der Anschrift aus den Stammdaten. Festgehalten werden je Beitrag Stufe, Weg (E-Mail oder Brief), Frist, wer
 und wann – sichtbar nur mit dem Recht „Finanzen ansehen“, aufbewahrt wie der Beitrag.
 
+**Mein Beitrag:** Jedes Mitglied sieht unter „Mein Beitrag“ ausschließlich die eigenen Beitragsdaten (Beitrag, offene und
+bezahlte Beiträge, Guthaben, Lastschriftmandat mit maskierter IBAN) – die Auskunft nach Art. 15 DSGVO zu diesem Teil, ohne dass
+der Kassenwart sie heraussuchen muss. Beiträge, die ein anderer zahlt, stehen beim Zahler; das Mitglied sieht nur dessen Namen.
+
 **Kassenbericht und Export:** Der Kassenbericht enthält nur Summen. Das Buchungsjournal als CSV-Datei enthält je Buchung
 auch den Namen des Gegenübers (Zahler, Empfänger) – herunterladen darf es nur, wer „Finanzen exportieren“ hat, und jeder
 Export steht im Änderungsprotokoll. Die Datei liegt danach beim Exportierenden; der Verein regelt, wer sie bekommt
