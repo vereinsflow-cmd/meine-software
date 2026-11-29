@@ -15,6 +15,7 @@ export const FINANCE_TABS = [
   { href: "/finanzen/kassenbuch", label: "Kassenbuch" },
   { href: "/finanzen/rechnungen", label: "Rechnungen" },
   { href: "/finanzen/spenden", label: "Spenden" },
+  { href: "/finanzen/berichte", label: "Berichte" },
   { href: "/finanzen/abschluss", label: "Abschluss" },
 ] as const;
 
