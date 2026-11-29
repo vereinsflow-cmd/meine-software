@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { violations } from "./axe";
-import { USERS, ensureLedger, login, open } from "./helpers";
+import { USERS, createFeeRun, ensureLedger, login, open, revertFeeRun } from "./helpers";
 
 /**
  * Zahlungen auf Beiträge im Browser (Etappe 8): Beitragslauf erstellen, in „Offene Beiträge“ über „⋯“ eine Zahlung erfassen
@@ -8,19 +8,6 @@ import { USERS, ensureLedger, login, open } from "./helpers";
  * B-…“ (ohne „Korrigieren“). Das Storno im Kassenbuch öffnet den Beitrag wieder; zum Schluss wird der Lauf rückgängig
  * gemacht, damit die Seite für spätere Tests im Ausgangszustand bleibt.
  */
-
-async function createFeeRun(page: Page): Promise<string> {
-  await open(page, "/finanzen/beitraege/lauf");
-  await page.getByRole("link", { name: "Weiter zur Vorschau" }).click();
-  const create = page.getByRole("button", { name: /^\d+ Beiträge? erstellen$/ });
-  const label = (await create.textContent())!.trim();
-  await create.click();
-  await page.getByRole("alertdialog").getByRole("button", { name: label }).click();
-  await expect(page).toHaveURL(/\/finanzen\/beitraege\/laeufe\//, { timeout: 30_000 });
-  await expect(page.getByRole("button", { name: "Beitragslauf rückgängig" })).toBeVisible();
-  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 });
-  return page.url();
-}
 
 test.describe("Zahlungen – Kassenwart", () => {
   test("Zahlung erfassen, Beitrag bezahlt, Einnahme im Kassenbuch; Storno öffnet ihn wieder", async ({
@@ -87,12 +74,7 @@ test.describe("Zahlungen – Kassenwart", () => {
     await expect(page.getByRole("button", { name: "Zahlung erfassen" })).toBeVisible();
 
     // Aufräumen: Lauf rückgängig (nichts mehr bezahlt).
-    await page.goto(runUrl);
-    await page.getByRole("button", { name: "Beitragslauf rückgängig" }).click();
-    const revert = page.getByRole("dialog");
-    await revert.getByLabel("Grund").fill("E2E-Test Zahlungen");
-    await revert.getByRole("button", { name: "Rückgängig machen" }).click();
-    await expect(page.getByText(/Rückgängig gemacht am .*: E2E-Test Zahlungen/)).toBeVisible();
+    await revertFeeRun(page, runUrl, "E2E-Test Zahlungen");
   });
 });
 

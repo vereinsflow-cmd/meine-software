@@ -19,5 +19,6 @@ Abweichungen von den üblichen Standardlösungen. Eine Entscheidung wird nicht g
 | 0012 | [Beitragslauf: genau die Vorschau, kein Tag zweimal, rückgängig solange nichts bezahlt ist](0012-beitragslauf.md)        | gültig |
 | 0013 | [Spenden: Geldspende als Zeile im Kassenbuch, Sach- und Aufwandsspenden ohne Buchung, Status berechnet](0013-spenden.md) | gültig |
 | 0014 | [Zahlungen auf Beiträge: Einnahme im Kassenbuch, Zuordnung zu Beiträgen, Rest als Guthaben](0014-zahlungen.md)           | gültig |
+| 0015 | [Kontoauszug: einlesen ohne Doppelte, Vorschläge, ein Klick ins Kassenbuch](0015-kontoauszug.md)                         | gültig |
 
 Vorlage für neue Einträge: Titel, Status, Kontext, Entscheidung, Folgen (Vor- und Nachteile, was nun zu beachten ist).

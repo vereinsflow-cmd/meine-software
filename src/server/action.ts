@@ -67,6 +67,9 @@ const FINANCE_CODES = [
   "CHARGE_OVERPAID",
   "ALLOCATION_INVALID",
   "ALLOCATION_LOCKED",
+  "BANK_LOCKED",
+  "BANK_INVALID",
+  "BANK_LINK_INVALID",
 ] as const;
 /** Ohne Backtick: Prisma rahmt die Datenbankmeldung ein („Message: `PERIOD_LOCKED: …`“). */
 const FINANCE_MESSAGE = new RegExp(`(?:${FINANCE_CODES.join("|")}): ([^\n"\`]+)`);
@@ -110,6 +113,11 @@ export function mapDatabaseError(error: unknown): AppError | null {
           /ledgerLineId/.test(JSON.stringify(error.meta))
         )
           return conflict("Diese Buchung ist schon als Spende gekennzeichnet.");
+        if (
+          String(error.meta?.modelName ?? "") === "BankTransaction" &&
+          /entryId/.test(JSON.stringify(error.meta))
+        )
+          return conflict("Diese Buchung gehört schon zu einem anderen Umsatz vom Kontoauszug.");
         return conflict("Ein Eintrag mit diesen Daten existiert bereits.");
       case "P2003":
         return conflict(

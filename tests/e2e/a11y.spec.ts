@@ -45,6 +45,7 @@ const adminPages = [
   "/protokoll",
   "/finanzen",
   "/finanzen/kassenbuch",
+  "/finanzen/bank",
   "/finanzen/rechnungen",
   "/finanzen/spenden",
   "/finanzen/spenden/alle",

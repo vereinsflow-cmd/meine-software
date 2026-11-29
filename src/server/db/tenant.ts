@@ -86,6 +86,8 @@ export const MODEL_SCOPE = {
   ChargeCoverage: "tenant",
   FeePayment: "tenant",
   ChargeAllocation: "tenant",
+  BankImport: "tenant",
+  BankTransaction: "tenant",
   Donor: "tenant",
   Donation: "tenant",
   DonationAttachment: "tenant",

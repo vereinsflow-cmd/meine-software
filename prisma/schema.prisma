@@ -305,6 +305,19 @@ enum PeriodCloseKind {
   YEAR
 }
 
+/// Format eines eingelesenen Kontoauszugs.
+enum BankImportFormat {
+  CAMT053
+  CSV
+}
+
+/// Stand eines Umsatzes vom Kontoauszug: zu prüfen, im Kassenbuch (gebucht bzw. mit einer Buchung verknüpft), ignoriert.
+enum BankTransactionStatus {
+  OPEN
+  BOOKED
+  IGNORED
+}
+
 enum CounterKind {
   LEDGER
   CHARGE
@@ -506,6 +519,8 @@ model Club {
   chargeCoverages        ChargeCoverage[]
   feePayments            FeePayment[]
   chargeAllocations      ChargeAllocation[]
+  bankImports            BankImport[]
+  bankTransactions       BankTransaction[]
   donors                 Donor[]
   donations              Donation[]
   donationAttachments    DonationAttachment[]
@@ -1349,9 +1364,12 @@ model FinanceAccount {
   createdAt   DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
 
-  club       Club          @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  entries    LedgerEntry[]
-  cashCounts CashCount[]
+  club             Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entries          LedgerEntry[]
+  cashCounts       CashCount[]
+  /// Eingelesene Kontoauszüge und ihre Umsätze (Etappe 9).
+  bankImports      BankImport[]
+  bankTransactions BankTransaction[]
 
   @@unique([clubId, id])
   @@unique([clubId, name])
@@ -1433,6 +1451,8 @@ model LedgerEntry {
   cashCount          CashCount?
   /// Beitragszahlung, die diese Einnahme ist (Etappe 8).
   feePayment         FeePayment?
+  /// Umsatz vom Kontoauszug, zu dem diese Buchung gehört (Etappe 9).
+  bankTransaction    BankTransaction?
 
   @@unique([clubId, id])
   @@unique([clubId, year, number])
@@ -2007,6 +2027,87 @@ model ChargeAllocation {
   @@unique([clubId, id])
   @@index([clubId, chargeId])
   @@index([clubId, paymentId])
+}
+
+/// Eingelesener Kontoauszug (Etappe 9, docs/adr/0015-kontoauszug.md): eine oder mehrere Dateien (camt.053, auch als ZIP,
+/// oder CSV der Bank) für ein Konto des Kassenbuchs. Unveränderlich; „rückgängig“ (löschen) nur, solange keiner seiner
+/// Umsätze gebucht ist.
+model BankImport {
+  id             String           @id @default(uuid(7))
+  clubId         String
+  accountId      String
+  format         BankImportFormat
+  /// Dateiname (bei mehreren Dateien „12 Dateien“).
+  fileName       String
+  /// SHA-256 über den Inhalt aller Dateien.
+  fileHash       String
+  /// IBAN des Kontos laut Datei: nur maskiert und als HMAC (Vergleich mit früheren Auszügen desselben Kontos).
+  ibanMasked     String?
+  ibanHash       String?
+  fromDate       DateTime?        @db.Date
+  toDate         DateTime?        @db.Date
+  /// Kontostand laut Bank (Schlusssaldo bzw. „Saldo nach Buchung“ des letzten Umsatzes) und sein Tag.
+  balanceCents   Int?
+  balanceDate    DateTime?        @db.Date
+  rowCount       Int
+  newCount       Int
+  duplicateCount Int
+  /// Umsätze vor dem Beginn des Kassenbuchs (nicht übernommen).
+  skippedCount   Int
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  createdById    String?
+
+  club         Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account      FinanceAccount    @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  transactions BankTransaction[]
+
+  @@unique([clubId, id])
+  @@index([clubId, accountId, createdAt])
+}
+
+/// Umsatz vom Kontoauszug. Was die Bank meldet, bleibt unverändert (Trigger); geändert wird nur der Stand: gebucht (mit der
+/// Buchung im Kassenbuch – neu gebucht oder mit einer vorhandenen verknüpft), ignoriert (mit Grund) oder wieder zu prüfen.
+/// Das Storno der Buchung macht ihn wieder „zu prüfen“. Die IBAN des Gegenübers steht nur maskiert und als HMAC hier.
+model BankTransaction {
+  id                     String                @id @default(uuid(7))
+  clubId                 String
+  accountId              String
+  importId               String
+  /// Schlüssel gegen doppeltes Einlesen: Prüfsumme aus Tag, Betrag, IBAN, Name und Zweck samt laufender Nummer.
+  dedupeKey              String
+  bookingDate            DateTime              @db.Date
+  valueDate              DateTime?             @db.Date
+  amountCents            Int
+  counterpartyName       String?
+  counterpartyIbanMasked String?
+  counterpartyIbanHash   String?
+  purpose                String?
+  /// Buchungstext der Bank („GUTSCHRIFT“, „LASTSCHRIFT“, „ENTGELT“ …).
+  bankText               String?
+  endToEndId             String?
+  mandateReference       String?
+  creditorId             String?
+  /// Rückbuchung (z. B. Rücklastschrift): Grund laut Bank, etwa „MD06“.
+  returnReason           String?
+  status                 BankTransactionStatus @default(OPEN)
+  entryId                String?
+  ignoredReason          String?
+  decidedAt              DateTime?             @db.Timestamptz(3)
+  decidedById            String?
+  createdAt              DateTime              @default(now()) @db.Timestamptz(3)
+
+  club    Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account FinanceAccount @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  import  BankImport     @relation(fields: [clubId, importId], references: [clubId, id], onDelete: Cascade)
+  entry   LedgerEntry?   @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@unique([clubId, accountId, dedupeKey])
+  @@unique([clubId, entryId])
+  @@index([clubId, status, bookingDate])
+  @@index([clubId, accountId, bookingDate])
+  @@index([clubId, counterpartyIbanHash])
+  @@index([clubId, importId])
 }
 
 // ----------------------------------------------------------------------------

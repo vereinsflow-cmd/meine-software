@@ -23,6 +23,7 @@ import { curveStart, dailyBalances, type BalanceCurve } from "./balance-curve";
 import { overdueClose } from "./closing";
 import { monthLabel } from "./ledger-format";
 import { getDonationsPage } from "@/modules/donations/service";
+import { openBankCount } from "@/modules/bank/service";
 import { creditToApply } from "@/modules/fees/payments";
 import { feeRunDue } from "@/modules/fees/run";
 import { whoPays } from "@/modules/fees/service";
@@ -287,6 +288,7 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     unbookedInvoices,
     recent,
     credit,
+    bankOpen,
   ] = await Promise.all([
     listAccounts(ctx),
     dailyBookingSums(ctx, today),
@@ -298,8 +300,20 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     unbookedPaidInvoiceCount(ctx, setup.ledgerStartDate),
     listEntries(ctx, { pageSize: RECENT_ENTRIES }),
     creditToApply(ctx),
+    openBankCount(ctx),
   ]);
   due.push(...donationInfo.due);
+  // Kontoauszug: eingelesene Umsätze, die noch ins Kassenbuch gehören.
+  if (bankOpen > 0)
+    due.push({
+      key: "bank-open",
+      urgency: 25,
+      title: bankOpen === 1 ? "1 Umsatz vom Kontoauszug prüfen" : `${bankOpen} Umsätze vom Kontoauszug prüfen`,
+      detail: "Eingelesen, aber noch nicht im Kassenbuch – oft genügt ein Klick auf den Vorschlag.",
+      tone: "warning",
+      href: "/finanzen/bank",
+      actionLabel: canManage ? "Umsätze prüfen" : "Ansehen",
+    });
   // Beiträge: Guthaben aus früheren Zahlungen, das offene Beiträge desselben Zahlers decken kann.
   if (credit.payers > 0)
     due.push({
@@ -370,7 +384,7 @@ export async function financeTabCounts(
   ctx: TenantContext,
 ): Promise<Partial<Record<string, number>>> {
   if (!canFinance(ctx, "finance:read")) return {};
-  const [overdue, setup] = await Promise.all([
+  const [overdue, setup, bank] = await Promise.all([
     ctx.db.invoice.count({
       where: {
         status: "OPEN",
@@ -379,9 +393,12 @@ export async function financeTabCounts(
       },
     }),
     getLedgerSetup(ctx),
+    openBankCount(ctx),
   ]);
   return {
     "/finanzen/rechnungen": overdue,
+    // Umsätze vom Kontoauszug, die noch zu prüfen sind.
+    "/finanzen/bank": bank,
     // Ein Monat, der seit dem 10. des Folgemonats auf den Abschluss wartet.
     "/finanzen/abschluss": setup && overdueClose(setup) ? 1 : 0,
   };
