@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export const FINANCE_TABS = [
   { href: "/finanzen", label: "Übersicht", exact: true },
   { href: "/finanzen/beitraege", label: "Beiträge" },
+  { href: "/finanzen/bank", label: "Bank" },
   { href: "/finanzen/kassenbuch", label: "Kassenbuch" },
   { href: "/finanzen/rechnungen", label: "Rechnungen" },
   { href: "/finanzen/spenden", label: "Spenden" },
@@ -19,6 +20,7 @@ export const FINANCE_TABS = [
 /** Was die kleine Zahl an einem Bereich bedeutet (für Screenreader, direkt hinter der Zahl). */
 const COUNT_MEANING: Partial<Record<string, (count: number) => string>> = {
   "/finanzen/rechnungen": () => " überfällig",
+  "/finanzen/bank": (count) => (count === 1 ? " Umsatz zu prüfen" : " Umsätze zu prüfen"),
   "/finanzen/abschluss": (count) =>
     count === 1 ? " Monat abzuschließen" : " Monate abzuschließen",
   "/finanzen/spenden": (count) =>

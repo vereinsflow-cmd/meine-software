@@ -194,146 +194,171 @@ export interface RecordedPayment {
 export async function recordPayment(ctx: TenantContext, input: unknown): Promise<RecordedPayment> {
   assertFinance(ctx, "finance:manage");
   const data = parseInput(paymentRecordSchema, input);
-  const amountCents = parseEuroToCents(data.amount)!;
-  const bookingDate = parseCalendarDate(data.bookingDate)!;
   return ctx.db.$transaction(async (tx) => {
     await lockCharges(tx, ctx.clubId);
-    const payer = await tx.member.findFirst({
-      where: { id: data.payerMemberId },
-      select: { id: true, firstName: true, lastName: true },
-    });
-    if (!payer) throw notFound("Der Zahler");
-    const account = await tx.financeAccount.findFirst({
-      where: { id: data.accountId, archivedAt: null },
-      select: { id: true, kind: true },
-    });
-    if (!account) throw validationFailed({ accountId: ["Bitte wähle ein Konto."] });
-    const charges = await openChargesOf(tx, payer.id, data.chargeId);
-    if (data.chargeId && charges[0]?.id !== data.chargeId)
-      throw conflict("Dieser Beitrag ist nicht mehr offen – bitte lade die Seite neu.");
-    const credits = data.useCredit ? await creditsOf(tx, payer.id) : [];
-    const plan = planPayment({
-      charges: charges.map((c) => ({ id: c.id, openCents: c.amountCents - c.paidCents })),
-      credits,
+    return bookFeePaymentInTx(tx, ctx, {
+      payerMemberId: data.payerMemberId,
+      chargeId: data.chargeId,
+      amountCents: parseEuroToCents(data.amount)!,
+      bookingDate: parseCalendarDate(data.bookingDate)!,
+      accountId: data.accountId,
       useCredit: data.useCredit,
-      amountCents,
     });
+  }, LONG_TX);
+}
 
-    // Kategorien der Buchung: je Beitrag aus seinen Zeilen (Teilzahlungen der Reihe nach), ein Rest als Guthaben.
-    const byId = new Map(charges.map((c) => [c.id, c]));
-    const paidBefore = new Map(charges.map((c) => [c.id, c.paidCents]));
-    for (const part of plan.fromCredit)
-      paidBefore.set(part.chargeId, paidBefore.get(part.chargeId)! + part.cents);
-    const fees = await systemCategoryId(tx, "FEES");
-    const lines: {
-      categoryId: string;
-      departmentId: string | null;
-      amountCents: number;
-      note: string;
-    }[] = [];
-    for (const part of plan.fromPayment) {
-      const charge = byId.get(part.chargeId)!;
-      const parts = paymentParts(charge.lines, paidBefore.get(charge.id)!, part.cents);
-      const covered = parts.reduce((sum, p) => sum + p.cents, 0);
-      for (const p of parts)
-        lines.push({
-          categoryId: p.categoryId,
-          departmentId: p.departmentId,
-          amountCents: p.cents,
-          note: charge.number,
-        });
-      // Sicherheitsnetz: Die Zeilen ergeben immer den Betrag (sonst der Rest als Mitgliedsbeitrag).
-      if (covered < part.cents)
-        lines.push({
-          categoryId: fees,
-          departmentId: null,
-          amountCents: part.cents - covered,
-          note: charge.number,
-        });
-    }
-    if (plan.restCents > 0)
+/**
+ * Kern von „Zahlung erfassen“ in einer offenen Transaktion (auch für Umsätze vom Kontoauszug, Etappe 9). Wer das aufruft,
+ * hat die Sperre „Beiträge“ (`lockCharges`) schon genommen.
+ */
+export async function bookFeePaymentInTx(
+  tx: TenantTx,
+  ctx: TenantContext,
+  data: {
+    payerMemberId: string;
+    chargeId?: string;
+    amountCents: number;
+    bookingDate: Date;
+    accountId: string;
+    useCredit: boolean;
+  },
+): Promise<RecordedPayment> {
+  const { amountCents, bookingDate } = data;
+  const payer = await tx.member.findFirst({
+    where: { id: data.payerMemberId },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  if (!payer) throw notFound("Der Zahler");
+  const account = await tx.financeAccount.findFirst({
+    where: { id: data.accountId, archivedAt: null },
+    select: { id: true, kind: true },
+  });
+  if (!account) throw validationFailed({ accountId: ["Bitte wähle ein Konto."] });
+  const charges = await openChargesOf(tx, payer.id, data.chargeId);
+  if (data.chargeId && charges[0]?.id !== data.chargeId)
+    throw conflict("Dieser Beitrag ist nicht mehr offen – bitte lade die Seite neu.");
+  const credits = data.useCredit ? await creditsOf(tx, payer.id) : [];
+  const plan = planPayment({
+    charges: charges.map((c) => ({ id: c.id, openCents: c.amountCents - c.paidCents })),
+    credits,
+    useCredit: data.useCredit,
+    amountCents,
+  });
+
+  // Kategorien der Buchung: je Beitrag aus seinen Zeilen (Teilzahlungen der Reihe nach), ein Rest als Guthaben.
+  const byId = new Map(charges.map((c) => [c.id, c]));
+  const paidBefore = new Map(charges.map((c) => [c.id, c.paidCents]));
+  for (const part of plan.fromCredit)
+    paidBefore.set(part.chargeId, paidBefore.get(part.chargeId)! + part.cents);
+  const fees = await systemCategoryId(tx, "FEES");
+  const lines: {
+    categoryId: string;
+    departmentId: string | null;
+    amountCents: number;
+    note: string;
+  }[] = [];
+  for (const part of plan.fromPayment) {
+    const charge = byId.get(part.chargeId)!;
+    const parts = paymentParts(charge.lines, paidBefore.get(charge.id)!, part.cents);
+    const covered = parts.reduce((sum, p) => sum + p.cents, 0);
+    for (const p of parts)
+      lines.push({
+        categoryId: p.categoryId,
+        departmentId: p.departmentId,
+        amountCents: p.cents,
+        note: charge.number,
+      });
+    // Sicherheitsnetz: Die Zeilen ergeben immer den Betrag (sonst der Rest als Mitgliedsbeitrag).
+    if (covered < part.cents)
       lines.push({
         categoryId: fees,
         departmentId: null,
-        amountCents: plan.restCents,
-        note: "Guthaben",
+        amountCents: part.cents - covered,
+        note: charge.number,
       });
+  }
+  if (plan.restCents > 0)
+    lines.push({
+      categoryId: fees,
+      departmentId: null,
+      amountCents: plan.restCents,
+      note: "Guthaben",
+    });
 
-    const payerName = memberName(payer);
-    const paidCharges = plan.fromPayment.map((part) => byId.get(part.chargeId)!);
-    const entry = await insertEntry(tx, ctx, {
-      accountId: account.id,
-      bookingDate,
-      kind: "STANDARD",
-      description: paymentDescription(paidCharges, plan.restCents),
-      counterpartyName: payerName.slice(0, 140),
-      counterpartyMemberId: payer.id,
-      lines,
-    });
-    const entryLabel = entryNumber(entry.year, entry.number);
-    await tx.ledgerAttachment.create({
-      data: {
-        clubId: ctx.clubId,
-        entryId: entry.id,
-        note: receiptNote(
-          account.kind,
-          paidCharges.map((c) => c.number),
-        ),
-        attachedById: ctx.userId,
-      },
-    });
-    const payment = await tx.feePayment.create({
-      data: {
-        clubId: ctx.clubId,
-        entryId: entry.id,
-        payerMemberId: payer.id,
-        payerName,
-        amountCents,
-        receivedOn: bookingDate,
-        createdById: ctx.userId,
-      },
-      select: { id: true },
-    });
-    await allocate(tx, ctx, plan, payment.id);
-
-    // Stand danach: ganz bezahlt bzw. noch teilweise offen (aus dem Plan – die Datenbank hat ihn eben bestätigt).
-    const touched = new Map<string, number>();
-    for (const part of [...plan.fromCredit, ...plan.fromPayment])
-      touched.set(part.chargeId, (touched.get(part.chargeId) ?? 0) + part.cents);
-    const paidNumbers: string[] = [];
-    const partNumbers: string[] = [];
-    for (const [id, cents] of touched) {
-      const charge = byId.get(id)!;
-      (charge.paidCents + cents === charge.amountCents ? paidNumbers : partNumbers).push(
-        charge.number,
-      );
-    }
-    const summary = [
-      `${formatEuroFromCents(amountCents)} von ${payerName} am ${formatCalendarDate(bookingDate)} (Buchung ${entryLabel})`,
-      paidNumbers.length > 0 ? `bezahlt: ${paidNumbers.join(", ")}` : null,
-      partNumbers.length > 0 ? `teilweise: ${partNumbers.join(", ")}` : null,
-      plan.creditUsedCents > 0
-        ? `Guthaben verrechnet: ${formatEuroFromCents(plan.creditUsedCents)}`
-        : null,
-      plan.restCents > 0 ? `neues Guthaben: ${formatEuroFromCents(plan.restCents)}` : null,
-    ]
-      .filter(Boolean)
-      .join("; ");
-    await recordAudit(tx, auditActor(ctx), {
-      action: "finance.payment_recorded",
-      entityType: "FeePayment",
-      entityId: payment.id,
-      summary: `Zahlung erfasst: ${summary}`.slice(0, 500),
-    });
-    return {
+  const payerName = memberName(payer);
+  const paidCharges = plan.fromPayment.map((part) => byId.get(part.chargeId)!);
+  const entry = await insertEntry(tx, ctx, {
+    accountId: account.id,
+    bookingDate,
+    kind: "STANDARD",
+    description: paymentDescription(paidCharges, plan.restCents),
+    counterpartyName: payerName.slice(0, 140),
+    counterpartyMemberId: payer.id,
+    lines,
+  });
+  const entryLabel = entryNumber(entry.year, entry.number);
+  await tx.ledgerAttachment.create({
+    data: {
+      clubId: ctx.clubId,
       entryId: entry.id,
-      entryLabel,
-      paidNumbers,
-      partNumbers,
-      restCents: plan.restCents,
-      creditUsedCents: plan.creditUsedCents,
-    };
-  }, LONG_TX);
+      note: receiptNote(
+        account.kind,
+        paidCharges.map((c) => c.number),
+      ),
+      attachedById: ctx.userId,
+    },
+  });
+  const payment = await tx.feePayment.create({
+    data: {
+      clubId: ctx.clubId,
+      entryId: entry.id,
+      payerMemberId: payer.id,
+      payerName,
+      amountCents,
+      receivedOn: bookingDate,
+      createdById: ctx.userId,
+    },
+    select: { id: true },
+  });
+  await allocate(tx, ctx, plan, payment.id);
+
+  // Stand danach: ganz bezahlt bzw. noch teilweise offen (aus dem Plan – die Datenbank hat ihn eben bestätigt).
+  const touched = new Map<string, number>();
+  for (const part of [...plan.fromCredit, ...plan.fromPayment])
+    touched.set(part.chargeId, (touched.get(part.chargeId) ?? 0) + part.cents);
+  const paidNumbers: string[] = [];
+  const partNumbers: string[] = [];
+  for (const [id, cents] of touched) {
+    const charge = byId.get(id)!;
+    (charge.paidCents + cents === charge.amountCents ? paidNumbers : partNumbers).push(
+      charge.number,
+    );
+  }
+  const summary = [
+    `${formatEuroFromCents(amountCents)} von ${payerName} am ${formatCalendarDate(bookingDate)} (Buchung ${entryLabel})`,
+    paidNumbers.length > 0 ? `bezahlt: ${paidNumbers.join(", ")}` : null,
+    partNumbers.length > 0 ? `teilweise: ${partNumbers.join(", ")}` : null,
+    plan.creditUsedCents > 0
+      ? `Guthaben verrechnet: ${formatEuroFromCents(plan.creditUsedCents)}`
+      : null,
+    plan.restCents > 0 ? `neues Guthaben: ${formatEuroFromCents(plan.restCents)}` : null,
+  ]
+    .filter(Boolean)
+    .join("; ");
+  await recordAudit(tx, auditActor(ctx), {
+    action: "finance.payment_recorded",
+    entityType: "FeePayment",
+    entityId: payment.id,
+    summary: `Zahlung erfasst: ${summary}`.slice(0, 500),
+  });
+  return {
+    entryId: entry.id,
+    entryLabel,
+    paidNumbers,
+    partNumbers,
+    restCents: plan.restCents,
+    creditUsedCents: plan.creditUsedCents,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

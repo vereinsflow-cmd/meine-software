@@ -1,4 +1,4 @@
-# Verfahrensdokumentation Kassenbuch (Fassung 3, November 2026)
+# Verfahrensdokumentation Kassenbuch (Fassung 4, November 2026)
 
 Diese Beschreibung erklärt, wie VereinsFlow das Kassenbuch eines Vereins führt – für den Verein selbst, für Kassenprüfer
 und für das Finanzamt (GoBD, Rz. 151 ff.). Sie gilt für jeden Verein, der das Kassenbuch in VereinsFlow nutzt; der Verein
@@ -53,6 +53,11 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
   trägt einen Eigenbeleg mit den Beitragsnummern. Eine falsch erfasste Zahlung wird storniert – das Storno hebt auch ihre
   Zuordnungen auf, die Beiträge sind wieder offen. „Korrigieren“ gibt es dafür nicht (stornieren und neu erfassen). Guthaben
   später zu verrechnen und eine Zuordnung zu lösen ändert das Kassenbuch nicht (das Geld ist schon gebucht).
+- **Kontoauszug** (Etappe 9–10): Umsätze des Girokontos werden aus der Datei der Bank (camt.053 oder CSV) eingelesen und
+  einzeln gebucht oder mit einer vorhandenen Buchung verknüpft; Tag, Betrag und Konto kommen unverändert aus dem Auszug, der
+  Umsatz bleibt mit der Buchung verbunden (Nachweis). Ein Umsatz lässt sich nicht doppelt einlesen; was die Bank gemeldet hat,
+  lässt sich nicht ändern. Der Kontostand laut Bank wird mit dem Kassenbuch abgeglichen. Der Kontoauszug selbst bleibt Beleg
+  der Zahlung und wird wie bisher aufbewahrt.
 
 ## 5. Belege
 
@@ -138,3 +143,4 @@ bleibt die einzige Aufzeichnung des Geldes.
 | 1       | 05.10.2026 | Erste Fassung: Buchen, Storno, Belege, Kassensturz, Abschluss. |
 | 2       | 07.10.2026 | Spenden als Nebenaufzeichnung, Aufbewahrung der Nachweise.     |
 | 3       | 29.11.2026 | Zahlungen auf Beiträge, Guthaben, Storno einer Zahlung.        |
+| 4       | 29.11.2026 | Kontoauszug einlesen, Umsätze buchen und abgleichen.           |

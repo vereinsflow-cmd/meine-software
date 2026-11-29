@@ -463,3 +463,30 @@ export async function ensureFinanceReader(): Promise<string> {
   }
   return FINANCE_READER;
 }
+
+/**
+ * Beitragslauf für den laufenden Zeitraum erstellen (Prüfen → Vorschau → Erstellen) und die Adresse des Laufs liefern – zum
+ * Aufräumen am Ende („Beitragslauf rückgängig“). Für Tests, die mit offenen Beiträgen arbeiten (Zahlungen, Kontoauszug).
+ */
+export async function createFeeRun(page: Page): Promise<string> {
+  await open(page, "/finanzen/beitraege/lauf");
+  await page.getByRole("link", { name: "Weiter zur Vorschau" }).click();
+  const create = page.getByRole("button", { name: /^\d+ Beiträge? erstellen$/ });
+  const label = (await create.textContent())!.trim();
+  await create.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: label }).click();
+  await expect(page).toHaveURL(/\/finanzen\/beitraege\/laeufe\//, { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Beitragslauf rückgängig" })).toBeVisible();
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 });
+  return page.url();
+}
+
+/** Beitragslauf rückgängig machen (Aufräumen; es darf nichts mehr bezahlt sein). */
+export async function revertFeeRun(page: Page, runUrl: string, reason: string): Promise<void> {
+  await page.goto(runUrl);
+  await page.getByRole("button", { name: "Beitragslauf rückgängig" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Grund").fill(reason);
+  await dialog.getByRole("button", { name: "Rückgängig machen" }).click();
+  await expect(page.getByText(new RegExp(`Rückgängig gemacht am .*: ${reason}`))).toBeVisible();
+}

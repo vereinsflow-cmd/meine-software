@@ -19,6 +19,7 @@ import { lockUntilCommit, type TenantTx } from "@/server/db/tenant";
 import { env } from "@/server/env";
 import { badRequest, conflict, notFound, validationFailed } from "@/server/errors";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
+import { bankTransactionOf, relinkBankTransaction } from "@/modules/bank/ledger-hooks";
 import { carryOverDonation } from "@/modules/donations/ledger-hooks";
 import {
   assertCorrectable,
@@ -494,21 +495,31 @@ async function linkInvoice(
 export async function createEntry(ctx: TenantContext, input: unknown): Promise<CreatedEntry> {
   assertFinance(ctx, "finance:manage");
   const data = parseInput(entrySchema, input);
-  return ctx.db.$transaction(async (tx) => {
-    const invoice = await invoiceForEntry(tx, ctx, data);
-    const entry = await prepareEntry(tx, data);
-    if (invoice) await settleInvoice(tx, ctx, invoice, entry);
-    const created = await insertEntry(tx, ctx, entry);
-    const label = entryNumber(created.year, created.number);
-    await recordAudit(tx, auditActor(ctx), {
-      action: "finance.entry_created",
-      entityType: "LedgerEntry",
-      entityId: created.id,
-      summary: `Buchung ${label}: ${entry.description} (${formatEuroFromCents(created.amountCents)})`,
-    });
-    if (invoice) await linkInvoice(tx, ctx, invoice, { id: created.id, label });
-    return { id: created.id, label };
-  }, LONG_TX);
+  return ctx.db.$transaction(async (tx) => createEntryInTx(tx, ctx, data), LONG_TX);
+}
+
+/**
+ * Kern von „Neue Buchung“ in einer offenen Transaktion – auch für Umsätze vom Kontoauszug (Etappe 9). `data` ist schon
+ * geprüft (`entrySchema`); Rechte prüft, wer aufruft.
+ */
+export async function createEntryInTx(
+  tx: TenantTx,
+  ctx: TenantContext,
+  data: EntryData,
+): Promise<CreatedEntry> {
+  const invoice = await invoiceForEntry(tx, ctx, data);
+  const entry = await prepareEntry(tx, data);
+  if (invoice) await settleInvoice(tx, ctx, invoice, entry);
+  const created = await insertEntry(tx, ctx, entry);
+  const label = entryNumber(created.year, created.number);
+  await recordAudit(tx, auditActor(ctx), {
+    action: "finance.entry_created",
+    entityType: "LedgerEntry",
+    entityId: created.id,
+    summary: `Buchung ${label}: ${entry.description} (${formatEuroFromCents(created.amountCents)})`,
+  });
+  if (invoice) await linkInvoice(tx, ctx, invoice, { id: created.id, label });
+  return { id: created.id, label };
 }
 
 /**
@@ -611,6 +622,8 @@ export async function correctEntry(
   const data = parseInput(entrySchema, input.entry);
   return ctx.db.$transaction(async (tx) => {
     await assertCorrectable(tx, id);
+    // Gehört die Buchung zu einem Umsatz vom Kontoauszug, gehört er danach zur korrigierten (sofern Konto und Betrag passen).
+    const bankTransactionId = await bankTransactionOf(tx, id);
     const reversed = await reverseInTx(tx, ctx, id, reason);
     const invoice = await invoiceForEntry(tx, ctx, data);
     const entry = await prepareEntry(tx, data);
@@ -640,6 +653,7 @@ export async function correctEntry(
       summary: `Buchung ${reversed.original} korrigiert: neu ${label} (${formatEuroFromCents(created.amountCents)})`,
     });
     if (invoice) await linkInvoice(tx, ctx, invoice, { id: created.id, label });
+    if (bankTransactionId) await relinkBankTransaction(tx, ctx, bankTransactionId, created.id);
     // Eine Spende der alten Buchung gehört zur neuen (nach beiden Buchungen, ohne Spenden-Sperre – siehe ledger-hooks).
     await carryOverDonation(tx, ctx, {
       originalEntryId: id,
