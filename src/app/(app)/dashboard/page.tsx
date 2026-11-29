@@ -24,6 +24,12 @@ import {
 import type { CustomizeTab } from "@/modules/dashboard/components/customize-dashboard";
 import { DashboardHero } from "@/modules/dashboard/components/dashboard-hero";
 import { DashboardTabs, type DashboardTab } from "@/modules/dashboard/components/dashboard-tabs";
+import {
+  FinanceDueCard,
+  FinanceKpis,
+  FinanceSkeleton,
+  PotsCard,
+} from "@/modules/dashboard/components/finance-widgets";
 import { KpiCarousel } from "@/modules/dashboard/components/kpi-carousel";
 import { OnboardingCard } from "@/modules/dashboard/components/onboarding-card";
 import { Entrance } from "@/modules/dashboard/components/entrance";
@@ -54,6 +60,9 @@ import { getDashboardLayout } from "@/modules/dashboard/layout-service";
 import { getOnboarding } from "@/modules/dashboard/onboarding";
 import { getDashboard } from "@/modules/dashboard/service";
 import { dashboardSources } from "@/modules/dashboard/sources";
+import { openChargeTotals } from "@/modules/fees/run";
+import { canFinance } from "@/modules/finance/access";
+import { getFinanceOverview } from "@/modules/finance/overview";
 import { SetupFrameSync } from "@/modules/setup/components/setup-frame";
 import {
   DASHBOARD_TABS,
@@ -69,7 +78,7 @@ import { requirePageContext } from "@/server/tenancy/context";
 export const metadata: Metadata = { title: "Dashboard" };
 
 /**
- * Das Dashboard in vier Reitern (Aufteilung und Begründung: `modules/dashboard/tabs.ts`). Die Seite bleibt EINE Seite – der
+ * Das Dashboard in fünf Reitern (Aufteilung und Begründung: `modules/dashboard/tabs.ts`). Die Seite bleibt EINE Seite – der
  * Reiterwechsel geschieht im Browser (`DashboardTabs`), die Seitenleiste zeigt weiter nur „Dashboard“. Der Server berechnet
  * wie bisher nur, was die Rolle sehen darf; Reiter ohne Inhalt gibt es nicht. Die Diagramme laden per `Suspense` nach.
  *
@@ -112,6 +121,14 @@ export default async function DashboardPage({
   // Reiter die Daten abholt; die Reiter selbst bekommen einen Fehler weiterhin zu sehen.
   const analytics = getAnalytics(ctx, now, sources);
   analytics.catch(() => undefined);
+  // Reiter „Finanzen“ (Etappe 20): nur mit „Finanzen ansehen“ (dann gibt es auch die offenen Zahlungen). Lädt nach, damit das
+  // Dashboard nicht auf die Finanzen wartet – dieselben Zahlen wie die Übersicht der Finanzen.
+  const finance = payments
+    ? Promise.all([getFinanceOverview(ctx), openChargeTotals(ctx)]).then(
+        ([overview, openCharges]) => ({ overview, openCharges }),
+      )
+    : null;
+  finance?.catch(() => undefined);
 
   /** Eigene Größe einer Karte („Anpassen“); ohne Einstellung „Mittel“. */
   const sizeOf = (tab: DashboardTabId, id: string) => blockSize(layout?.tabs[tab], id);
@@ -328,6 +345,29 @@ export default async function DashboardPage({
           }
         : {}),
     },
+    finanzen: finance
+      ? {
+          "finanz-zahlen": (
+            <Suspense fallback={<FinanceSkeleton label="Zahlen der Finanzen" />}>
+              <FinanceKpis data={finance} size={sizeOf("finanzen", "finanz-zahlen")} />
+            </Suspense>
+          ),
+          "finanz-steht-an": (
+            <Suspense fallback={<FinanceSkeleton label="Punkte der Finanzen" />}>
+              <FinanceDueCard
+                data={finance}
+                size={sizeOf("finanzen", "finanz-steht-an")}
+                canManage={canFinance(ctx, "finance:manage")}
+              />
+            </Suspense>
+          ),
+          toepfe: (
+            <Suspense fallback={<FinanceSkeleton label="Töpfe" />}>
+              <PotsCard data={finance} size={sizeOf("finanzen", "toepfe")} />
+            </Suspense>
+          ),
+        }
+      : {},
     aktivitaet: {
       ...(activity
         ? {

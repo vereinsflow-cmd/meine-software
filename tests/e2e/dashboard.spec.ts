@@ -82,7 +82,7 @@ async function largestDepartmentImage(page: Page): Promise<string> {
 }
 
 test.describe("Dashboard", () => {
-  test("Vereinsadministrator: vier Reiter mit Kennzahlen, Aufgaben, Terminen, Geburtstagen, Aktivitäten und Auswertungen", async ({
+  test("Vereinsadministrator: fünf Reiter mit Kennzahlen, Aufgaben, Terminen, Geburtstagen, Aktivitäten und Auswertungen", async ({
     page,
   }) => {
     // Ohne Bewegung: Die Kennzahlen blenden sonst beim Laden versetzt ein (8 px von unten) und ihre Zahlen zählen hoch – hier
@@ -98,6 +98,7 @@ test.describe("Dashboard", () => {
       "Übersicht",
       "Termine & Helfer",
       "Mitglieder",
+      "Finanzen",
       "Aufgaben & Aktivität",
     ]);
 

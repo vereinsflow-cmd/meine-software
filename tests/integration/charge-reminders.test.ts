@@ -4,7 +4,13 @@ import { prisma } from "@/server/db/client";
 import { toActionError } from "@/server/action";
 import { listAccounts, setupLedger } from "@/modules/finance/ledger";
 import { createFeeType } from "@/modules/fees/service";
-import { analyzeFeeRun, executeFeeRun, getCharge, revertFeeRun } from "@/modules/fees/run";
+import {
+  analyzeFeeRun,
+  executeFeeRun,
+  getCharge,
+  openChargeTotals,
+  revertFeeRun,
+} from "@/modules/fees/run";
 import { periodFor } from "@/modules/fees/periods";
 import {
   dueReminders,
@@ -206,7 +212,10 @@ describe("Erinnerungen und Mahnungen", () => {
       "Bert Test",
     ]);
 
+    // Dashboard „Finanzen“: offene Beiträge im Ganzen (beide überfällig).
+    expect(await openChargeTotals(ctx)).toEqual({ cents: 7_200, count: 2, overdue: 2 });
     await writeOffCharge(ctx, { id: charge.id, reason: "Austritt ohne Zahlung" });
+    expect(await openChargeTotals(ctx)).toEqual({ cents: 3_600, count: 1, overdue: 1 });
     expect(await getCharge(ctx, charge.id)).toMatchObject({
       status: "WRITTEN_OFF",
       openCents: 0,

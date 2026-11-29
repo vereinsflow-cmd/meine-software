@@ -15,14 +15,16 @@ import {
  * kommt ins Bild, und keine Ansicht läuft seitlich über den Bildschirm. Läuft nur im Projekt "mobil".
  */
 const tabBar = (page: Page) => page.getByRole("tablist", { name: "Bereiche des Dashboards" });
-const NAMES = ["Übersicht", "Termine & Helfer", "Mitglieder", "Aufgaben & Aktivität"];
+const NAMES = ["Übersicht", "Termine & Helfer", "Mitglieder", "Finanzen", "Aufgaben & Aktivität"];
 
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function select(page: Page, name: string) {
   await chooseTab(page, name);
-  if (name !== "Übersicht") {
+  if (name === "Finanzen") {
+    await expect(page.getByRole("region", { name: "Das steht an" })).toBeVisible(); // Finanzen geladen
+  } else if (name !== "Übersicht") {
     await expect(page.getByRole("button", { name: /Einklappen Auswertungen/ })).toBeVisible(); // Diagramme geladen
   }
 }
@@ -229,7 +231,7 @@ test.describe("Dashboard-Reiter – mobil", () => {
     await expect(page.getByRole("tab", { name: "Mitglieder", selected: true })).toBeVisible();
   });
 
-  test("Tablet-Breite (820 px): alle vier Reiter passen, nichts läuft über", async ({ page }) => {
+  test("Tablet-Breite (820 px): alle fünf Reiter passen, nichts läuft über", async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await login(page, USERS.admin);
     const tabs = tabBar(page).getByRole("tab");
