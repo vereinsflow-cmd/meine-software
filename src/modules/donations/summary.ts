@@ -93,8 +93,9 @@ export interface DonationRecord {
       account: { name: string; kind: FinanceAccountKind };
     };
   } | null;
-  /** Teil 2: Tag der geltenden Zuwendungsbestätigung. */
+  /** Tag und Kennung der geltenden Zuwendungsbestätigung (Etappe 16). */
   issuedOn?: Date | null;
+  receiptId?: string | null;
 }
 
 /** Spenden-Buchung ohne Spende („Spender fehlt“). */
@@ -164,6 +165,8 @@ export interface DonationRowDto {
   receiptWish: DonationReceiptWish;
   state: DonationReceiptState;
   issuedOn: Date | null;
+  /** Geltende Zuwendungsbestätigung (Link „Bestätigung ansehen“). */
+  receiptId: string | null;
   voidReason: string | null;
   note: string | null;
   itemDescription: string | null;
@@ -246,6 +249,7 @@ export function donationRow(d: DonationRecord, canManage: boolean): DonationRowD
     receiptWish: d.receiptWish,
     state,
     issuedOn: d.issuedOn ?? null,
+    receiptId: d.receiptId ?? null,
     voidReason: d.voidReason,
     note: d.note,
     itemDescription: d.itemDescription,
@@ -287,6 +291,7 @@ export function unassignedRow(line: UnassignedLineRecord, canManage: boolean): D
     receiptWish: "AUTO",
     state: "NO_DONOR",
     issuedOn: null,
+    receiptId: null,
     voidReason: null,
     note: line.note,
     itemDescription: null,
@@ -380,10 +385,10 @@ export interface DonationsPageData {
   missingTaxForReceipts: boolean;
 }
 
-/** Ziele der Punkte unter „Das steht an“. Teil 2: „Bestätigungen erstellen“ führt zum Erstellen. */
+/** Ziele der Punkte unter „Das steht an“. „Bestätigungen erstellen“ führt zur Seite „Bestätigungen“ (Etappe 16). */
 export const DONATION_LINKS = {
   settings: "/finanzen/einstellungen#finanzamt",
-  receiptsToCreate: "/finanzen/spenden/alle?bestaetigung=noetig",
+  receiptsToCreate: "/finanzen/spenden/bestaetigungen",
   addressesMissing: "/finanzen/spenden/alle?bestaetigung=adresse",
   unassigned: "/finanzen/spenden/alle?bestaetigung=ohne-spender",
 } as const;

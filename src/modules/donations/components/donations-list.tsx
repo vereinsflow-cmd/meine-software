@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -116,6 +117,14 @@ export function DonationsList({
               <TableCell label="Bestätigung" className="align-top whitespace-normal">
                 <ReceiptStateBadge state={row.state} issuedOn={row.issuedOn} />
                 <StateNote row={row} />
+                {row.receiptId && (
+                  <Link
+                    href={`/finanzen/spenden/bestaetigungen/${row.receiptId}`}
+                    className="mt-1 block text-xs font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Bestätigung ansehen
+                  </Link>
+                )}
               </TableCell>
               <TableCell
                 label="Betrag"

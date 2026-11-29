@@ -561,6 +561,8 @@ model Club {
   donors                 Donor[]
   donations              Donation[]
   donationAttachments    DonationAttachment[]
+  donationReceipts       DonationReceipt[]
+  donationReceiptItems   DonationReceiptItem[]
   cashCounts             CashCount[]
   folders                DocumentFolder[]
   invitations            Invitation[]
@@ -2405,9 +2407,10 @@ model Donor {
   updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
   updatedById      String?
 
-  club      Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  member    Member?    @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  club      Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member    Member?           @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
   donations Donation[]
+  receipts  DonationReceipt[]
 
   @@unique([clubId, id])
   @@unique([clubId, memberId])
@@ -2417,7 +2420,7 @@ model Donor {
 /// Spende (Aufzeichnung nach § 50 Abs. 7 EStDV). Geld: genau eine Zeile im Kassenbuch (Kategorie Spenden); Betrag, Tag,
 /// Abteilung und Veranstaltung setzt die Datenbank aus der Zeile und hält sie fest. Sach- und Aufwandsspende: ohne Buchung,
 /// mit Nachweisen. Ohne Spender = Spendendose. Storniert: Geld über das Storno der Buchung (berechnet), sonst `voidedAt`.
-/// Gesperrt, solange eine geltende Zuwendungsbestätigung sie enthält (Teil 2).
+/// Gesperrt, solange eine geltende Zuwendungsbestätigung sie enthält (Etappe 16, Trigger `donation_receipt_lock`).
 model Donation {
   id                 String                 @id @default(uuid(7))
   clubId             String
@@ -2471,12 +2474,13 @@ model Donation {
   updatedAt          DateTime               @updatedAt @db.Timestamptz(3)
   updatedById        String?
 
-  club        Club                 @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  donor       Donor?               @relation(fields: [clubId, donorId], references: [clubId, id], onDelete: NoAction)
-  line        LedgerLine?          @relation(fields: [clubId, ledgerLineId], references: [clubId, id], onDelete: NoAction)
-  department  Department?          @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: NoAction)
-  event       Event?               @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: NoAction)
-  attachments DonationAttachment[]
+  club         Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  donor        Donor?                @relation(fields: [clubId, donorId], references: [clubId, id], onDelete: NoAction)
+  line         LedgerLine?           @relation(fields: [clubId, ledgerLineId], references: [clubId, id], onDelete: NoAction)
+  department   Department?           @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: NoAction)
+  event        Event?                @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: NoAction)
+  attachments  DonationAttachment[]
+  receiptItems DonationReceiptItem[]
 
   @@unique([clubId, id])
   @@unique([clubId, ledgerLineId])
@@ -2484,6 +2488,75 @@ model Donation {
   @@index([clubId, donorId, receivedOn])
   @@index([clubId, departmentId])
   @@index([clubId, eventId])
+}
+
+/// Art der Zuwendungsbestätigung nach den amtlichen Mustern (BMF 07.11.2013): Geld- bzw. Aufwandsspende einzeln
+/// (Anlage 3, Vordruck 034122), Sachspende (Anlage 4, 034123), Sammelbestätigung über Geld- und Aufwandsspenden
+/// (Anlage 14, 034132).
+enum DonationReceiptKind {
+  MONEY
+  IN_KIND
+  COLLECTIVE
+}
+
+/// Zuwendungsbestätigung (Etappe 16, docs/adr/0018-zuwendungsbestaetigungen.md). Nummer „ZB-2026-0007“ lückenlos je
+/// Ausstellungsjahr, ausgestellt am Tag der Erstellung, an einen Spender. Das Doppel (§ 50 Abs. 7 EStDV) ist der gedruckte
+/// Inhalt als HTML mit SHA-256 – unveränderlich. Storniert mit Grund (die Spenden sind danach wieder frei), nie gelöscht –
+/// außer mit dem Verein oder nach Ablauf der Frist (Ende des Ausstellungsjahres + 10).
+model DonationReceipt {
+  id         String              @id @default(uuid(7))
+  clubId     String
+  /// Ausstellungsjahr und laufende Nummer darin.
+  year       Int
+  number     Int
+  kind       DonationReceiptKind
+  donorId    String
+  issuedOn   DateTime            @db.Date
+  /// Zeitraum der Spenden (einzeln: Tag der Zuwendung; Sammelbestätigung: Zeitraum der Sammelbestätigung).
+  periodFrom DateTime            @db.Date
+  periodTo   DateTime            @db.Date
+  totalCents Int
+  /// Name des Zuwendenden wie gedruckt (für Listen und Suche) – Anschrift steht im Doppel.
+  donorName  String
+  /// Das Doppel: gedruckter Inhalt und Prüfsumme (hex).
+  html       String
+  sha256     String
+  issuedById String
+  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+  voidedAt   DateTime?           @db.Timestamptz(3)
+  voidedById String?
+  voidReason String?
+
+  club  Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  donor Donor                 @relation(fields: [clubId, donorId], references: [clubId, id], onDelete: NoAction)
+  items DonationReceiptItem[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, year, number])
+  @@index([clubId, donorId])
+  @@index([clubId, periodFrom])
+}
+
+/// Spende auf einer Zuwendungsbestätigung – Betrag, Tag und Verzicht wie gedruckt. `active` = die Bestätigung gilt (das
+/// Storno setzt es zurück); je Spende höchstens eine aktive Position (Index `DonationReceiptItem_active_donation_key`).
+model DonationReceiptItem {
+  id          String   @id @default(uuid(7))
+  clubId      String
+  receiptId   String
+  donationId  String
+  receivedOn  DateTime @db.Date
+  amountCents Int
+  /// Verzicht auf die Erstattung von Aufwendungen (Aufwandsspende).
+  waiver      Boolean
+  active      Boolean  @default(true)
+
+  club     Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  receipt  DonationReceipt @relation(fields: [clubId, receiptId], references: [clubId, id], onDelete: NoAction)
+  donation Donation        @relation(fields: [clubId, donationId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@index([clubId, receiptId])
+  @@index([clubId, donationId])
 }
 
 /// Nachweis einer Spende (Rechnung/Gutachten zur Bewertung, Abrechnung und Verzichtserklärung, Beschluss) – Datei

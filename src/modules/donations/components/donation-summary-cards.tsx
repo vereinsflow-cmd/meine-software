@@ -93,9 +93,12 @@ export function DonorsCard({
  */
 export function ReceiptsCard({
   receipts,
+  href,
   className,
 }: {
   receipts: DonorReceiptSummary;
+  /** Seite „Zuwendungsbestätigungen“ des Jahres. */
+  href: string;
   className?: string;
 }) {
   const { missing, issued, notNeeded } = receipts;
@@ -148,6 +151,16 @@ export function ReceiptsCard({
           </div>
         </div>
       )}
+      <Link
+        href={href}
+        aria-label={missing > 0 ? "Bestätigungen erstellen" : "Alle Bestätigungen ansehen"}
+        className={cn(
+          "self-start text-sm font-medium text-primary underline-offset-4 hover:underline",
+          total > 0 ? "pt-3" : "mt-auto pt-4",
+        )}
+      >
+        {missing > 0 ? "Bestätigungen erstellen" : "Alle ansehen"}
+      </Link>
     </SummaryCard>
   );
 }

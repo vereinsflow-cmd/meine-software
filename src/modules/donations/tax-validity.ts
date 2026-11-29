@@ -1,4 +1,5 @@
 import type { ExemptionKind } from "@/generated/prisma/enums";
+import type { ReceiptTax } from "./receipt-document";
 
 /**
  * Gültigkeit des Bescheids für Zuwendungsbestätigungen (§ 63 Abs. 5 AO) – reine Funktionen, einzeln getestet
@@ -102,4 +103,21 @@ export function taxWarnings(settings: TaxSettings | null): string[] {
       "Bei Sportvereinen sind Mitgliedsbeiträge nicht abziehbar – im Zweifel Steuerberater fragen.",
     );
   return warnings;
+}
+
+/** Angaben für die Sätze der Bestätigung – nur mit vollständigen Angaben (`taxValidity` nicht „MISSING“). */
+export function receiptTaxFrom(
+  settings: TaxSettings,
+  validity: Exclude<TaxValidity, { state: "MISSING" }>,
+): ReceiptTax {
+  return {
+    kind: validity.kind,
+    office: settings.taxOffice!.trim(),
+    number: settings.taxNumber!.trim(),
+    date: validity.date,
+    lastYear: settings.exemptionLastYear,
+    purposes: settings.taxPurposes!.trim(),
+    purposesStatute: settings.taxPurposesStatute?.trim() ?? null,
+    membershipFeesDeductible: settings.membershipFeesDeductible,
+  };
 }

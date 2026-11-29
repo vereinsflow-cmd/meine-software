@@ -76,7 +76,7 @@ import { taxValidity, taxWarnings, type TaxSettings, type TaxValidity } from "./
  * einem gleichzeitigen Storno (Nummernkreis ↔ Spenden-Sperre, K2).
  */
 
-const DONATIONS_LOCK = "finance:donations";
+export const DONATIONS_LOCK = "finance:donations";
 
 // ---------------------------------------------------------------------------------------------
 // Laden
@@ -139,8 +139,21 @@ const donationSelect = {
       },
     },
   },
-  // Teil 2: receiptItems (aktive Positionen) → issuedOn
+  // Geltende Zuwendungsbestätigung (höchstens eine) → `issuedOn`, `receiptId`.
+  receiptItems: {
+    where: { active: true },
+    take: 1,
+    select: { receipt: { select: { id: true, issuedOn: true } } },
+  },
 } satisfies Prisma.DonationSelect;
+
+/** Rohzeile → Spende mit Tag und Kennung ihrer geltenden Bestätigung. */
+function withReceipt<T extends { receiptItems: { receipt: { id: string; issuedOn: Date } }[] }>(
+  donation: T,
+): T & { issuedOn: Date | null; receiptId: string | null } {
+  const receipt = donation.receiptItems[0]?.receipt ?? null;
+  return { ...donation, issuedOn: receipt?.issuedOn ?? null, receiptId: receipt?.id ?? null };
+}
 
 const unassignedSelect = {
   id: true,
@@ -200,7 +213,12 @@ async function loadYear(ctx: TenantContext, year: number): Promise<DonationsPage
     }),
     ctx.db.financeSettings.findUnique({ where: { clubId: ctx.clubId }, select: taxSelect }),
   ]);
-  return { donations, unassigned, settings, canManage: canFinance(ctx, "finance:manage") };
+  return {
+    donations: donations.map(withReceipt),
+    unassigned,
+    settings,
+    canManage: canFinance(ctx, "finance:manage"),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -360,9 +378,12 @@ export async function missingReceiptsForMember(
     where: { donor: { is: { memberId } } },
     select: donationSelect,
   });
-  return buildDonationRows({ donations, unassigned: [], settings: null, canManage: false }).filter(
-    (row) => isReceiptMissing(row.state),
-  ).length;
+  return buildDonationRows({
+    donations: donations.map(withReceipt),
+    unassigned: [],
+    settings: null,
+    canManage: false,
+  }).filter((row) => isReceiptMissing(row.state)).length;
 }
 
 // ---------------------------------------------------------------------------------------------

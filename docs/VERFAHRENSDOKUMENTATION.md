@@ -1,4 +1,4 @@
-# Verfahrensdokumentation Kassenbuch (Fassung 6, November 2026)
+# Verfahrensdokumentation Kassenbuch (Fassung 7, November 2026)
 
 Diese Beschreibung erklärt, wie VereinsFlow das Kassenbuch eines Vereins führt – für den Verein selbst, für Kassenprüfer
 und für das Finanzamt (GoBD, Rz. 151 ff.). Sie gilt für jeden Verein, der das Kassenbuch in VereinsFlow nutzt; der Verein
@@ -128,6 +128,12 @@ bleibt die einzige Aufzeichnung des Geldes.
 - **Vereinfachter Nachweis bis 300 €:** Für Überweisungen bis 300 € je Zuwendung druckt der Verein den „Beleg für den
   vereinfachten Zuwendungsnachweis“ aus den Finanzamt-Angaben; der Spender legt ihn zusammen mit seinem Kontoauszug vor
   (§ 50 Abs. 4 EStDV). Der Text ist ein eigener Vorschlag, kein amtliches Muster.
+- **Zuwendungsbestätigungen** (Etappe 16) entstehen nach den amtlichen Mustern (Geld- bzw. Aufwandsspende, Sachspende,
+  Sammelbestätigung) mit einer lückenlosen Nummer je Ausstellungsjahr und nur, solange der Bescheid gilt. Das Doppel
+  (§ 50 Abs. 7 EStDV) speichert VereinsFlow elektronisch – der gedruckte Inhalt mit Prüfsumme, unveränderlich. Eine
+  falsche Bestätigung wird mit Grund storniert (das Doppel bleibt, die Nummer auch); danach lässt sich die Spende ändern und
+  neu bestätigen. Solange eine Spende bestätigt ist, lässt sie sich nicht ändern oder stornieren – auch ihre Buchung nicht.
+  Unterschrieben wird von Hand; eine Zweitschrift ist als solche gekennzeichnet und steht im Änderungsprotokoll.
 - **Zuwendungsbestätigungen** (lückenlose Nummern, unveränderliches Doppel, Storno, Zweitschrift) folgen mit Teil 2 und
   werden dann hier beschrieben. Bis dahin zeigt VereinsFlow je Spende, ob eine Bestätigung nötig ist; der Verein stellt sie
   wie bisher außerhalb aus und bewahrt das Doppel selbst auf.
@@ -155,3 +161,4 @@ bleibt die einzige Aufzeichnung des Geldes.
 | 4       | 29.11.2026 | Kontoauszug einlesen, Umsätze buchen und abgleichen.           |
 | 5       | 29.11.2026 | Lastschrift: Einzug, Gutschrift, Rücklastschrift.              |
 | 6       | 29.11.2026 | Erinnerungen, Mahngebühr, Ausbuchen.                           |
+| 7       | 29.11.2026 | Zuwendungsbestätigungen: Doppel, Storno, Zweitschrift.         |
