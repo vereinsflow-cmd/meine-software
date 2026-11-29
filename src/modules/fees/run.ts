@@ -633,6 +633,9 @@ export interface ChargeDetail extends ChargeRow {
   createdAt: Date;
   voidedAt: Date | null;
   voidReason: string | null;
+  writtenOffCents: number;
+  writtenOffAt: Date | null;
+  writtenOffReason: string | null;
   feeRun: { id: string; label: string } | null;
   lines: { id: string; text: string; amountCents: number; category: string }[];
 }
@@ -647,6 +650,8 @@ export async function getCharge(ctx: TenantContext, id: string): Promise<ChargeD
       createdAt: true,
       voidedAt: true,
       voidReason: true,
+      writtenOffAt: true,
+      writtenOffReason: true,
       feeRun: { select: { id: true, label: true } },
       lines: {
         orderBy: { position: "asc" },
@@ -668,6 +673,9 @@ export async function getCharge(ctx: TenantContext, id: string): Promise<ChargeD
     createdAt: row.createdAt,
     voidedAt: row.voidedAt,
     voidReason: row.voidReason,
+    writtenOffCents: row.writtenOffCents,
+    writtenOffAt: row.writtenOffAt,
+    writtenOffReason: row.writtenOffReason,
     feeRun: row.feeRun,
     lines: row.lines.map((l) => ({
       id: l.id,

@@ -27,6 +27,9 @@ import { VoidChargeDialog } from "@/modules/fees/components/run-actions";
 import { PAYMENT_METHOD_LABEL } from "@/modules/fees/schemas";
 import { getCharge } from "@/modules/fees/run";
 import { listChargePayments, payerBalance } from "@/modules/fees/payments";
+import { WriteOffDialog } from "@/modules/fees/components/reminder-controls";
+import { REMINDER_LEVEL_LABEL } from "@/modules/fees/reminder-text";
+import { listChargeReminders } from "@/modules/fees/reminders";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Beitrag" };
@@ -37,10 +40,11 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
   const canManage = canFinance(ctx, "finance:manage");
-  const [charge, counts, payments] = await Promise.all([
+  const [charge, counts, payments, reminders] = await Promise.all([
     getCharge(ctx, chargeId),
     financeTabCounts(ctx),
     listChargePayments(ctx, chargeId),
+    listChargeReminders(ctx, chargeId),
   ]);
   if (!charge) notFound();
   const balance = await payerBalance(ctx, charge.payerMemberId);
@@ -115,9 +119,27 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
                 </div>
               ))}
             </dl>
+            {reminders.length > 0 && (
+              <ul className="grid gap-0.5" aria-label="Erinnerungen">
+                {reminders.map((reminder) => (
+                  <li key={reminder.id}>
+                    {REMINDER_LEVEL_LABEL[reminder.level]} am {formatDate(reminder.sentAt)} (
+                    {reminder.channel === "EMAIL" ? "E-Mail" : "Brief"}, Frist{" "}
+                    {formatCalendarDate(reminder.deadline)})
+                  </li>
+                ))}
+              </ul>
+            )}
             {charge.status === "VOID" && (
               <p>
                 Gestrichen am {formatCalendarDate(charge.voidedAt!)}: {charge.voidReason}
+              </p>
+            )}
+            {charge.status === "WRITTEN_OFF" && charge.writtenOffAt && (
+              <p>
+                Ausgebucht am {formatDate(charge.writtenOffAt)} (
+                {formatEuroFromCents(charge.writtenOffCents)} nicht mehr zu bekommen):{" "}
+                {charge.writtenOffReason}
               </p>
             )}
             {charge.feeRun && (
@@ -135,6 +157,11 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
             {canManage && charge.status === "OPEN" && (
               <div className="flex flex-wrap gap-2">
                 <PaymentButton target={{ chargeId: charge.id }} />
+                <WriteOffDialog
+                  id={charge.id}
+                  number={charge.number}
+                  openText={formatEuroFromCents(charge.openCents)}
+                />
                 {charge.paidCents === 0 && (
                   <VoidChargeDialog id={charge.id} number={charge.number} />
                 )}

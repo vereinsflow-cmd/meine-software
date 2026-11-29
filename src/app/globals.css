@@ -152,8 +152,10 @@
   --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  /* Etwas dunkler als der Standard (0.577): als Text auf Weiß 4,5:1 und mehr (vorher 4,49:1). */
-  --destructive: oklch(0.55 0.245 27.325);
+  /* Dunkler als der Standard (0.577): mindestens 4,5:1 auch auf der eigenen Tönung – rote Knöpfe, Abzeichen und
+     Menüpunkte haben `bg-destructive/10` (beim Überfahren /20): 5,6:1 bzw. 4,6:1, auf Weiß 6,7:1. Mit 0.55 waren es nur
+     4,3:1 bzw. 3,6:1 (axe im Fenster „Ausbuchen“). */
+  --destructive: oklch(0.46 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   /* Rand der Eingabefelder (Text, Auswahl, Kästchen; Tailwind: `border-field`): mindestens 3:1 gegen Karte UND Seitengrund

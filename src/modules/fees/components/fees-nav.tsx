@@ -9,6 +9,7 @@ const FEES_TABS: { href: string; label: string; also?: string[] }[] = [
   { href: "/finanzen/beitraege", label: "Wer zahlt was" },
   { href: "/finanzen/beitraege/lauf", label: "Beitragslauf", also: ["/finanzen/beitraege/laeufe"] },
   { href: "/finanzen/beitraege/offen", label: "Offene Beiträge" },
+  { href: "/finanzen/beitraege/erinnerungen", label: "Erinnerungen" },
   { href: "/finanzen/beitraege/arten", label: "Beitragsarten" },
   { href: "/finanzen/beitraege/familien", label: "Familien" },
 ];

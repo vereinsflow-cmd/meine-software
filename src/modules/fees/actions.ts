@@ -14,6 +14,7 @@ import {
 } from "./families";
 import { executeFeeRun, revertFeeRun, voidCharge } from "./run";
 import { applyCredit, assignEntryAsPayment, recordPayment, releaseAllocation } from "./payments";
+import { sendReminders, updateReminderSettings, writeOffCharge } from "./reminders";
 import {
   allocationReleaseSchema,
   assignmentDeleteSchema,
@@ -201,5 +202,23 @@ export async function releaseAllocationAction(input: unknown) {
 export async function assignEntryPaymentAction(input: unknown) {
   return runActionAndRefresh("entry-payment", refresh, async () =>
     assignEntryAsPayment(await requireTenantContext(), parseInput(entryPaymentSchema, input)),
+  );
+}
+
+export async function sendRemindersAction(input: unknown) {
+  return runActionAndRefresh("reminders", refresh, async () =>
+    sendReminders(await requireTenantContext(), input),
+  );
+}
+
+export async function updateReminderSettingsAction(input: unknown) {
+  return runActionAndRefresh("reminder-settings", refresh, async () =>
+    updateReminderSettings(await requireTenantContext(), input),
+  );
+}
+
+export async function writeOffChargeAction(input: unknown) {
+  return runActionAndRefresh("charge-write-off", refresh, async () =>
+    writeOffCharge(await requireTenantContext(), input),
   );
 }

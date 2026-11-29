@@ -1,4 +1,4 @@
-# Verfahrensdokumentation Kassenbuch (Fassung 5, November 2026)
+# Verfahrensdokumentation Kassenbuch (Fassung 6, November 2026)
 
 Diese Beschreibung erklärt, wie VereinsFlow das Kassenbuch eines Vereins führt – für den Verein selbst, für Kassenprüfer
 und für das Finanzamt (GoBD, Rz. 151 ff.). Sie gilt für jeden Verein, der das Kassenbuch in VereinsFlow nutzt; der Verein
@@ -63,6 +63,10 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
   Nachweis. Eine Rücklastschrift wird als eigene Buchung festgehalten (Minderung der Einnahmen, Bankgebühr gesondert) und
   öffnet den Beitrag wieder. Die unterschriebenen Mandate bewahrt der Verein auf (mindestens 14 Monate nach dem letzten
   Einzug).
+- **Erinnerungen und Ausbuchen** (Etappe 14): Erinnerungen und Mahnungen ändern das Kassenbuch nicht; jede steht mit Stufe,
+  Weg und Frist unveränderlich beim Beitrag und im Änderungsprotokoll. Eine Mahngebühr ist ein eigener Beitrag und wird wie
+  jeder Beitrag erst mit der Zahlung gebucht. „Ausbuchen“ hält fest, dass der offene Rest eines Beitrags nicht mehr zu
+  bekommen ist (Betrag, Grund, wer, wann) – ohne Buchung, denn das Kassenbuch zeichnet nur Zahlungen auf.
 
 ## 5. Belege
 
@@ -150,3 +154,4 @@ bleibt die einzige Aufzeichnung des Geldes.
 | 3       | 29.11.2026 | Zahlungen auf Beiträge, Guthaben, Storno einer Zahlung.        |
 | 4       | 29.11.2026 | Kontoauszug einlesen, Umsätze buchen und abgleichen.           |
 | 5       | 29.11.2026 | Lastschrift: Einzug, Gutschrift, Rücklastschrift.              |
+| 6       | 29.11.2026 | Erinnerungen, Mahngebühr, Ausbuchen.                           |
