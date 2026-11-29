@@ -8,6 +8,7 @@ import type { TenantContext } from "@/server/tenancy/context-core";
 import { assertFinance, canFinance } from "./access";
 import { dueText } from "./invoice-format";
 import {
+  countsAsIncome,
   dailyBookingSums,
   getLedgerSetup,
   listAccounts,
@@ -109,19 +110,19 @@ async function departmentSpending(ctx: TenantContext, year: number): Promise<Dep
       departmentId: true,
       department: { select: { name: true } },
       entry: { select: { kind: true } },
+      category: { select: { direction: true } },
     },
   });
   const departments = new Map<string, DepartmentSpending>();
   for (const line of lines) {
     if (!line.departmentId || !line.department) continue;
-    const direction = line.entry.kind === "REVERSAL" ? -line.amountCents : line.amountCents;
     const entry = departments.get(line.departmentId) ?? {
       departmentId: line.departmentId,
       name: line.department.name,
       expenseCents: 0,
       incomeCents: 0,
     };
-    if (direction > 0) entry.incomeCents += line.amountCents;
+    if (countsAsIncome(line)) entry.incomeCents += line.amountCents;
     else entry.expenseCents -= line.amountCents;
     departments.set(line.departmentId, entry);
   }

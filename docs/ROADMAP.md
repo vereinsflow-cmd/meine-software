@@ -5,12 +5,12 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 
 ## Zuerst empfohlen
 
-| Vorhaben                            | Warum                                                                        | Schon vorbereitet                                                                                                                                                                                            |
-| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Zwei-Faktor-Pflicht je Verein**   | Ein Verein soll sie für Administratoren (oder alle) vorschreiben können      | Zwei-Faktor-Anmeldung (TOTP) seit 14.10.2026 freiwillig je Konto; `totpEnabledAt` zeigt, wer sie eingeschaltet hat                                                                                           |
-| **Öffentliche Veranstaltungsseite** | „Öffentlich“-Veranstaltungen sollen auf der Vereins-Webseite verlinkbar sein | `Event.visibility = PUBLIC`; Kalender-Export je Termin                                                                                                                                                       |
-| **Virenscan für Uploads**           | Vereine nehmen Dateien von Dritten an (Bewerbungen, Formulare)               | `registerUploadScanner(...)` in `src/server/storage/scan.ts`                                                                                                                                                 |
-| **Finanzen** (siehe unten)          | Beiträge und Kasse sind der nächste große Verwaltungsaufwand                 | Rechnungen; Stufen 1–11 gebaut (Kassenbuch, Belege, Abschluss, Beiträge, Familien, Beitragslauf, Zahlungen, Kontoauszug mit Vorschlägen, Lastschrift-Mandate); als Nächstes Lastschrift-Einzug (Stufe 12–13) |
+| Vorhaben                            | Warum                                                                        | Schon vorbereitet                                                                                                                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Zwei-Faktor-Pflicht je Verein**   | Ein Verein soll sie für Administratoren (oder alle) vorschreiben können      | Zwei-Faktor-Anmeldung (TOTP) seit 14.10.2026 freiwillig je Konto; `totpEnabledAt` zeigt, wer sie eingeschaltet hat                                                                                                                         |
+| **Öffentliche Veranstaltungsseite** | „Öffentlich“-Veranstaltungen sollen auf der Vereins-Webseite verlinkbar sein | `Event.visibility = PUBLIC`; Kalender-Export je Termin                                                                                                                                                                                     |
+| **Virenscan für Uploads**           | Vereine nehmen Dateien von Dritten an (Bewerbungen, Formulare)               | `registerUploadScanner(...)` in `src/server/storage/scan.ts`                                                                                                                                                                               |
+| **Finanzen** (siehe unten)          | Beiträge und Kasse sind der nächste große Verwaltungsaufwand                 | Rechnungen; Stufen 1–13 gebaut (Kassenbuch, Belege, Abschluss, Beiträge, Familien, Beitragslauf, Zahlungen, Kontoauszug mit Vorschlägen, Lastschrift mit Mandaten, SEPA-Datei und Rücklastschriften); als Nächstes Erinnerungen (Stufe 14) |
 
 ## Zuletzt umgesetzt (14.10.2026)
 
@@ -102,14 +102,15 @@ Beitragslauf ist kein Job, sondern startet von Hand (Prüfen, Vorschau, Erstelle
    Kontoauszug (camt.053/CSV) mit Vorschlägen und Abgleich ([ADR-0015](adr/0015-kontoauszug.md)); Erinnerungen fehlen noch.
 4. Kassenbuch mit Belegen (vorhandene Dokumentenablage, neue Zugriffsstufe „Nur Finanzen“). **Erledigt**
    ([ADR-0010](adr/0010-finanzen-kassenbuch.md)).
-5. SEPA-Lastschriftdatei (pain.008) und CSV/DATEV-Export; Jahresübersicht je Abteilung/Veranstaltung.
+5. SEPA-Lastschriftdatei (pain.008) und CSV/DATEV-Export; Jahresübersicht je Abteilung/Veranstaltung. **Teilweise erledigt:**
+   Lastschrift mit Mandaten, Einzug, SEPA-Datei, Vorabankündigung und Rücklastschriften ([ADR-0016](adr/0016-lastschrift.md)).
 6. Zuwendungsbestätigungen. **Teilweise erledigt:** Spenden erfassen (Teil 1, [ADR-0013](adr/0013-spenden.md)); die Bestätigungen selbst
    kommen als A4-Druckansicht nach amtlichem Muster (Teil 2), nicht als PDF.
 7. Tests wie bei den Schichten: Mandantentrennung, parallele Buchungen, Abschlusssperre, Rundung, Aufbewahrung vs. Löschantrag.
 
 ## Bekannte Grenzen (Stand heute)
 
-- Finanzen bisher mit Kassenbuch, Rechnungen, Beiträgen, Zahlungen, Kontoauszug und Spenden (noch keine Lastschrift, keine Erinnerungen und Zuwendungsbestätigungen), Zwei-Faktor-Anmeldung nur freiwillig, keine öffentliche Veranstaltungsseite, kein Virenscan – siehe oben.
+- Finanzen bisher mit Kassenbuch, Rechnungen, Beiträgen, Zahlungen, Kontoauszug und Spenden (noch keine Erinnerungen und Zuwendungsbestätigungen), Zwei-Faktor-Anmeldung nur freiwillig, keine öffentliche Veranstaltungsseite, kein Virenscan – siehe oben.
 - Das Docker-Image ist nicht in einer Docker-Umgebung gestartet worden (siehe [OPERATIONS.md](OPERATIONS.md)).
 - Die Oberfläche ist nur Deutsch; Zeiten stets in `Europe/Berlin` (auch für Vereine in anderen Zeitzonen).
 - Die Barrierefreiheit ist beim Bau berücksichtigt (Beschriftungen, Tastatur, Fokus, Fehlertexte, Farbe nie als einziger Hinweis) und wird automatisch mit axe

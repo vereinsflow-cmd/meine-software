@@ -349,6 +349,10 @@ function directInput(id: string, suggestion: Suggestion) {
   if (!suggestion.sure) return null;
   if (suggestion.kind === "entry")
     return { id, mode: "link" as const, entryId: suggestion.entryId };
+  if (suggestion.kind === "debit")
+    return { id, mode: "debit" as const, batchId: suggestion.batchId };
+  if (suggestion.kind === "return")
+    return { id, mode: "return" as const, itemId: suggestion.itemId, passOnFee: false };
   if (suggestion.kind === "fees")
     return { id, mode: "fees" as const, payerMemberId: suggestion.payerMemberId, useCredit: false };
   return null;

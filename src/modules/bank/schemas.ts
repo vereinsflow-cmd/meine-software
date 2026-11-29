@@ -5,7 +5,7 @@ import { trimmedIdString as id, trimmedOptionalIdString as optionalId } from "@/
  * Eingaben rund um den Kontoauszug (Browser und Server, ohne Server-Code).
  */
 
-export const BANK_BOOK_MODES = ["fees", "entry", "invoice", "link"] as const;
+export const BANK_BOOK_MODES = ["fees", "entry", "invoice", "link", "debit", "return"] as const;
 export type BankBookMode = (typeof BANK_BOOK_MODES)[number];
 
 /**
@@ -25,6 +25,11 @@ export const bankBookSchema = z
     description: z.string().trim().max(200).optional(),
     invoiceId: optionalId,
     entryId: optionalId,
+    /** Lastschrift-Einzug, dessen Gutschrift das ist (Etappe 12). */
+    batchId: optionalId,
+    /** Rücklastschrift: die zurückgegebene Lastschrift und ob die Gebühr dem Zahler berechnet wird (Etappe 13). */
+    itemId: optionalId,
+    passOnFee: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     const need = (field: keyof typeof data, message: string) => {
@@ -40,6 +45,8 @@ export const bankBookSchema = z
       need("categoryId", "Bitte wähle eine Kategorie.");
     }
     if (data.mode === "link") need("entryId", "Bitte wähle die Buchung.");
+    if (data.mode === "debit") need("batchId", "Bitte wähle den Lastschrift-Einzug.");
+    if (data.mode === "return") need("itemId", "Bitte wähle die Lastschrift.");
   });
 export type BankBookInput = z.input<typeof bankBookSchema>;
 

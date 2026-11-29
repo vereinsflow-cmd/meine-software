@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export const FINANCE_TABS = [
   { href: "/finanzen", label: "Übersicht", exact: true },
   { href: "/finanzen/beitraege", label: "Beiträge" },
+  { href: "/finanzen/lastschrift", label: "Lastschrift" },
   { href: "/finanzen/bank", label: "Bank" },
   { href: "/finanzen/kassenbuch", label: "Kassenbuch" },
   { href: "/finanzen/rechnungen", label: "Rechnungen" },

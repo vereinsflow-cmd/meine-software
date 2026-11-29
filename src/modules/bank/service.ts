@@ -20,6 +20,12 @@ import { entrySchema } from "@/modules/finance/ledger-schemas";
 import { creditByPayer } from "@/modules/fees/credit";
 import { lockCharges } from "@/modules/fees/ledger-hooks";
 import { bookFeePaymentInTx } from "@/modules/fees/payments";
+import {
+  bookDebitCreditInTx,
+  bookDebitReturnInTx,
+  pendingDebitCredits,
+  returnCandidates,
+} from "@/modules/sepa/debits";
 import { chargeNumber } from "@/modules/fees/run";
 import type { StatementFile } from "./files";
 import { hashIban } from "./iban";
@@ -304,6 +310,9 @@ type OpenTx = {
   counterpartyIbanHash: string | null;
   purpose: string | null;
   bankText: string | null;
+  endToEndId: string | null;
+  mandateReference: string | null;
+  returnReason: string | null;
 };
 
 const targetOf = (line: { departmentId: string | null; eventId: string | null }) =>
@@ -318,7 +327,7 @@ async function matchContext(db: Db, open: OpenTx[]): Promise<MatchContext> {
   const from = new Date(Math.min(...dates) - 8 * 86_400_000);
   const to = new Date(Math.max(...dates) + 8 * 86_400_000);
   const accountIds = [...new Set(open.map((t) => t.accountId))];
-  const [charges, booked, entries, invoices, categories] = await Promise.all([
+  const [charges, booked, entries, invoices, categories, debits, returns] = await Promise.all([
     db.charge.findMany({
       where: { status: "OPEN" },
       select: {
@@ -352,7 +361,7 @@ async function matchContext(db: Db, open: OpenTx[]): Promise<MatchContext> {
         entry: {
           select: {
             kind: true,
-            feePayment: { select: { payerMemberId: true, reversedAt: true } },
+            feePayments: { select: { payerMemberId: true, reversedAt: true } },
             lines: {
               select: {
                 categoryId: true,
@@ -397,12 +406,16 @@ async function matchContext(db: Db, open: OpenTx[]): Promise<MatchContext> {
       },
       select: { id: true, name: true, systemKey: true },
     }),
+    pendingDebitCredits(db),
+    returnCandidates(db),
   ]);
   const ibanPayers = new Map<string, string>();
   const learned = new Map<string, LearnedCategory>();
   for (const row of booked) {
     const sign = row.amountCents > 0 ? "+" : "-";
-    const payment = row.entry?.feePayment;
+    // Gelernt wird nur aus Zahlungen eines einzelnen Zahlers (nicht aus einer Lastschrift-Gutschrift).
+    const payment = row.entry?.feePayments.length === 1 ? row.entry.feePayments[0] : undefined;
+    const anyPayment = (row.entry?.feePayments.length ?? 0) > 0;
     if (
       row.counterpartyIbanHash &&
       payment &&
@@ -411,7 +424,7 @@ async function matchContext(db: Db, open: OpenTx[]): Promise<MatchContext> {
     )
       ibanPayers.set(row.counterpartyIbanHash, payment.payerMemberId);
     const line = row.entry?.lines.length === 1 ? row.entry.lines[0]! : null;
-    if (!line || payment || row.entry?.kind !== "STANDARD" || line.category.archivedAt) continue;
+    if (!line || anyPayment || row.entry?.kind !== "STANDARD" || line.category.archivedAt) continue;
     const value = {
       categoryId: line.categoryId,
       target: targetOf(line),
@@ -438,6 +451,8 @@ async function matchContext(db: Db, open: OpenTx[]): Promise<MatchContext> {
   };
   const interest = categories.find((c) => c.systemKey === null && c.name === "Zinsen");
   return {
+    debits,
+    returns,
     charges: charges.map((c) => ({
       id: c.id,
       number: chargeNumber(c.year, c.number),
@@ -484,6 +499,9 @@ async function suggestionsFor(db: Db, open: OpenTx[]): Promise<Map<string, Sugge
       ibanHash: t.counterpartyIbanHash,
       purpose: t.purpose,
       bankText: t.bankText,
+      endToEndId: t.endToEndId,
+      mandateReference: t.mandateReference,
+      returnReason: t.returnReason,
     })),
     context,
   );
@@ -498,6 +516,9 @@ const openTxSelect = {
   counterpartyIbanHash: true,
   purpose: true,
   bankText: true,
+  endToEndId: true,
+  mandateReference: true,
+  returnReason: true,
 } as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -774,6 +795,7 @@ async function lockOpen(tx: TenantTx, ctx: TenantContext, id: string) {
       counterpartyName: true,
       purpose: true,
       bankText: true,
+      returnReason: true,
       status: true,
     },
   });
@@ -821,7 +843,31 @@ async function bookInTx(
   }
   let entryId: string;
   let label: string;
-  if (data.mode === "fees") {
+  if (data.mode === "return") {
+    if (row.amountCents >= 0) throw conflict("Eine Rücklastschrift ist eine Belastung des Kontos.");
+    await lockCharges(tx, ctx.clubId);
+    const result = await bookDebitReturnInTx(tx, ctx, {
+      itemId: data.itemId!,
+      bookingDate: iso(row.bookingDate),
+      amountCents: -row.amountCents,
+      returnReason: row.returnReason ?? undefined,
+      passOnFee: data.passOnFee ?? false,
+      accountId: row.accountId,
+    });
+    entryId = result.entryId;
+    label = result.label;
+  } else if (data.mode === "debit") {
+    if (row.amountCents <= 0) throw conflict("Eine Lastschrift-Gutschrift ist ein Geldeingang.");
+    await lockCharges(tx, ctx.clubId);
+    await lockUntilCommit(tx, ctx.clubId, `debit-batch:${data.batchId}`);
+    const result = await bookDebitCreditInTx(tx, ctx, data.batchId!, {
+      bookingDate: row.bookingDate,
+      accountId: row.accountId,
+      amountCents: row.amountCents,
+    });
+    entryId = result.entryId;
+    label = result.label;
+  } else if (data.mode === "fees") {
     if (row.amountCents <= 0)
       throw conflict("Nur ein Geldeingang kann eine Zahlung auf Beiträge sein.");
     await lockCharges(tx, ctx.clubId);
@@ -897,14 +943,18 @@ export async function bookSureSuggestions(
     const input =
       suggestion.kind === "entry"
         ? { id: row.id, mode: "link" as const, entryId: suggestion.entryId }
-        : suggestion.kind === "fees"
-          ? {
-              id: row.id,
-              mode: "fees" as const,
-              payerMemberId: suggestion.payerMemberId,
-              useCredit: false,
-            }
-          : null;
+        : suggestion.kind === "debit"
+          ? { id: row.id, mode: "debit" as const, batchId: suggestion.batchId }
+          : suggestion.kind === "return"
+            ? { id: row.id, mode: "return" as const, itemId: suggestion.itemId, passOnFee: false }
+            : suggestion.kind === "fees"
+              ? {
+                  id: row.id,
+                  mode: "fees" as const,
+                  payerMemberId: suggestion.payerMemberId,
+                  useCredit: false,
+                }
+              : null;
     if (!input) continue;
     try {
       await ctx.db.$transaction(
