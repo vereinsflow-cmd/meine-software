@@ -308,7 +308,10 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     due.push({
       key: "bank-open",
       urgency: 25,
-      title: bankOpen === 1 ? "1 Umsatz vom Kontoauszug prüfen" : `${bankOpen} Umsätze vom Kontoauszug prüfen`,
+      title:
+        bankOpen === 1
+          ? "1 Umsatz vom Kontoauszug prüfen"
+          : `${bankOpen} Umsätze vom Kontoauszug prüfen`,
       detail: "Eingelesen, aber noch nicht im Kassenbuch – oft genügt ein Klick auf den Vorschlag.",
       tone: "warning",
       href: "/finanzen/bank",
