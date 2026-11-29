@@ -15,6 +15,8 @@ import {
   RemoveAssignmentButton,
 } from "./member-fee-dialogs";
 import { ApplyCreditButton, PaymentButton } from "./payment-dialogs";
+import { MandateSection } from "@/modules/sepa/components/sepa-forms";
+import type { MandateDto } from "@/modules/sepa/service";
 
 /**
  * Karte „Beitrag“ auf der Seite eines Mitglieds (nur mit Finanzrecht): Betrag im laufenden Zeitraum mit Erklärung, Zahler,
@@ -25,6 +27,7 @@ export function MemberFeeCard({
   memberName,
   info,
   options,
+  mandates,
 }: {
   memberId: string;
   memberName: string;
@@ -33,6 +36,8 @@ export function MemberFeeCard({
     payers: { value: string; label: string }[];
     feeTypes: { value: string; label: string }[];
   } | null;
+  /** Lastschriftmandate dieses Mitglieds (als Zahler). */
+  mandates: MandateDto[];
 }) {
   const today = toDateInputValue(todayCalendarDate());
   // Wer zahlt, sagt die Rechnung selbst (eigener Beitrag, sonst der Familienbeitrag) – ohne Beitrag die Einstellung: ein
@@ -181,6 +186,17 @@ export function MemberFeeCard({
             </div>
           )}
         </dl>
+
+        {payer === null && (
+          <MandateSection
+            memberId={memberId}
+            memberName={memberName}
+            mandates={mandates}
+            canManage={info.canManage}
+            directDebit={(source?.paymentMethod ?? info.paymentMethod) === "DIRECT_DEBIT"}
+            today={today}
+          />
+        )}
 
         {info.assignments.length > 0 && (
           <ul className="grid gap-1.5" aria-label="Ermäßigungen und Befreiungen">

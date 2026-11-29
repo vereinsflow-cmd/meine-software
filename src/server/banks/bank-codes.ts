@@ -375,3 +375,9 @@ export function searchBanks(input: string, limit = BANK_SUGGESTION_LIMIT): BankS
     value: bank.value,
   }));
 }
+
+/** Bank zu einer Bankleitzahl (aus einer deutschen IBAN): Name und erste BIC – oder `null`. */
+export function bankForCode(code: string): { name: string; bic: string | null } | null {
+  const entry = BANK_DATA.banks.find((bank) => bank.codes.includes(code));
+  return entry ? { name: entry.value || entry.name, bic: entry.bics[0] ?? null } : null;
+}

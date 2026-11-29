@@ -138,6 +138,15 @@ Beschrieben in [ADR-0015](adr/0015-kontoauszug.md).
 | `BankImport`      | Eingelesener Auszug: Konto, Format (camt.053/CSV), Dateiname, SHA-256, IBAN des Kontos maskiert und als HMAC, Zeitraum, Kontostand laut Bank samt Tag, Zahl der Zeilen (neu, schon da, übersprungen); unveränderlich, löschen nur ohne gebuchte Umsätze                       |
 | `BankTransaction` | Umsatz: Tag, Wertstellung, Betrag, Gegenüber (Name, IBAN maskiert und als HMAC), Zweck, Buchungstext, SEPA-Referenzen, Rückgabegrund – unveränderlich; Stand zu prüfen / gebucht (mit `entryId`, eindeutig) / ignoriert (mit Grund); Schlüssel `dedupeKey` je Konto eindeutig |
 
+### Lastschrift (Finanzen)
+
+Beschrieben in [ADR-0016](adr/0016-lastschrift.md).
+
+| Modell                          | Zweck                                                                                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FinanceSettings` (Lastschrift) | Gläubiger-ID, Name für die Kontoauszüge, Einzugskonto mit IBAN (verschlüsselt, dazu maskiert) und BIC, Tage der Vorabankündigung                                                                                                                  |
+| `SepaMandate`                   | Mandat eines Zahlers: Referenz (eindeutig), Unterschrift am, Kontoinhaber, IBAN verschlüsselt/maskiert/HMAC, BIC und Bank, Stand (gilt, widerrufen mit Grund), erster und letzter Einzug; unveränderlich, nie gelöscht; je Mitglied ein geltendes |
+
 ### Spenden (Finanzen)
 
 Kassenbuch, Belege, Abschluss und Beiträge sind in [ADR-0010](adr/0010-finanzen-kassenbuch.md) bis
