@@ -58,6 +58,7 @@ Ehrenamtliche ohne Buchhaltungswissen.
 - Keine „Bearbeiten“-Funktion für Buchungen; die Oberfläche erklärt das und bietet „Korrigieren“.
 - Ein Verein mit Kassenbuch lässt sich nicht still komplett löschen (die Triggers verweigern das Löschen der Buchungen) – gewollt.
 - Datenschutz: Bei Löschung oder Anonymisierung bleiben Buchungen samt Namen des Gegenübers bis zum Ende der Aufbewahrungsfrist
-  (Art. 17 Abs. 3 lit. b DSGVO); Einträge der Finanzen im Änderungsprotokoll bleiben 10 volle Jahre.
+  (Art. 17 Abs. 3 lit. b DSGVO); Einträge der Finanzen im Änderungsprotokoll bleiben 10 volle Jahre. Danach bereinigt die
+  Aufbewahrungsroutine Texte, Namen und Belege – Beträge bleiben ([ADR-0022](0022-aufbewahrung.md)).
 - Verfahrensdokumentation (GoBD Rz. 151 ff.): [docs/VERFAHRENSDOKUMENTATION.md](../VERFAHRENSDOKUMENTATION.md); die Begriffe
   sollte ein Steuerberater prüfen.

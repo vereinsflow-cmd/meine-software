@@ -21,7 +21,7 @@ Das Änderungsprotokoll enthält Klartext-Namen in Beschreibungen.
   | Ausgetretene Mitglieder | 24 Monate      | 0 (nie) – 120  |
   | Änderungsprotokoll      | 36 Monate      | 6 – 120 Monate |
 
-  Die Voreinstellungen sind **keine Rechtsempfehlung**; der Verein entscheidet (Beitragsbelege haben eigene gesetzliche Fristen, sobald es das Finanzmodul gibt).
+  Die Voreinstellungen sind **keine Rechtsempfehlung**; der Verein entscheidet (die Finanzen haben eigene gesetzliche Fristen und eine eigene Bereinigung, siehe [ADR-0022](0022-aufbewahrung.md)).
 
 - **Löschantrag** einer Person: Passwort-Bestätigung, **14 Tage** Bedenkzeit, danach dieselbe Anonymisierung plus Löschen des Kontos. Der letzte Administrator eines Vereins kann sich nicht löschen.
 - Jede Anonymisierung läuft in **einer Transaktion**, ist wiederholbar und hinterlässt einen Protokolleintrag ohne Namen.

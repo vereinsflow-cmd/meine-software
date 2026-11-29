@@ -167,6 +167,15 @@ Beschrieben in [ADR-0020](adr/0020-toepfe.md).
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FinanceBudget` | Topf: Betrag für eine Abteilung in einem Jahr **oder** eine Veranstaltung (genau ein Ziel, je Ziel einer), „Einnahmen füllen auf“, Notiz; Planzahl – änderbar und löschbar (protokolliert), keine Buchung |
 
+### Aufbewahrung (Finanzen)
+
+Beschrieben in [ADR-0022](adr/0022-aufbewahrung.md).
+
+| Modell                           | Zweck                                                                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FinanceSettings` (Aufbewahrung) | Bereinigen angehalten: seit wann, Grund (3–300 Zeichen), von wem – solange gesetzt, bereinigt die Aufbewahrungsroutine nichts                   |
+| `FinancePurge`                   | Je Lauf und Jahr, in dem etwas bereinigt wurde: Zeitpunkt, Anzahlen (Buchungen, Belege, Beiträge …), ob das Kassenbuch dran war; nur hinzufügen |
+
 ### Spenden (Finanzen)
 
 Kassenbuch, Belege, Abschluss und Beiträge sind in [ADR-0010](adr/0010-finanzen-kassenbuch.md) bis
@@ -229,6 +238,7 @@ Fremdschlüssel mit `NO ACTION`: Ein Mitglied, eine Abteilung oder eine Buchungs
 | Erinnerungen: Tage 1–365, Mahngebühr 0–1.000 €; Stufe 1–3; eine verschickte Erinnerung unveränderlich, gelöscht nur mit dem Verein                                                                                                            | CHECK (`FinanceSettings_reminder_chk`, `ChargeReminder_values_chk`), Trigger `charge_reminder_guard`                                                                                                                                               |
 | Zuwendungsbestätigung: Positionen genau wie die Spenden ihres Spenders, nicht storniert, Sach nur auf Sach, im Zeitraum, Summe = Betrag; je Spende eine geltende; unveränderlich, nur stornieren; bestätigte Spende und ihre Buchung gesperrt | Index `DonationReceiptItem_active_donation_key`, CHECK (`DonationReceipt_values_chk`), Trigger `donation_receipt_item_before_insert`, `donation_receipt_check`, `donation_receipt_guard`, `donation_receipt_lock`, `ledger_reversal_receipt_check` |
 | Topf: genau ein Ziel (Abteilung mit Jahr oder Veranstaltung ohne Jahr), Betrag 0–1.000.000 €, Notiz ≤ 300 Zeichen; je Abteilung und Jahr bzw. je Veranstaltung einer                                                                          | CHECK (`FinanceBudget_target_chk`, `FinanceBudget_values_chk`), eindeutige Indizes                                                                                                                                                                 |
+| Bereinigen nach Ablauf der Frist (10 Jahre ab Ende des Jahres der letzten Änderung): nur im Bereinigungsmodus, nur Namen, Texte, Kontodaten; Abschlüsse je Jahr ganz; Protokoll nur hinzufügen                                                | `finance_purge_year`, `*_retention_year`, Bereinigungszweige der Schutz-Trigger, Trigger `finance_purge_guard`                                                                                                                                     |
 | Kontoauszug: Bankangaben unveränderlich; gebucht ⇔ genau eine geltende Buchung desselben Kontos und Betrags; gebucht nie gelöscht; Storno öffnet wieder                                                                                       | Trigger `bank_transaction_guard`, `bank_transaction_link_check`, `bank_transaction_reopen`; CHECK                                                                                                                                                  |
 
 Interne Pfade (`Notification.linkUrl`, `SupportTicket.pagePath`) beginnen mit `/`, ihr zweites Zeichen ist weder `/` noch `\`, und

@@ -23,6 +23,7 @@ import {
   transferSchema,
 } from "./ledger-schemas";
 import { removeBudget, setBudget } from "./budgets";
+import { holdRetention, resumeRetention } from "./retention";
 import { attachReceiptNote, removeAttachment } from "./receipts";
 
 /** Alle Finanzseiten zeigen nach einer Buchung den neuen Stand (Übersicht, Kassenbuch, Rechnungen, Dashboard, Dokumente). */
@@ -107,6 +108,22 @@ export async function setBudgetAction(input: unknown): Promise<ActionResult<{ id
 export async function removeBudgetAction(input: unknown): Promise<ActionResult> {
   return runActionAndRefresh("finance-budget-remove", refresh, async () => {
     await removeBudget(await requireTenantContext(), input);
+    return undefined;
+  });
+}
+
+/** Bereinigen nach Ablauf der Aufbewahrungsfrist anhalten (Etappe 22). */
+export async function holdRetentionAction(input: unknown): Promise<ActionResult> {
+  return runActionAndRefresh("finance-retention-hold", refresh, async () => {
+    await holdRetention(await requireTenantContext(), input);
+    return undefined;
+  });
+}
+
+/** Bereinigen fortsetzen. */
+export async function resumeRetentionAction(): Promise<ActionResult> {
+  return runActionAndRefresh("finance-retention-resume", refresh, async () => {
+    await resumeRetention(await requireTenantContext());
     return undefined;
   });
 }

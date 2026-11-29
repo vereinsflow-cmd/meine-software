@@ -110,7 +110,7 @@ aber keine neuen Spenden mehr erfassen; die Oberfläche zeigt „Früheres Mitgl
 Zuwendungsbestätigung für einen gesperrten Spender stellt VereinsFlow nicht mehr aus; bittet er ausdrücklich darum, macht der
 Verein das von Hand. **Zuwendungsbestätigungen** speichern Name und Anschrift des Spenders so, wie sie gedruckt wurden (das
 Doppel, § 50 Abs. 7 EStDV) – sichtbar nur mit „Finanzen ansehen“, aufbewahrt bis Ende des Ausstellungsjahres + 10 Jahre. Andere Spender (Personen, Firmen) lassen sich **sperren** (mit Grund) und **löschen**, solange es keine Spenden von
-ihnen gibt; endgültig entfernt die Aufbewahrungsroutine sie erst nach Ablauf der 10 Jahre (Etappe 22). Auskunft für andere
+ihnen gibt; endgültig entfernt die Aufbewahrungsroutine sie erst nach Ablauf der 10 Jahre ([ADR-0022](adr/0022-aufbewahrung.md)). Auskunft für andere
 Spender gibt die Spender-Liste (alles Gespeicherte steht in der Zeile). Einträge der Spenden im Änderungsprotokoll enthalten
 **keine Namen und Anschriften** (sie bleiben 10 Jahre); bei einer geänderten Spender-Anschrift steht dort nur, welche Felder
 sich geändert haben. Vor dem Verschieben eines Mitglieds in den Papierkorb weist VereinsFlow auf noch fehlende
@@ -162,8 +162,17 @@ Der Aufbewahrungsjob (`retention`) läuft mit den **Fristen des jeweiligen Verei
 | Widerrufene Kalender-Abo-Links                                                                 | 30 Tage                                                    | fest                 | gelöscht                                                       |
 | **Beitrittsanträge** (QR-Code): angenommen oder abgelehnt                                      | 30 Tage nach der Entscheidung                              | fest                 | gelöscht                                                       |
 | **Beitrittsanträge**, nie entschieden                                                          | 180 Tage nach dem Eingang                                  | fest                 | gelöscht                                                       |
-| **Spenden**, Spender und Nachweise (Sach- und Aufwandsspenden)                                 | 10 Jahre nach Ende des Jahres der Zuwendung bzw. Erfassung | fest (gesetzlich)    | vorher nicht löschbar; danach Aufbewahrungsroutine (Etappe 22) |
+| **Spenden**, Spender und Nachweise (Sach- und Aufwandsspenden)                                 | 10 Jahre nach Ende des Jahres der Zuwendung bzw. Erfassung | fest (gesetzlich)    | vorher nicht löschbar; danach gelöscht, wie die Finanzen unten |
+| **Finanzen** (Kassenbuch, Belege, Beiträge, Mandate, Kontoauszüge)                             | 10 Jahre nach Ende des Jahres der letzten Änderung         | fest, anhaltbar      | bereinigt: Namen, Texte und Belege entfernt; Beträge bleiben   |
 | **Anwesenheit** bei Terminen (Training, Probe, Versammlung)                                    | 24 Monate nach dem Termin                                  | fest                 | gelöscht                                                       |
+
+**Finanzen nach Ablauf der Frist** ([ADR-0022](adr/0022-aufbewahrung.md)): Die Aufbewahrungsroutine bereinigt ein Jahr des
+Kassenbuchs, sobald seine Fristen abgelaufen sind (auch die seiner Abschlüsse – der Dezember-Abschluss vom Januar zählt zum neuen
+Jahr): Buchungstexte, Gegenüber, Notizen, Belege, Abschlüsse und Kassenstürze. Erledigte Beiträge, Zahlungen, Lastschriften, Mandate
+und Beitragsläufe verlieren Namen, Texte und Kontodaten; Spenden, Zuwendungsbestätigungen, Spender ohne Spenden und Umsätze vom
+Kontoauszug werden gelöscht. Beträge bleiben ohne Personenbezug (Kontostände, Kassenberichte). Während einer Betriebsprüfung oder
+eines Rechtsstreits hält der Verein das Bereinigen auf der Seite „Abschluss“ an (§ 147 Abs. 3 Satz 5 AO) – dann bleiben auch die
+Einträge der Finanzen im Änderungsprotokoll. Jede Bereinigung steht ohne Inhalte im Protokoll (`FinancePurge`, Änderungsprotokoll).
 
 Gesetzliche Aufbewahrungspflichten (z. B. steuerrechtlich für Rechnungen und Beitragsbelege, i. d. R. 10 Jahre) gehen vor und sind
 vom Verein zu beachten: Rechnungen sind Dokumente und landen beim Löschen wie diese im Papierkorb (nach 30 Tagen entfernt) – der Verein
