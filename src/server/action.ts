@@ -70,6 +70,7 @@ const FINANCE_CODES = [
   "BANK_LOCKED",
   "BANK_INVALID",
   "BANK_LINK_INVALID",
+  "MANDATE_LOCKED",
 ] as const;
 /** Ohne Backtick: Prisma rahmt die Datenbankmeldung ein („Message: `PERIOD_LOCKED: …`“). */
 const FINANCE_MESSAGE = new RegExp(`(?:${FINANCE_CODES.join("|")}): ([^\n"\`]+)`);
@@ -113,6 +114,12 @@ export function mapDatabaseError(error: unknown): AppError | null {
           /ledgerLineId/.test(JSON.stringify(error.meta))
         )
           return conflict("Diese Buchung ist schon als Spende gekennzeichnet.");
+        if (String(error.meta?.modelName ?? "") === "SepaMandate")
+          return conflict(
+            /reference/.test(JSON.stringify(error.meta))
+              ? "Diese Mandatsreferenz gibt es im Verein schon."
+              : "Für dieses Mitglied gibt es schon ein geltendes Mandat – widerrufe es zuerst.",
+          );
         if (
           String(error.meta?.modelName ?? "") === "BankTransaction" &&
           /entryId/.test(JSON.stringify(error.meta))

@@ -47,6 +47,8 @@ import { financeTabCounts } from "@/modules/finance/overview";
 import { FeeSettingsForm } from "@/modules/fees/components/fee-settings-form";
 import { AGE_RULE_LABEL, PRO_RATA_ENTRY_LABEL, PRO_RATA_EXIT_LABEL } from "@/modules/fees/schemas";
 import { getFeeSettings } from "@/modules/fees/service";
+import { SepaSettingsForm } from "@/modules/sepa/components/sepa-forms";
+import { getSepaSettings } from "@/modules/sepa/service";
 import { requirePageContext } from "@/server/tenancy/context";
 
 const FEE_RHYTHM = {
@@ -67,13 +69,14 @@ export default async function FinanceSettingsPage() {
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
   const canManage = canFinance(ctx, "finance:manage");
-  const [setup, accounts, categories, counts, feeSettings, taxSettings] = await Promise.all([
+  const [setup, accounts, categories, counts, feeSettings, taxSettings, sepa] = await Promise.all([
     getLedgerSetup(ctx),
     listAccounts(ctx, { includeArchived: true }),
     listCategories(ctx),
     financeTabCounts(ctx),
     getFeeSettings(ctx),
     getTaxSettings(ctx),
+    getSepaSettings(ctx),
   ]);
 
   if (!setup) {
@@ -286,6 +289,30 @@ export default async function FinanceSettingsPage() {
           </CardContent>
         </Card>
       </PageSection>
+
+      {sepa && (
+        <div id="lastschrift" className="max-w-3xl scroll-mt-24">
+          <PageSection
+            id="lastschrift-titel"
+            title="Lastschrift (SEPA)"
+            description="Für den Einzug der Beiträge per Basislastschrift – Gläubiger-ID und Konto, auf das eingezogen wird."
+          >
+            <Card>
+              <CardContent>
+                {canManage ? (
+                  <SepaSettingsForm settings={sepa} />
+                ) : (
+                  <p className="text-sm">
+                    {sepa.creditorId
+                      ? `Gläubiger-ID ${sepa.creditorId} · Einzug auf ${sepa.ibanMasked ?? "–"} · Vorabankündigung ${sepa.prenotificationDays} Tage`
+                      : "Noch nicht eingerichtet."}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </PageSection>
+        </div>
+      )}
 
       {/* Sprungziel „#finanzamt“ (Spenden-Seite, „Das steht an“) – Abstand für die feste Kopfleiste. */}
       <div id="finanzamt" className="max-w-3xl scroll-mt-24">

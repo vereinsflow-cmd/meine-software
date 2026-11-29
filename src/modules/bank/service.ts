@@ -12,7 +12,6 @@ import { recordAudit } from "@/server/audit/audit";
 import { lockUntilCommit, type TenantDb, type TenantTx } from "@/server/db/tenant";
 import { env } from "@/server/env";
 import { conflict, notFound, validationFailed } from "@/server/errors";
-import { hmacSha256 } from "@/server/security/secret-box";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { assertFinance, canFinance } from "@/modules/finance/access";
 import { LONG_TX, createEntryInTx } from "@/modules/finance/ledger";
@@ -23,6 +22,7 @@ import { lockCharges } from "@/modules/fees/ledger-hooks";
 import { bookFeePaymentInTx } from "@/modules/fees/payments";
 import { chargeNumber } from "@/modules/fees/run";
 import type { StatementFile } from "./files";
+import { hashIban } from "./iban";
 import {
   nameKey,
   returnReasonText,
@@ -51,9 +51,6 @@ type Db = TenantDb | TenantTx;
 
 const MAX_FILES = 400;
 const PAGE_SIZE = 50;
-
-/** IBAN als HMAC – je Verein verschieden, nie im Klartext gespeichert. */
-const hashIban = (clubId: string, iban: string) => hmacSha256(`bank-iban:${clubId}:${iban}`);
 
 const iso = (date: Date) => toDateInputValue(date);
 

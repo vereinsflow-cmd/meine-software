@@ -318,6 +318,12 @@ enum BankTransactionStatus {
   IGNORED
 }
 
+/// Lastschriftmandat: gilt bzw. widerrufen (auch: Konto aufgelöst, Rücklastschrift „kein Mandat“).
+enum SepaMandateStatus {
+  ACTIVE
+  REVOKED
+}
+
 enum CounterKind {
   LEDGER
   CHARGE
@@ -521,6 +527,7 @@ model Club {
   chargeAllocations      ChargeAllocation[]
   bankImports            BankImport[]
   bankTransactions       BankTransaction[]
+  sepaMandates           SepaMandate[]
   donors                 Donor[]
   donations              Donation[]
   donationAttachments    DonationAttachment[]
@@ -685,6 +692,8 @@ model Member {
   chargeCoverages        ChargeCoverage[]
   /// Zahlungen auf Beiträge, die dieses Mitglied geleistet hat (als Zahler).
   feePayments            FeePayment[]
+  /// Lastschriftmandate dieses Mitglieds (als Zahler).
+  sepaMandates           SepaMandate[]
   /// Als Spender (Name und Anschrift kommen aus dem Mitglied, siehe Donor).
   donor                  Donor?
   /// Qualifikationen und Lizenzen (Übungsleiterlizenz, Erste Hilfe, Schiedsrichter …).
@@ -1339,6 +1348,19 @@ model FinanceSettings {
   taxPurposesStatute       String?
   /// Mitgliedsbeiträge steuerlich abziehbar? Bei Sportvereinen nie (§ 10b Abs. 1 Satz 8 EStG) – Standard nein.
   membershipFeesDeductible Boolean        @default(false)
+  // --- Lastschrift (SEPA, Etappe 11) ------------------------------------------------------------
+  /// Gläubiger-Identifikationsnummer der Bundesbank: „DE98ZZZ09999999999“.
+  sepaCreditorId           String?
+  /// Name des Vereins, wie er auf den Kontoauszügen der Mitglieder steht (höchstens 70 Zeichen).
+  sepaCreditorName         String?
+  /// Konto, auf das eingezogen wird (Bankkonto des Kassenbuchs).
+  sepaAccountId            String?
+  /// IBAN dieses Kontos – verschlüsselt (AES-GCM, an den Verein gebunden), dazu maskiert zum Anzeigen.
+  sepaIbanEncrypted        String?
+  sepaIbanMasked           String?
+  sepaBic                  String?
+  /// So viele Tage vor dem Einzug erfährt der Zahler Betrag und Tag (Vorabankündigung, Standard 14).
+  sepaPrenotificationDays  Int            @default(14)
   updatedById              String?
   createdAt                DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime       @updatedAt @db.Timestamptz(3)
@@ -2108,6 +2130,43 @@ model BankTransaction {
   @@index([clubId, accountId, bookingDate])
   @@index([clubId, counterpartyIbanHash])
   @@index([clubId, importId])
+}
+
+/// Lastschriftmandat (Etappe 11, docs/adr/0016-lastschrift.md): ein Zahler erlaubt dem Verein, Beiträge per SEPA-
+/// Basislastschrift von seinem Konto einzuziehen. Referenz, Konto und Unterschrift bleiben, wie sie sind (ein neues Konto =
+/// neues Mandat); änderbar ist nur „widerrufen“ und wann zuletzt eingezogen wurde. Die IBAN steht nur verschlüsselt hier
+/// (dazu maskiert und als HMAC zum Wiedererkennen auf dem Kontoauszug). Höchstens ein geltendes Mandat je Mitglied.
+model SepaMandate {
+  id               String            @id @default(uuid(7))
+  clubId           String
+  memberId         String
+  /// Mandatsreferenz (eindeutig im Verein, höchstens 35 Zeichen, SEPA-Zeichensatz): „M-2026-0012“.
+  reference        String
+  signedOn         DateTime          @db.Date
+  /// Kontoinhaber, wie auf dem Mandat.
+  accountHolder    String
+  ibanEncrypted    String
+  ibanMasked       String
+  ibanHash         String
+  bic              String?
+  bankName         String?
+  status           SepaMandateStatus @default(ACTIVE)
+  /// Erster bzw. letzter Einzug (erster: danach Folgelastschrift; letzter: nach 36 Monaten ohne Einzug verfällt es).
+  firstCollectedOn DateTime?         @db.Date
+  lastCollectedOn  DateTime?         @db.Date
+  revokedAt        DateTime?         @db.Timestamptz(3)
+  revokedReason    String?
+  revokedById      String?
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  createdById      String?
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@unique([clubId, reference])
+  @@index([clubId, memberId])
+  @@index([clubId, ibanHash])
 }
 
 // ----------------------------------------------------------------------------

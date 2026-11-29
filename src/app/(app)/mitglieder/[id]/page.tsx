@@ -22,6 +22,7 @@ import { QualificationCard } from "@/modules/members/components/qualification-ca
 import { listMemberQualifications } from "@/modules/members/qualifications";
 import { getMember, getMemberHistory } from "@/modules/members/service";
 import { MemberFeeCard } from "@/modules/fees/components/member-fee-card";
+import { listMandates } from "@/modules/sepa/service";
 import { getMemberFee, memberFeeOptions } from "@/modules/fees/service";
 import { isAppError } from "@/server/errors";
 import { requirePageContext } from "@/server/tenancy/context";
@@ -60,7 +61,10 @@ export default async function MemberDetailPage({
     listMemberQualifications(ctx, id),
   ]);
   const ownPage = ctx.memberId === id;
-  const feeOptions = fee?.canManage ? await memberFeeOptions(ctx, id) : null;
+  const [feeOptions, mandates] = await Promise.all([
+    fee?.canManage ? memberFeeOptions(ctx, id) : null,
+    fee ? listMandates(ctx, id) : [],
+  ]);
   const name = `${member.firstName} ${member.lastName}`;
   const consentRows = CONSENT_ORDER.map((type) => {
     const state = member.private?.consents.find((c) => c.type === type);
@@ -265,7 +269,15 @@ export default async function MemberDetailPage({
         </div>
 
         <div className="grid content-start gap-6">
-          {fee && <MemberFeeCard memberId={id} memberName={name} info={fee} options={feeOptions} />}
+          {fee && (
+            <MemberFeeCard
+              memberId={id}
+              memberName={name}
+              info={fee}
+              options={feeOptions}
+              mandates={mandates}
+            />
+          )}
           <Card>
             <CardHeader>
               <CardTitle role="heading" aria-level={2}>
