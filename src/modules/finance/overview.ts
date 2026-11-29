@@ -26,6 +26,7 @@ import { monthLabel } from "./ledger-format";
 import { getDonationsPage } from "@/modules/donations/service";
 import { openBankCount } from "@/modules/bank/service";
 import { creditToApply } from "@/modules/fees/payments";
+import { dueReminders } from "@/modules/fees/reminders";
 import { feeRunDue } from "@/modules/fees/run";
 import { whoPays } from "@/modules/fees/service";
 import { getOpenPayments, unbookedPaidInvoiceCount, type OpenPayments } from "./service";
@@ -290,6 +291,7 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     recent,
     credit,
     bankOpen,
+    reminders,
   ] = await Promise.all([
     listAccounts(ctx),
     dailyBookingSums(ctx, today),
@@ -302,8 +304,24 @@ export async function getFinanceOverview(ctx: TenantContext): Promise<FinanceOve
     listEntries(ctx, { pageSize: RECENT_ENTRIES }),
     creditToApply(ctx),
     openBankCount(ctx),
+    dueReminders(ctx),
   ]);
   due.push(...donationInfo.due);
+  // Erinnerungen: Zahler mit überfälligen Beiträgen.
+  const remindCount = reminders?.payers.length ?? 0;
+  if (remindCount > 0)
+    due.push({
+      key: "reminders",
+      urgency: 32,
+      title:
+        remindCount === 1
+          ? "1 Zahler an Beiträge erinnern"
+          : `${remindCount} Zahler an Beiträge erinnern`,
+      detail: "Überfällige Beiträge – eine freundliche Nachricht je Zahler, per E-Mail oder Brief.",
+      tone: "warning",
+      href: "/finanzen/beitraege/erinnerungen",
+      actionLabel: canManage ? "Erinnerungen ansehen" : "Ansehen",
+    });
   // Kontoauszug: eingelesene Umsätze, die noch ins Kassenbuch gehören.
   if (bankOpen > 0)
     due.push({

@@ -21,5 +21,6 @@ Abweichungen von den üblichen Standardlösungen. Eine Entscheidung wird nicht g
 | 0014 | [Zahlungen auf Beiträge: Einnahme im Kassenbuch, Zuordnung zu Beiträgen, Rest als Guthaben](0014-zahlungen.md)           | gültig |
 | 0015 | [Kontoauszug: einlesen ohne Doppelte, Vorschläge, ein Klick ins Kassenbuch](0015-kontoauszug.md)                         | gültig |
 | 0016 | [Lastschrift: Mandate, Einzug als SEPA-Datei, Rücklastschriften](0016-lastschrift.md)                                    | gültig |
+| 0017 | [Erinnerungen und Mahnungen: je Zahler eine Nachricht, drei Stufen, Ausbuchen](0017-erinnerungen.md)                     | gültig |
 
 Vorlage für neue Einträge: Titel, Status, Kontext, Entscheidung, Folgen (Vor- und Nachteile, was nun zu beachten ist).

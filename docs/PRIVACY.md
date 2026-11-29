@@ -38,6 +38,11 @@ Rechtsberatung**; die rechtliche Bewertung (Rechtsgrundlagen, Datenschutzbeauftr
 gekürzter IBAN, Mandatsreferenz und Gläubiger-ID. Die SEPA-Datei für die Bank enthält die IBANs im Klartext – sie wird nur
 beim Herunterladen erzeugt (nicht gespeichert), jeder Abruf steht im Änderungsprotokoll.
 
+**Zahlungserinnerungen und Mahnungen:** Für überfällige Beiträge schickt der Kassenwart auf Klick eine E-Mail an den Zahler
+(Beitragsnummern, Beträge, Frist, Konto des Vereins – keine Bankdaten des Mitglieds); ohne E-Mail-Adresse druckt der Verein
+einen Brief mit der Anschrift aus den Stammdaten. Festgehalten werden je Beitrag Stufe, Weg (E-Mail oder Brief), Frist, wer
+und wann – sichtbar nur mit dem Recht „Finanzen ansehen“, aufbewahrt wie der Beitrag.
+
 **Nicht erhoben:** keine besonderen Kategorien (Art. 9) als eigene Felder, kein Tracking, keine Analyse- oder Werbedienste, keine
 Einbindung externer Inhalte (Schriften, Karten, Skripte). Die Anwendung lädt nichts von Drittanbietern nach.
 

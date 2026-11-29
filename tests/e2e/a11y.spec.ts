@@ -57,6 +57,7 @@ const adminPages = [
   "/finanzen/beitraege/familien",
   "/finanzen/beitraege/lauf",
   "/finanzen/beitraege/offen",
+  "/finanzen/beitraege/erinnerungen",
   "/finanzen/abschluss",
   "/finanzen/einstellungen",
   "/hilfe",

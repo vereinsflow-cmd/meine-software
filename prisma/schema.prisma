@@ -345,6 +345,12 @@ enum SepaSequence {
   RCUR
 }
 
+/// Wie eine Erinnerung verschickt wurde.
+enum ReminderChannel {
+  EMAIL
+  LETTER
+}
+
 enum CounterKind {
   LEDGER
   CHARGE
@@ -549,6 +555,7 @@ model Club {
   bankImports            BankImport[]
   bankTransactions       BankTransaction[]
   sepaMandates           SepaMandate[]
+  chargeReminders        ChargeReminder[]
   directDebitBatches     DirectDebitBatch[]
   directDebitItems       DirectDebitItem[]
   donors                 Donor[]
@@ -1385,6 +1392,13 @@ model FinanceSettings {
   sepaBic                  String?
   /// So viele Tage vor dem Einzug erfährt der Zahler Betrag und Tag (Vorabankündigung, Standard 14).
   sepaPrenotificationDays  Int            @default(14)
+  // --- Erinnerungen (Etappe 14) ----------------------------------------------------------------
+  /// Erinnert wird, wenn ein Beitrag so viele Tage überfällig ist …
+  reminderAfterDays        Int            @default(14)
+  /// … und danach frühestens wieder nach so vielen Tagen (nächste Stufe).
+  reminderIntervalDays     Int            @default(14)
+  /// Mahngebühr ab der Mahnung (Stufe 2) in Cent, 0 = keine.
+  dunningFeeCents          Int            @default(0)
   updatedById              String?
   createdAt                DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime       @updatedAt @db.Timestamptz(3)
@@ -1957,6 +1971,8 @@ model Charge {
   allocations  ChargeAllocation[]
   /// Lastschriften zu diesem Beitrag (Etappe 12).
   directDebits DirectDebitItem[]
+  /// Erinnerungen und Mahnungen zu diesem Beitrag (Etappe 14).
+  reminders    ChargeReminder[]
 
   @@unique([clubId, id])
   @@unique([clubId, year, number])
@@ -2276,6 +2292,28 @@ model DirectDebitItem {
   @@index([clubId, chargeId])
   @@index([clubId, endToEndId])
   @@index([clubId, mandateId])
+}
+
+/// Erinnerung bzw. Mahnung zu einem Beitrag (Etappe 14): Stufe (1 Zahlungserinnerung, 2 Mahnung, 3 letzte Mahnung),
+/// Weg (E-Mail, Brief), Frist, ggf. die berechnete Mahngebühr. Unveränderlich – die Geschichte bleibt nachvollziehbar.
+model ChargeReminder {
+  id            String          @id @default(uuid(7))
+  clubId        String
+  chargeId      String
+  payerMemberId String
+  level         Int
+  channel       ReminderChannel
+  deadline      DateTime        @db.Date
+  feeChargeId   String?
+  sentAt        DateTime        @default(now()) @db.Timestamptz(3)
+  sentById      String?
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  charge Charge @relation(fields: [clubId, chargeId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@index([clubId, chargeId])
+  @@index([clubId, payerMemberId, sentAt])
 }
 
 // ----------------------------------------------------------------------------

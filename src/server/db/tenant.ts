@@ -91,6 +91,7 @@ export const MODEL_SCOPE = {
   SepaMandate: "tenant",
   DirectDebitBatch: "tenant",
   DirectDebitItem: "tenant",
+  ChargeReminder: "tenant",
   Donor: "tenant",
   Donation: "tenant",
   DonationAttachment: "tenant",
