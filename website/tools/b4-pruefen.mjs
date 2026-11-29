@@ -22,10 +22,20 @@
 //     Bilder über dem Bildabstand); Laden mitten auf der Seite (Sprungmarke #funktionen, Neuladen mit
 //     wiederhergestellter Leseposition): sofort zusammengesetzt, nichts läuft; an jeder Stelle kein seitliches Scrollen,
 //     oben, dazwischen und am Ende kein Text außerhalb von Fenster oder Kasten
-//   - Bewegung beim Scrollen (seit Bau 2) an mehreren Stellen jeder Zeitleiste, berechnet wie in site.css (gepinnt:
-//     contain, sonst cover, die Kopfleiste abgezogen):
-//       Telefon: am Anfang gedreht, Bildschirm A, Feld der Glocke aus; am Ende gerade, Schichtliste, Feld sichtbar; am
-//       Rechner gepinnt; Telefon und Feld der Glocke verdecken nie die Textspalte (am Handy: stehen unter dem Text); Aussage: Wörter hellen nacheinander auf; Metall-„13“: neigt sich zwischen Ein- und Auslaufen;
+//   - Telefon (seit 29.11.2026 selbstlaufend, auf der Zeit; Rechner und Handy): vor der Schwelle (40 % seines Raums
+//     .tf-raum über dem unteren Fensterrand) gedreht, Bildschirm A, Feld der Glocke aus, nichts läuft; über der Schwelle
+//     (60 %) läuft es von selbst: nach 0,7 s alle drei Teile im Gleichschritt vorwärts, wirklich dazwischen (aufrichtend,
+//     Bildschirm im Überblenden, Glocke noch zu); je Bild mitgeschrieben: die Glocke öffnet erst, wenn das Telefon fast
+//     gerade steht, Telefon und Feld der Glocke verdecken nie die Textspalte (am Handy: stehen unter dem Text); danach
+//     gerade, Schichtliste, Feld sichtbar (Dauer 2,2–2,6 s); am Rechner klebt die Bühne in der kurzen Strecke unter der
+//     Kopfleiste und löst sich dahinter mit der Endlage; zwischen den Schwellen (30 %) bleibt alles, wie es ist; fast
+//     ganz unter dem Fensterrand (5 %) läuft es rückwärts in die Ausgangslage und beim nächsten Hinscrollen erneut ab;
+//     Sprung weit darüber bzw. darunter: gleich in Ausgangs- bzw. Endlage, nichts läuft; Laden mitten auf der Seite
+//     (Sprungmarke #finanzen, Neuladen in Kapitel 8 – unterhalb des Telefons): sofort in der Endlage, nichts läuft;
+//     Sprungmarke #unterwegs: steht der Raum dort zur Hälfte im Fenster, wartet es in der Ausgangslage und läuft kurz
+//     nach dem Laden ab (sonst – kleine Fenster, der Text füllt sie – bleibt es gedreht, nichts läuft)
+//   - Bewegung beim Scrollen (seit Bau 2) an mehreren Stellen jeder Zeitleiste, berechnet wie in site.css (cover, die
+//     Kopfleiste abgezogen): Aussage: Wörter hellen nacheinander auf; Metall-„13“: neigt sich zwischen Ein- und Auslaufen;
 //       an jeder Stelle kein seitliches Scrollen, an den Zwischenstufen kein Text außerhalb von Fenster oder Kasten
 //   - „Bewegung reduzieren“: Endlage überall, keine Animation an den Bühnen, Strecken eingeklappt (kein leerer Weg)
 // Dazu einmal je Browser: ohne JavaScript (Endlage, Strecken eingeklappt; Kapitel 4 ohne Reiter, alle 13 Felder
@@ -227,8 +237,6 @@ const dreiBilder = (page) => page.evaluate(() => new Promise((r) => requestAnima
 async function bewegungPruefen(page, w) {
   const f = [];
   const breit = w >= 900;
-  const kopf = 52;
-  const nah = (a, b, t = 1.5) => a !== null && Math.abs(a - b) <= t;
   const an = async (sel, art, p, ueberlauf = false) => {
     await page.evaluate((y) => window.scrollTo(0, y), await page.evaluate(stelle, [sel, art, p]));
     await dreiBilder(page);
@@ -244,25 +252,8 @@ async function bewegungPruefen(page, w) {
   // Explosion (auf der Zeit; Laden mitten auf der Seite am Ende dieser Prüfung)
   await explosionPruefen(page, f);
   let z;
-  // Telefon: am Rechner gepinnt (contain), am Handy cover
-  const tf = breit ? "contain" : "cover";
-  const [t0, t1] = breit ? [0, 1] : [0.05, 0.75];
-  // Text nie vom Telefon verdeckt: am Rechner bleibt es rechts der Textspalte, am Handy unter dem Text
-  const verdeckt = (z, wo) => {
-    if (breit ? z.tel.links < z.tel.textRechts - 1 : z.tel.oben < z.tel.textUnten - 1) f.push(`Telefon verdeckt ${wo} den Text (${JSON.stringify(z.tel)})`);
-  };
-  z = await an("[data-telefon]", tf, t0, true);
-  if (!(z.telefon > (breit ? 0.2 : 0.05) && z.bildB < 0.02 && z.glocke < 0.02)) f.push(`Telefon am Anfang nicht gedreht (${JSON.stringify({ telefon: z.telefon, bildB: z.bildB, glocke: z.glocke })})`);
-  verdeckt(z, "am Anfang");
-  if (breit) {
-    z = await an("[data-telefon]", tf, 0.45, true);
-    if (!nah(z.tfBuehne, kopf)) f.push(`Bühne des Telefons klebt nicht unter der Kopfleiste (oben ${z.tfBuehne})`);
-    if (!(z.telefon > 0.002 && z.telefon < 0.6)) f.push(`Telefon in der Mitte nicht im Aufrichten (${z.telefon})`);
-    verdeckt(z, "in der Mitte");
-  }
-  z = await an("[data-telefon]", tf, t1, true);
-  verdeckt(z, "am Ende");
-  if (!(z.telefon < 0.002 && z.bildB > 0.98 && z.glocke > 0.98)) f.push(`Telefon am Ende nicht gerade (${JSON.stringify({ telefon: z.telefon, bildB: z.bildB, glocke: z.glocke })})`);
+  // Telefon (auf der Zeit)
+  await telefonPruefen(page, f, breit);
   // Aussage
   z = await an("[data-aussage]", "cover", 0.05);
   if (!(z.worte[0] < 0.3 && z.worte.at(-1) < 0.3)) f.push(`Aussage am Anfang nicht dunkel (${z.worte[0]}, ${z.worte.at(-1)})`);
@@ -387,30 +378,205 @@ async function explosionPruefen(page, f) {
   return z;
 }
 
-// Laden mitten auf der Seite (Sprungmarke, Neuladen mit wiederhergestellter Leseposition): sofort zusammengesetzt,
-// ohne Ablauf; danach wieder die Startseite oben
+// Zustand der Animationen des Telefons (wie exAnimationen): Anzahl, wie viele laufen, je Animation der Stand im Sinne des
+// Hinlaufs (0 gedreht … Dauer gerade), Richtung, Dauer
+function tfAnimationen() {
+  const a = document.querySelector("[data-telefon]").getAnimations({ subtree: true }).filter((x) => "animationName" in x);
+  const d = a.length ? a[0].effect.getComputedTiming().endTime : 0;
+  const rueck = (x) => x.effect.getTiming().direction === "reverse" || x.playbackRate < 0;
+  return { n: a.length, laeuft: a.filter((x) => x.playState === "running").length, t: a.map((x) => (rueck(x) ? d - x.currentTime : x.currentTime)), r: a.map((x) => (rueck(x) ? -1 : 1)), d };
+}
+// warten, bis am Telefon nichts mehr läuft (höchstens 4 s)
+async function tfWarten(page, max = 4000) {
+  const t0 = Date.now();
+  let s = await page.evaluate(tfAnimationen);
+  while (s.laeuft && Date.now() - t0 < max) {
+    await page.waitForTimeout(80);
+    s = await page.evaluate(tfAnimationen);
+  }
+  return s;
+}
+// Scrollstand, bei dem der Raum des Telefons (.tf-raum) um den Anteil seiner Höhe über dem unteren Fensterrand steht –
+// gerechnet mit der ungepinnten Bühne (oben in der Strecke), wie bewegung.js
+function tfStelle(anteil) {
+  const s = document.querySelector("[data-telefon]");
+  const b = s.firstElementChild.getBoundingClientRect();
+  const r = s.querySelector(".tf-raum").getBoundingClientRect();
+  return Math.round(s.getBoundingClientRect().top + scrollY + r.top - b.top + anteil * r.height - innerHeight);
+}
+
+// Telefon, selbstlaufend: vor der Schwelle gedreht → über die Schwelle → läuft von selbst (je Bild mitgeschrieben) →
+// gerade → (Rechner) gepinnt und gelöst → Hysterese → rückwärts → erneut → Sprünge
+async function telefonPruefen(page, f, breit) {
+  const kopf = 52;
+  const nah = (a, b, t = 1.5) => a !== null && Math.abs(a - b) <= t;
+  const hin = async (y, warten, ueberlauf, wo) => {
+    await page.evaluate((yy) => window.scrollTo(0, yy), y);
+    if (warten) await page.waitForTimeout(warten);
+    await dreiBilder(page);
+    const z = await page.evaluate(zustand);
+    if (z.sw > z.cw) f.push(`Telefon ${wo}: seitliches Scrollen (${z.sw} > ${z.cw})`);
+    if (ueberlauf) {
+      const u = await page.evaluate(textUeberlauf);
+      if (u.length) f.push(`Telefon ${wo}: Text läuft über: ${u.slice(0, 3).join("; ")}`);
+    }
+    return z;
+  };
+  // Text nie vom Telefon verdeckt: am Rechner bleibt es rechts der Textspalte, am Handy unter dem Text
+  const verdeckt = (tel, wo) => {
+    if (breit ? tel.links < tel.textRechts - 1 : tel.oben < tel.textUnten - 1) f.push(`Telefon verdeckt ${wo} den Text (${JSON.stringify(tel)})`);
+  };
+  const gedreht = (z) => z.telefon > (breit ? 0.2 : 0.05) && z.bildB < 0.02 && z.glocke < 0.02;
+  const gerade = (z) => z.telefon < 0.002 && z.bildB > 0.98 && z.glocke > 0.98;
+  const kurzT = (z) => JSON.stringify({ telefon: +z.telefon.toFixed(3), bildB: +z.bildB.toFixed(2), glocke: +z.glocke.toFixed(2) });
+  const gleichschritt = (s) => s.n === 3 && Math.max(...s.t) - Math.min(...s.t) <= 2 && new Set(s.r).size === 1;
+  const stelle40 = await page.evaluate(tfStelle, 0.4);
+  // vor der Schwelle: Ausgangslage, nichts läuft
+  let z = await hin(stelle40, 300, true, "vor der Schwelle");
+  let s = await page.evaluate(tfAnimationen);
+  if (s.n !== 3 || s.laeuft || !gedreht(z)) f.push(`Telefon vor der Schwelle nicht in der Ausgangslage (${kurzT(z)}, ${s.laeuft}/${s.n} laufen)`);
+  verdeckt(z.tel, "am Anfang");
+  const start = z.telefon;
+  // über die Schwelle: läuft von selbst. Im Browser je Bild mitschreiben (Abweichung von gerade, Deckkraft von Glocke und
+  // Bildschirm B, Lage gegenüber der Textspalte) und nach 0,7 s den Stand der Animationen festhalten
+  const spur = await page.evaluate(
+    (y) =>
+      new Promise((fertig) => {
+        const q = (sel) => document.querySelector(sel);
+        // wie tfAnimationen (die Content-Security-Policy erlaubt hier kein eval)
+        const animStand = () => {
+          const a = q("[data-telefon]").getAnimations({ subtree: true }).filter((x) => "animationName" in x);
+          const d = a.length ? a[0].effect.getComputedTiming().endTime : 0;
+          const rueck = (x) => x.effect.getTiming().direction === "reverse" || x.playbackRate < 0;
+          return { n: a.length, laeuft: a.filter((x) => x.playState === "running").length, t: a.map((x) => (rueck(x) ? d - x.currentTime : x.currentTime)), r: a.map((x) => (rueck(x) ? -1 : 1)), d };
+        };
+        const abw = () => {
+          const t = getComputedStyle(q(".telefon")).transform;
+          if (t === "none") return 0;
+          const m = new DOMMatrixReadOnly(t);
+          return Math.max(...[m.m11 - 1, m.m12, m.m13, m.m14, m.m21, m.m22 - 1, m.m23, m.m24, m.m31, m.m32, m.m33 - 1, m.m34].map(Math.abs));
+        };
+        const lage = () => {
+          const r = q(".telefon").getBoundingClientRect();
+          const g = q(".glockenfeld").getBoundingClientRect();
+          const t = q(".tf-text").getBoundingClientRect();
+          return { links: Math.min(r.left, Number(getComputedStyle(q(".glockenfeld")).opacity) > 0.01 ? g.left : Infinity), oben: r.top, textRechts: t.right, textUnten: t.bottom };
+        };
+        const bilder = [];
+        let mitte = null;
+        window.scrollTo(0, y);
+        const t0 = performance.now();
+        const bild = () => {
+          const t = performance.now() - t0;
+          const z = { t, telefon: abw(), glocke: Number(getComputedStyle(q(".glockenfeld")).opacity), bildB: Number(getComputedStyle(q(".telefon-bild-b")).opacity), tel: lage() };
+          bilder.push(z);
+          if (!mitte && t >= 700) mitte = { z, s: animStand() };
+          if (t < 3000) requestAnimationFrame(bild);
+          else fertig({ bilder, mitte });
+        };
+        requestAnimationFrame(bild);
+      }),
+    await page.evaluate(tfStelle, 0.6),
+  );
+  const { mitte } = spur;
+  s = mitte.s;
+  if (!(s.laeuft === s.n && gleichschritt(s) && s.r[0] === 1 && s.t[0] > 550 && s.t[0] < 1100)) f.push(`Telefon läuft über der Schwelle nicht von selbst bzw. nicht im Gleichschritt (${s.laeuft}/${s.n} laufen, Zeiten ${s.t.map(Math.round).join("/")} ms, Richtung ${s.r[0]})`);
+  if (!(mitte.z.telefon > 0.002 && mitte.z.telefon < start * 0.5 && mitte.z.bildB > 0.02 && mitte.z.bildB < 0.98 && mitte.z.glocke < 0.02)) f.push(`Telefon nach 0,7 s nicht dazwischen (${kurzT(mitte.z)}, Anfang ${start.toFixed(3)})`);
+  const auf = spur.bilder.find((b) => b.glocke > 0.01);
+  if (!auf || auf.telefon > 0.02 || auf.t < 1100) f.push(`Feld der Glocke öffnet, bevor das Telefon gerade steht (${auf ? `nach ${Math.round(auf.t)} ms bei Abweichung ${auf.telefon.toFixed(3)}` : "gar nicht"})`);
+  for (const b of spur.bilder) verdeckt(b.tel, `nach ${Math.round(b.t)} ms`);
+  s = await tfWarten(page);
+  z = await hin(await page.evaluate(tfStelle, 0.6), 0, true, "am Ende");
+  if (s.laeuft || !gerade(z)) f.push(`Telefon am Ende nicht gerade (${kurzT(z)}, laufen noch ${s.laeuft})`);
+  if (s.d < 2200 || s.d > 2600) f.push(`Dauer des Telefons ${s.d} ms (erwartet 2,2–2,6 s)`);
+  verdeckt(z.tel, "am Ende");
+  if (breit) {
+    // kurze Strecke: Bühne klebt unter der Kopfleiste, dahinter gelöst – die Endlage bleibt
+    z = await hin(await page.evaluate(stelle, ["[data-telefon]", "contain", 0.5]), 80, true, "gepinnt");
+    if (!nah(z.tfBuehne, kopf)) f.push(`Bühne des Telefons klebt nicht unter der Kopfleiste (oben ${z.tfBuehne})`);
+    if (!gerade(z)) f.push(`Telefon gepinnt nicht in der Endlage (${kurzT(z)})`);
+    z = await hin(await page.evaluate(stelle, ["[data-telefon]", "contain", 1.25]), 80, false, "gelöst");
+    s = await page.evaluate(tfAnimationen);
+    if (!(z.tfBuehne < kopf - 20 && gerade(z) && !s.laeuft)) f.push(`Telefon danach nicht gelöst oder nicht in der Endlage (oben ${z.tfBuehne}, ${kurzT(z)})`);
+  }
+  // zwischen den Schwellen: alles bleibt, wie es ist
+  z = await hin(await page.evaluate(tfStelle, 0.3), 300, false, "zwischen den Schwellen");
+  s = await page.evaluate(tfAnimationen);
+  if (s.laeuft || !gerade(z)) f.push(`Telefon zwischen den Schwellen nicht ruhig in der Endlage (${kurzT(z)}, ${s.laeuft} laufen)`);
+  // fast ganz unter dem Fensterrand: läuft rückwärts in die Ausgangslage
+  z = await hin(await page.evaluate(tfStelle, 0.05), 600, false, "rückwärts");
+  s = await page.evaluate(tfAnimationen);
+  if (!(s.laeuft === s.n && s.n === 3 && s.r[0] === -1 && s.t[0] > 1400 && s.t[0] < 2100)) f.push(`Telefon läuft unten nicht rückwärts (${s.laeuft}/${s.n} laufen, Stand ${Math.round(s.t[0])} ms, Richtung ${s.r[0]})`);
+  s = await tfWarten(page);
+  z = await hin(await page.evaluate(tfStelle, 0.05), 0, false, "rückwärts am Ende");
+  if (s.laeuft || !gedreht(z)) f.push(`Telefon nach dem Rückwärtslauf nicht in der Ausgangslage (${kurzT(z)})`);
+  // erneut hin: läuft wieder ab
+  z = await hin(await page.evaluate(tfStelle, 0.6), 400, false, "erneut");
+  s = await page.evaluate(tfAnimationen);
+  if (!(s.laeuft === s.n && s.r[0] === 1)) f.push(`Telefon läuft beim nächsten Hinscrollen nicht erneut ab (${s.laeuft}/${s.n} laufen, Richtung ${s.r[0]})`);
+  s = await tfWarten(page);
+  z = await hin(await page.evaluate(tfStelle, 0.6), 0, false, "erneut am Ende");
+  if (s.laeuft || !gerade(z)) f.push(`Telefon nach dem erneuten Ablauf nicht gerade (${kurzT(z)})`);
+  // Sprünge: weit darüber → gleich gedreht, weit darunter (Kapitel 8) → gleich gerade, nichts läuft
+  z = await hin(await page.evaluate(tfStelle, -1.5), 0, false, "Sprung darüber");
+  s = await page.evaluate(tfAnimationen);
+  if (s.laeuft || !gedreht(z)) f.push(`Telefon nach Sprung weit darüber nicht gleich in der Ausgangslage (${kurzT(z)}, ${s.laeuft} laufen)`);
+  z = await hin(await page.evaluate(() => Math.round(document.querySelector(".k08").getBoundingClientRect().top + scrollY)), 0, false, "Sprung darunter");
+  s = await page.evaluate(tfAnimationen);
+  if (s.laeuft || !gerade(z)) f.push(`Telefon nach Sprung weit darunter nicht gleich in der Endlage (${kurzT(z)}, ${s.laeuft} laufen)`);
+}
+
+// Laden mitten auf der Seite (Sprungmarke, Neuladen mit wiederhergestellter Leseposition): Explosion sofort
+// zusammengesetzt, ohne Ablauf. Telefon: liegt es darunter (#funktionen, Kapitel 4), gedreht; liegt die Leseposition
+// darunter (#finanzen, Kapitel 8), sofort gerade – je ohne Ablauf; steht es beim Laden im Fenster (#unterwegs), wartet es
+// gedreht und läuft kurz nach dem Laden ab. Danach wieder die Startseite oben.
 async function mittenLaden(page, f) {
-  for (const [wo, laden] of [
-    ["Sprungmarke #funktionen", () => page.goto(URL0 + "#funktionen", { waitUntil: "load" })],
-    [
-      "Neuladen mitten auf der Seite",
-      async () => {
-        await page.goto(URL0, { waitUntil: "load" });
-        await page.evaluate(() => window.scrollTo(0, Math.round(document.querySelector(".k04").getBoundingClientRect().top + scrollY)));
-        await page.waitForTimeout(600); // WebKit merkt sich die Leseposition erst nach einer Weile (150 ms: noch nicht)
-        await page.reload({ waitUntil: "load" });
-      },
-    ],
+  const neuladen = (sel) => async () => {
+    await page.goto(URL0, { waitUntil: "load" });
+    await page.evaluate((s) => window.scrollTo(0, Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)), sel);
+    await page.waitForTimeout(600); // WebKit merkt sich die Leseposition erst nach einer Weile (150 ms: noch nicht)
+    await page.reload({ waitUntil: "load" });
+  };
+  // wirklich laden (von der Startseite aus wäre es nur ein Sprung im selben Dokument)
+  const sprungLaden = async (marke) => {
+    await page.goto("about:blank");
+    await page.goto(URL0 + marke, { waitUntil: "load" });
+  };
+  const gedreht = (z) => z.telefon > 0.05 && z.bildB < 0.02 && z.glocke < 0.02;
+  const gerade = (z) => z.telefon < 0.002 && z.bildB > 0.98 && z.glocke > 0.98;
+  const kurzT = (z) => JSON.stringify({ telefon: +z.telefon.toFixed(3), bildB: +z.bildB.toFixed(2), glocke: +z.glocke.toFixed(2) });
+  for (const [wo, laden, erwartet] of [
+    ["Sprungmarke #funktionen", () => page.goto(URL0 + "#funktionen", { waitUntil: "load" }), "gedreht"],
+    ["Neuladen mitten auf der Seite", neuladen(".k04"), "gedreht"],
+    ["Sprungmarke #finanzen", () => sprungLaden("#finanzen"), "gerade"],
+    ["Neuladen hinter dem Telefon", neuladen(".k08"), "gerade"],
+    ["Sprungmarke #unterwegs", () => sprungLaden("#unterwegs"), "ablauf"],
   ]) {
     await laden();
     await dreiBilder(page);
+    // #unterwegs: läuft nur ab, wenn der Raum des Telefons dort zur Hälfte im Fenster steht (in kleinen Fenstern füllt
+    // der Text das Fenster – dann bleibt es gedreht, bis man weiterscrollt)
+    const tf = erwartet === "ablauf" && !(await page.evaluate((s) => scrollY > s, await page.evaluate(tfStelle, 0.5))) ? "gedreht" : erwartet;
     const s1 = await page.evaluate(exAnimationen);
+    const t1 = await page.evaluate(tfAnimationen);
+    const z1 = await page.evaluate(zustand);
     await page.waitForTimeout(400);
     const s2 = await page.evaluate(exAnimationen);
+    const t2 = await page.evaluate(tfAnimationen);
     const z = await page.evaluate(zustand);
     const y = await page.evaluate(() => scrollY);
     if (y < 200) f.push(`${wo}: Leseposition ${y} px (erwartet mitten auf der Seite)`);
     if (s1.laeuft || s2.laeuft || !zusammen(z) || Math.min(...s2.t) < s2.d) f.push(`${wo}: nicht sofort zusammengesetzt (${s1.laeuft}/${s2.laeuft} laufen, ${kurz(z)})`);
+    if (tf === "ablauf") {
+      // beim Laden gedreht und ruhig, kurz danach (frei nach 300 ms) läuft es, am Ende gerade
+      if (t1.laeuft || !gedreht(z1)) f.push(`${wo}: Telefon wartet beim Laden nicht gedreht (${kurzT(z1)}, ${t1.laeuft} laufen)`);
+      if (t2.laeuft !== t2.n || t2.r[0] !== 1) f.push(`${wo}: Telefon läuft kurz nach dem Laden nicht ab (${t2.laeuft}/${t2.n} laufen)`);
+      const t3 = await tfWarten(page);
+      const z3 = await page.evaluate(zustand);
+      if (t3.laeuft || !gerade(z3)) f.push(`${wo}: Telefon nach dem Ablauf nicht gerade (${kurzT(z3)})`);
+    } else if (t1.laeuft || t2.laeuft || !(tf === "gerade" ? gerade(z1) && gerade(z) : gedreht(z1) && gedreht(z))) {
+      f.push(`${wo}: Telefon nicht sofort ${tf} (${t1.laeuft}/${t2.laeuft} laufen, ${kurzT(z)})`);
+    }
   }
   await page.goto(URL0, { waitUntil: "load" });
 }
