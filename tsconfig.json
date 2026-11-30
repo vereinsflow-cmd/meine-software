@@ -41,14 +41,18 @@
     "**/*.mts",
     ".next-e2e/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
+    ".next-leer/types/**/*.ts",
+    ".next-leer/dev/types/**/*.ts",
     ".next-build-check/types/**/*.ts",
     ".next-build-check/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
+    "werbevideo",
     ".local",
     "storage",
     ".next-e2e",
+    ".next-leer",
     "playwright-report",
     "test-results"
   ]

@@ -49,8 +49,11 @@ export const MODEL_SCOPE = {
   Group: "tenant",
   GroupMember: "tenant",
   Consent: "tenant",
+  MemberQualification: "tenant",
+  MembershipApplication: "tenant",
   Event: "tenant",
   EventParticipant: "tenant",
+  EventAttendance: "tenant",
   EventShift: "tenant",
   ShiftAssignment: "tenant",
   Task: "tenant",
@@ -62,6 +65,41 @@ export const MODEL_SCOPE = {
   DocumentFolder: "tenant",
   Document: "tenant",
   Invoice: "tenant",
+  FinanceSettings: "tenant",
+  FinanceAccount: "tenant",
+  FinanceCategory: "tenant",
+  FinanceCounter: "tenant",
+  LedgerEntry: "tenant",
+  LedgerLine: "tenant",
+  LedgerAttachment: "tenant",
+  FinancePeriodClose: "tenant",
+  CashCount: "tenant",
+  MemberStatusChange: "tenant",
+  FeeType: "tenant",
+  FeeRate: "tenant",
+  MemberFinance: "tenant",
+  MemberFeeAssignment: "tenant",
+  FeeFamily: "tenant",
+  FeeFamilyMember: "tenant",
+  FeeRun: "tenant",
+  Charge: "tenant",
+  ChargeLine: "tenant",
+  ChargeCoverage: "tenant",
+  FeePayment: "tenant",
+  ChargeAllocation: "tenant",
+  BankImport: "tenant",
+  BankTransaction: "tenant",
+  SepaMandate: "tenant",
+  DirectDebitBatch: "tenant",
+  DirectDebitItem: "tenant",
+  ChargeReminder: "tenant",
+  Donor: "tenant",
+  Donation: "tenant",
+  DonationAttachment: "tenant",
+  DonationReceipt: "tenant",
+  DonationReceiptItem: "tenant",
+  FinanceBudget: "tenant",
+  FinancePurge: "tenant",
   SupportTicket: "tenant",
   CalendarFeedToken: "tenant",
   AuditLog: "tenant",
@@ -288,3 +326,16 @@ export type TenantDb = Omit<
 
 /** Transaktions-Client (gleiche Methoden wie TenantDb, ohne Transaktions-/Verbindungsfunktionen). */
 export type TenantTx = Parameters<Parameters<TenantDb["$transaction"]>[0]>[0];
+
+/**
+ * Sperre bis zum Ende der Transaktion für einen fachlichen Schlüssel eines Vereins (Advisory-Lock der Datenbank). Für
+ * Prüfungen, die kein Unique-Index absichern kann – etwa „gibt es im Verein schon ein Mitglied mit dieser E-Mail?“ (die
+ * Adresse ist bei Mitgliedern bewusst nicht eindeutig): Unter READ COMMITTED sähe eine zweite, gleichzeitige Transaktion
+ * das noch nicht festgeschriebene Ergebnis der ersten nicht. Mit derselben Sperre wartet sie und prüft danach gegen den
+ * festgeschriebenen Stand. Rohes SQL bleibt im Mandanten-Client sonst gesperrt (siehe `TenantDb`); hier ist es auf diese
+ * eine Anweisung mit gebundenem Wert begrenzt und liest oder ändert keine Vereinsdaten. Der Verein gehört zum Schlüssel,
+ * damit sich Vereine nie gegenseitig ausbremsen.
+ */
+export async function lockUntilCommit(tx: TenantTx, clubId: string, key: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${clubId}:${key}`}))`;
+}

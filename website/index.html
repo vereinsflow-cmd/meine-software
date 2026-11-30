@@ -2,50 +2,94 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>VereinsFlow – Vereinsverwaltung mit Helferplanung</title>
-  <meta name="description" content="VereinsFlow bringt Vereinsarbeit in Fluss: Mitglieder, Veranstaltungen, Helferschichten, Aufgaben und Nachrichten an einem Ort – sicher, mobil nutzbar und auf Deutsch.">
+  <meta name="description" content="Vereinsverwaltung mit Helferplanung: Mitglieder, Termine und Schichten an einem Ort. Helfer tragen sich selbst ein, der Vorstand sieht, wo jemand fehlt.">
   <link rel="canonical" href="https://vereins-flow.com/">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#03060f">
+  <meta name="color-scheme" content="dark">
 
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="favicon.ico" sizes="48x48">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="favicon.svg?v=2026112802" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico?v=2026112802" sizes="48x48">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026112801">
+  <link rel="manifest" href="site.webmanifest?v=2026112802">
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_DE">
   <meta property="og:site_name" content="VereinsFlow">
-  <meta property="og:title" content="VereinsFlow – Bringt Vereinsarbeit in Fluss">
-  <meta property="og:description" content="Mitglieder, Veranstaltungen, Helferschichten, Aufgaben und Nachrichten an einem Ort – sicher, mobil nutzbar und auf Deutsch.">
+  <meta property="og:title" content="VereinsFlow – Vereinsverwaltung mit Helferplanung">
+  <meta property="og:description" content="Vereinsverwaltung mit Helferplanung: Mitglieder, Termine und Schichten an einem Ort. Helfer tragen sich selbst ein, der Vorstand sieht, wo jemand fehlt. Für Sport-, Kultur- und Fördervereine.">
   <meta property="og:url" content="https://vereins-flow.com/">
-  <meta property="og:image" content="https://vereins-flow.com/assets/img/og-image.png?v=20260927">
+  <meta property="og:image" content="https://vereins-flow.com/assets/img/og-image.png?v=2026112801">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="VereinsFlow – Bringt Vereinsarbeit in Fluss">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VereinsFlow – Vereinsverwaltung mit Helferplanung">
+  <meta name="twitter:description" content="Vereinsverwaltung mit Helferplanung: Mitglieder, Termine und Schichten an einem Ort. Helfer tragen sich selbst ein, der Vorstand sieht, wo jemand fehlt. Für Sport-, Kultur- und Fördervereine.">
 
   <script src="assets/js/frueh.js?v=20260927-2"></script>
-  <link rel="stylesheet" href="assets/css/site.css?v=20260927-2">
-  <script src="assets/js/site.js?v=20260927-2" defer></script>
+  <link rel="stylesheet" href="assets/css/site.css?v=2026112907">
+  <script src="assets/js/site.js?v=2026112907" defer></script>
+  <script src="assets/js/bewegung.js?v=2026112907" defer></script>
+  <script src="assets/js/funktionen.js?v=2026112907" defer></script>
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "VereinsFlow",
-    "url": "https://vereins-flow.com/",
-    "applicationCategory": "BusinessApplication",
-    "operatingSystem": "Web",
-    "inLanguage": "de",
-    "description": "Webanwendung für die Vereinsverwaltung: Mitglieder, Abteilungen, Veranstaltungen, Helferschichten, Aufgaben, Kalender, Nachrichten und Dokumente mit zentraler Suche, Rollen, Rechten und DSGVO-Funktionen."
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://vereins-flow.com/#website",
+        "name": "VereinsFlow",
+        "url": "https://vereins-flow.com/",
+        "inLanguage": "de",
+        "publisher": { "@id": "https://vereins-flow.com/#organisation" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://vereins-flow.com/#organisation",
+        "name": "VereinsFlow",
+        "legalName": "VereinsFlow GbR",
+        "url": "https://vereins-flow.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://vereins-flow.com/apple-touch-icon.png?v=2026112801",
+          "width": 180,
+          "height": 180
+        },
+        "email": "kontakt@vereins-flow.com",
+        "telephone": "+49 176 56792302",
+        "address": {
+          "@type": "PostalAddress",
+          "postalCode": "45711",
+          "addressLocality": "Datteln",
+          "addressRegion": "Nordrhein-Westfalen",
+          "addressCountry": "DE"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://vereins-flow.com/#software",
+        "name": "VereinsFlow",
+        "url": "https://vereins-flow.com/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "de",
+        "description": "Webanwendung für die Vereinsverwaltung: Mitglieder, Abteilungen, Veranstaltungen, Helferschichten, Aufgaben, Kalender, Nachrichten, Dokumente und Finanzen mit zentraler Suche, Rollen, Rechten und DSGVO-Funktionen.",
+        "publisher": { "@id": "https://vereins-flow.com/#organisation" }
+      }
+    ]
   }
   </script>
 </head>
 <body id="top">
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
 
-<!-- Symbole: lucide (ISC-Lizenz), dieselbe Bibliothek wie in der Anwendung -->
+<!-- Symbole: lucide (ISC-Lizenz), dieselbe Bibliothek wie in der Anwendung; dazu das Zeichen auf Deckel und Rückseite der
+     Geräte und die Statusleiste der Telefon-Rahmen (wörtlich wie bisher). Verläufe für Symbole: #ig-verlauf (Instagram in
+     der Fußzeile) und #fn-verlauf (Logo-Verlauf Grün → Türkis → Blau für Kapitel 4, in Einheiten des Symbols 0–24, damit
+     auch gerade Striche den Verlauf tragen) -->
 <svg class="sprite" aria-hidden="true" focusable="false">
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
   <symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
@@ -56,804 +100,780 @@
   <symbol id="i-message-square" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
   <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
   <symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
   <symbol id="i-life-buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></symbol>
-  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
   <symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
-  <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-lock-keyhole" viewBox="0 0 24 24"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></symbol>
-  <symbol id="i-rotate-ccw-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
-  <symbol id="i-file-check" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></symbol>
-  
-  
-  
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
-  <symbol id="i-user-cog" viewBox="0 0 24 24"><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m14.305 16.53.923-.382"/><path d="m15.228 13.852-.923-.383"/><path d="m16.852 12.228-.383-.923"/><path d="m16.852 17.772-.383.924"/><path d="m19.148 12.228.383-.923"/><path d="m19.53 18.696-.382-.924"/><path d="m20.772 13.852.924-.383"/><path d="m20.772 16.148.924.383"/><circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/></symbol>
-  <symbol id="i-user-star" viewBox="0 0 24 24"><path d="M10 15H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M18 12.6l1.18 2.98 3.2.2-2.47 2.04.8 3.1L18 19.2l-2.7 1.72.8-3.1-2.47-2.04 3.2-.2z"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+  <linearGradient id="ig-verlauf" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop offset="0" stop-color="#feda75"/><stop offset=".3" stop-color="#fa7e1e"/><stop offset=".55" stop-color="#d62976"/><stop offset=".8" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
+  <linearGradient id="fn-verlauf" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#34d399"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#3a6bea"/></linearGradient>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol>
+  <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
-  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16"/><path d="M4 16h16"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
-  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-  
-  
-  
-  
-  <!-- Zeichen von VereinsFlow (die beiden Kreise aus dem Logo), einfarbig für die Rückseiten der Geräte -->
-  <symbol id="i-mark" viewBox="655 290 451 261"><circle cx="785.5" cy="420.5" r="130.5" fill="currentColor" stroke="none" fill-opacity="0.8"/><circle cx="975.5" cy="420.5" r="130.5" fill="currentColor" stroke="none" fill-opacity="0.45"/><path d="M880.5 331.03A130.5 130.5 0 0 0 880.5 509.97A130.5 130.5 0 0 0 880.5 331.03Z" fill="currentColor" stroke="none"/></symbol>
-  <!-- Zeichen spiegelpoliert für den Deckel des Laptops: metallischer Verlauf mit Glanzband -->
-  <linearGradient id="g-mirror" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#c9ced4"/><stop offset=".5" stop-color="#9aa0a8"/><stop offset=".62" stop-color="#b3b8bf"/><stop offset="1" stop-color="#8a9098"/></linearGradient>
-  <symbol id="i-mark-mirror" viewBox="655 290 451 261"><circle cx="785.5" cy="420.5" r="130.5" fill="url(#g-mirror)"/><circle cx="975.5" cy="420.5" r="130.5" fill="url(#g-mirror)" fill-opacity="0.62"/><path d="M880.5 331.03A130.5 130.5 0 0 0 880.5 509.97A130.5 130.5 0 0 0 880.5 331.03Z" fill="#7e848c"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+  <!-- Zeichen von VereinsFlow: das Zeichen „Punktring“ aus dem Logo-Paket (docs/brand/vereinsflow-logo-paket) –
+       Punktring als Sprechblase mit Lücke unten links und drei Zipfel-Punkten, in der Mitte der Kleeblatt-Knoten. Wie bei
+       den Geräten großer Marken einfarbig im Material des Geräts statt im Farbverlauf des Logos. Ring-Stufe nach der
+       gezeichneten Größe (Tabelle im Logo-Paket): Auf dem Deckel ist das Zeichen bei 1440 px Fensterbreite etwa
+       38–43 px hoch (2-fach: 77–87 Gerätepixel), bei 390 px etwa 19–22 px (3-fach: 58–66) – also P3
+       (drei Ringe); auf der Rückseite des Telefons etwa 27 bzw. 12 px (2-fach 53, 3-fach 37 Gerätepixel) –
+       also P1 (ein Ring), sonst verschwömmen die Punkte. Spiegelpoliert für den Deckel: ein gemeinsamer Metallverlauf
+       mit dunklerem Band (er beginnt etwas über dem Zeichen, damit die oberen Punkte im hellen Aluminium nicht
+       verschwinden), der Knoten dunkler wie früher der Punkt des V, an den Rändern eine feine Lichtkante. Die Punkte
+       tragen viel weniger Fläche als das V: Der Verlauf ist 20 % dunkler als beim V, die Punkte haben eine Kontur
+       von 2,5 Einheiten (wie früher die Flächen des V) – sonst wären die Ringe bei 390 px nur ein grauer Schleier. Kanten weich
+       über eine leichte Unschärfe im Zeichen (f-mark-soft) statt einer harten Kontur: Schräg gesehen wird der Deckel
+       verkürzt gezeichnet, eine harte Kante zerfiele dabei in Punkte. viewBox im Seitenverhältnis von .device-mark
+       (451 : 261), Mitte 0/0; das Zeichen ist 92 % (Rückseite 95 %) so hoch wie die viewBox und sitzt mittig nach
+       seiner Begrenzung (optisch so groß wie das frühere V). Erzeugt mit dem Generator des Logo-Pakets (lib.mjs, KLEIN.P3 und KLEIN.P1). -->
+  <defs><g id="p-mark-p3-punkte"><circle cx="-92.36" cy="37.69" r="7.6"/><circle cx="-99.45" cy="17.21" r="7.6"/><circle cx="-102.06" cy="-4.3" r="7.6"/><circle cx="-100.08" cy="-25.88" r="7.6"/><circle cx="-93.58" cy="-46.55" r="7.6"/><circle cx="-82.87" cy="-65.39" r="7.6"/><circle cx="-68.42" cy="-81.54" r="7.6"/><circle cx="-50.88" cy="-94.28" r="7.6"/><circle cx="-31.06" cy="-103.03" r="7.6"/><circle cx="-9.83" cy="-107.4" r="7.6"/><circle cx="11.84" cy="-107.19" r="7.6"/><circle cx="32.98" cy="-102.41" r="7.6"/><circle cx="52.63" cy="-93.28" r="7.6"/><circle cx="69.92" cy="-80.21" r="7.6"/><circle cx="84.05" cy="-63.78" r="7.6"/><circle cx="94.4" cy="-44.74" r="7.6"/><circle cx="100.49" cy="-23.94" r="7.6"/><circle cx="102.06" cy="-2.33" r="7.6"/><circle cx="99.04" cy="19.13" r="7.6"/><circle cx="91.55" cy="39.47" r="7.6"/><circle cx="79.94" cy="57.77" r="7.6"/><circle cx="64.72" cy="73.2" r="7.6"/><circle cx="46.6" cy="85.08" r="7.6"/><circle cx="26.37" cy="92.86" r="7.6"/><circle cx="4.96" cy="96.2" r="7.6"/><circle cx="-16.68" cy="94.94" r="7.6"/><circle cx="-37.56" cy="89.15" r="7.6"/><circle cx="-74.1" cy="29.1" r="6.65"/><circle cx="-80.62" cy="8.61" r="6.65"/><circle cx="-81.58" cy="-12.88" r="6.65"/><circle cx="-76.92" cy="-33.87" r="6.65"/><circle cx="-66.96" cy="-52.93" r="6.65"/><circle cx="-52.38" cy="-68.74" r="6.65"/><circle cx="-34.19" cy="-80.21" r="6.65"/><circle cx="-13.64" cy="-86.55" r="6.65"/><circle cx="7.85" cy="-87.32" r="6.65"/><circle cx="28.81" cy="-82.47" r="6.65"/><circle cx="47.78" cy="-72.34" r="6.65"/><circle cx="63.45" cy="-57.62" r="6.65"/><circle cx="74.76" cy="-39.32" r="6.65"/><circle cx="80.91" cy="-18.72" r="6.65"/><circle cx="81.49" cy="2.78" r="6.65"/><circle cx="76.46" cy="23.69" r="6.65"/><circle cx="66.15" cy="42.57" r="6.65"/><circle cx="51.29" cy="58.11" r="6.65"/><circle cx="32.89" cy="69.25" r="6.65"/><circle cx="12.23" cy="75.22" r="6.65"/><circle cx="-9.27" cy="75.61" r="6.65"/><circle cx="-30.13" cy="70.38" r="6.65"/><circle cx="-56.91" cy="21.01" r="5.82"/><circle cx="-62.62" cy="0.14" r="5.82"/><circle cx="-60.92" cy="-21.43" r="5.82"/><circle cx="-52.02" cy="-41.15" r="5.82"/><circle cx="-36.96" cy="-56.68" r="5.82"/><circle cx="-17.53" cy="-66.2" r="5.82"/><circle cx="3.97" cy="-68.58" r="5.82"/><circle cx="25.01" cy="-63.53" r="5.82"/><circle cx="43.1" cy="-51.65" r="5.82"/><circle cx="56.09" cy="-34.35" r="5.82"/><circle cx="62.45" cy="-13.67" r="5.82"/><circle cx="61.43" cy="7.95" r="5.82"/><circle cx="53.15" cy="27.94" r="5.82"/><circle cx="38.59" cy="43.94" r="5.82"/><circle cx="19.47" cy="54.06" r="5.82"/><circle cx="-1.95" cy="57.11" r="5.82"/><circle cx="-23.14" cy="52.72" r="5.82"/><circle cx="-60.32" cy="79.51" r="8.79"/><circle cx="-75.64" cy="95.66" r="7.36"/><circle cx="-90.13" cy="108.95" r="6.05"/></g><path id="p-mark-p3-knoten" d="M0.02 -17.06C3.26 -17.06 6.5 -16.76 9.64 -16.17C12.79 -15.59 15.84 -14.71 18.7 -13.59C21.57 -12.46 24.26 -11.08 26.69 -9.49C29.12 -7.91 31.29 -6.13 33.15 -4.21C35 -2.29 36.54 -0.23 37.73 1.87C38.91 3.98 39.74 6.14 40.2 8.28C40.66 10.41 40.74 12.51 40.47 14.5C40.19 16.49 39.55 18.36 38.58 20.04C37.61 21.72 36.3 23.21 34.72 24.45C33.14 25.68 31.27 26.66 29.2 27.33C27.12 28 24.84 28.36 22.42 28.39C20 28.42 17.45 28.11 14.86 27.46C12.27 26.81 9.64 25.83 7.06 24.51C4.47 23.2 1.93 21.57 -0.48 19.64C-2.89 17.72 -5.17 15.52 -7.25 13.09C-9.33 10.66 -11.21 8.01 -12.83 5.2C-14.45 2.4 -15.81 -0.55 -16.87 -3.57C-17.94 -6.59 -18.7 -9.66 -19.16 -12.71C-19.62 -15.76 -19.77 -18.78 -19.61 -21.67C-19.45 -24.57 -18.99 -27.34 -18.26 -29.91C-17.53 -32.48 -16.52 -34.84 -15.28 -36.92C-14.05 -38.99 -12.59 -40.79 -10.98 -42.26C-9.36 -43.72 -7.58 -44.84 -5.72 -45.6C-3.86 -46.35 -1.92 -46.74 0.02 -46.74C1.97 -46.74 3.91 -46.35 5.77 -45.6C7.63 -44.84 9.41 -43.72 11.02 -42.26C12.64 -40.79 14.1 -38.99 15.33 -36.92C16.56 -34.84 17.57 -32.48 18.31 -29.91C19.04 -27.34 19.5 -24.57 19.66 -21.67C19.82 -18.78 19.67 -15.76 19.21 -12.71C18.75 -9.66 17.98 -6.59 16.92 -3.57C15.85 -0.55 14.49 2.4 12.88 5.2C11.26 8.01 9.38 10.66 7.3 13.09C5.22 15.52 2.94 17.72 0.53 19.64C-1.88 21.57 -4.42 23.2 -7.01 24.51C-9.59 25.83 -12.23 26.81 -14.82 27.46C-17.41 28.11 -19.95 28.42 -22.37 28.39C-24.79 28.36 -27.07 28 -29.15 27.33C-31.23 26.66 -33.09 25.68 -34.67 24.45C-36.26 23.21 -37.56 21.72 -38.53 20.04C-39.5 18.36 -40.14 16.49 -40.42 14.5C-40.69 12.51 -40.61 10.41 -40.15 8.28C-39.69 6.14 -38.86 3.98 -37.68 1.87C-36.49 -0.23 -34.96 -2.29 -33.1 -4.21C-31.24 -6.13 -29.07 -7.91 -26.64 -9.49C-24.21 -11.08 -21.53 -12.46 -18.66 -13.59C-15.79 -14.71 -12.74 -15.59 -9.59 -16.17C-6.45 -16.76 -3.21 -17.06 0.02 -17.06Z"/><mask id="m-mark-p3" maskUnits="userSpaceOnUse" x="-215.99" y="-125" width="431.99" height="250"><use href="#p-mark-p3-punkte" fill="#fff"/><use href="#p-mark-p3-knoten" fill="none" stroke="#fff" stroke-width="12.47" stroke-linecap="round" stroke-linejoin="round"/></mask><mask id="m-mark-p3-kante" maskUnits="userSpaceOnUse" x="-215.99" y="-125" width="431.99" height="250"><use href="#p-mark-p3-punkte" fill="none" stroke="#fff" stroke-width="2"/><use href="#p-mark-p3-knoten" fill="none" stroke="#fff" stroke-width="12.47" stroke-linecap="round" stroke-linejoin="round"/><use href="#p-mark-p3-knoten" fill="none" stroke="#000" stroke-width="10.47" stroke-linecap="round" stroke-linejoin="round"/></mask><g id="p-mark-p1-punkte"><circle cx="-95.75" cy="20.81" r="12"/><circle cx="-99.47" cy="-14.21" r="12"/><circle cx="-90.82" cy="-48.34" r="12"/><circle cx="-70.87" cy="-77.36" r="12"/><circle cx="-42.11" cy="-97.67" r="12"/><circle cx="-8.08" cy="-106.75" r="12"/><circle cx="26.98" cy="-103.47" r="12"/><circle cx="58.73" cy="-88.25" r="12"/><circle cx="83.24" cy="-62.96" r="12"/><circle cx="97.46" cy="-30.74" r="12"/><circle cx="99.63" cy="4.4" r="12"/><circle cx="89.49" cy="38.13" r="12"/><circle cx="68.29" cy="66.24" r="12"/><circle cx="38.66" cy="85.26" r="12"/><circle cx="4.27" cy="92.84" r="12"/><circle cx="-30.62" cy="88.02" r="12"/><circle cx="-63.55" cy="73.11" r="12.25"/><circle cx="-84.26" cy="93.81" r="10"/><circle cx="-103.38" cy="110.5" r="8.25"/></g><path id="p-mark-p1-knoten" d="M0.29 -19.59C4.38 -19.59 8.47 -19.21 12.44 -18.47C16.41 -17.73 20.27 -16.63 23.89 -15.21C27.52 -13.78 30.91 -12.04 33.98 -10.03C37.05 -8.03 39.8 -5.78 42.14 -3.35C44.49 -0.93 46.43 1.67 47.93 4.33C49.42 6.99 50.47 9.72 51.05 12.42C51.63 15.11 51.74 17.77 51.39 20.28C51.04 22.79 50.23 25.16 49 27.29C47.78 29.41 46.13 31.3 44.13 32.85C42.13 34.41 39.77 35.65 37.15 36.49C34.53 37.34 31.64 37.8 28.58 37.83C25.53 37.87 22.31 37.48 19.04 36.66C15.77 35.84 12.44 34.6 9.17 32.94C5.9 31.28 2.69 29.21 -0.35 26.79C-3.4 24.36 -6.28 21.57 -8.91 18.5C-11.54 15.43 -13.91 12.08 -15.95 8.54C-18 4.99 -19.72 1.26 -21.06 -2.55C-22.41 -6.36 -23.38 -10.25 -23.96 -14.1C-24.54 -17.95 -24.72 -21.76 -24.52 -25.42C-24.33 -29.08 -23.74 -32.59 -22.82 -35.83C-21.89 -39.07 -20.61 -42.06 -19.06 -44.68C-17.5 -47.31 -15.66 -49.58 -13.61 -51.43C-11.57 -53.28 -9.32 -54.7 -6.97 -55.66C-4.62 -56.61 -2.17 -57.1 0.29 -57.1C2.74 -57.1 5.2 -56.61 7.55 -55.66C9.9 -54.7 12.14 -53.28 14.19 -51.43C16.23 -49.58 18.07 -47.31 19.63 -44.68C21.19 -42.06 22.46 -39.07 23.39 -35.83C24.32 -32.59 24.9 -29.08 25.1 -25.42C25.29 -21.76 25.11 -17.95 24.53 -14.1C23.95 -10.25 22.98 -6.36 21.64 -2.55C20.29 1.26 18.57 4.99 16.53 8.54C14.48 12.08 12.11 15.43 9.48 18.5C6.85 21.57 3.97 24.36 0.93 26.79C-2.12 29.21 -5.33 31.28 -8.6 32.94C-11.87 34.6 -15.19 35.84 -18.46 36.66C-21.74 37.48 -24.96 37.87 -28.01 37.83C-31.07 37.8 -33.96 37.34 -36.58 36.49C-39.2 35.65 -41.56 34.41 -43.56 32.85C-45.56 31.3 -47.2 29.41 -48.43 27.29C-49.66 25.16 -50.47 22.79 -50.82 20.28C-51.16 17.77 -51.05 15.11 -50.48 12.42C-49.9 9.72 -48.85 6.99 -47.35 4.33C-45.86 1.67 -43.91 -0.93 -41.57 -3.35C-39.22 -5.78 -36.48 -8.03 -33.41 -10.03C-30.34 -12.04 -26.94 -13.78 -23.32 -15.21C-19.69 -16.63 -15.84 -17.73 -11.87 -18.47C-7.89 -19.21 -3.8 -19.59 0.29 -19.59Z"/><mask id="m-mark-p1" maskUnits="userSpaceOnUse" x="-215.99" y="-125" width="431.99" height="250"><use href="#p-mark-p1-punkte" fill="#fff"/><use href="#p-mark-p1-knoten" fill="none" stroke="#fff" stroke-width="14.5" stroke-linecap="round" stroke-linejoin="round"/></mask><mask id="m-mark-p1-kante" maskUnits="userSpaceOnUse" x="-215.99" y="-125" width="431.99" height="250"><use href="#p-mark-p1-punkte" fill="none" stroke="#fff" stroke-width="2"/><use href="#p-mark-p1-knoten" fill="none" stroke="#fff" stroke-width="14.5" stroke-linecap="round" stroke-linejoin="round"/><use href="#p-mark-p1-knoten" fill="none" stroke="#000" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+  <filter id="f-mark-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.8"/></filter>
+  <linearGradient id="g-mirror" gradientUnits="userSpaceOnUse" x1="-88.66" y1="-196.24" x2="-10.15" y2="126.47"><stop offset="0" stop-color="#c3c4c5"/><stop offset=".28" stop-color="#9c9ea2"/><stop offset=".5" stop-color="#7b7e83"/><stop offset=".72" stop-color="#95979a"/><stop offset="1" stop-color="#6a6e72"/></linearGradient>
+  <symbol id="i-mark-mirror" viewBox="-215.995 -125 431.99 250"><g filter="url(#f-mark-soft)" fill="url(#g-mirror)" stroke="url(#g-mirror)"><use href="#p-mark-p3-punkte" stroke-width="2.5"/><use href="#p-mark-p3-knoten" fill="none" stroke="#6c6f74" stroke-width="13.47" stroke-linecap="round" stroke-linejoin="round"/></g><g mask="url(#m-mark-p3)"><g filter="url(#f-mark-soft)"><rect x="-215.99" y="-125" width="431.99" height="250" fill="#fff" fill-opacity=".6" mask="url(#m-mark-p3-kante)"/></g></g></symbol>
+  <!-- Dasselbe Zeichen als glänzende Einlage im matten Rückglas des Telefons: polierter Verlauf im warmen Ton des Glases
+       (je nach Licht heller oder dunkler als die matte Fläche), 10 % dunkler als beim V, Punkte mit 3 Einheiten Kontur,
+       weiche Kanten und Lichtkante wie oben. Der Knoten nur leicht dunkler als der Verlauf und 2 Einheiten dünner als in P1:
+       Bei 390 px ist das Zeichen nur etwa 12 px hoch, ein dunkler, voller Knoten liefe dort zu einem Klumpen zu. -->
+  <linearGradient id="g-gloss-warm" gradientUnits="userSpaceOnUse" x1="-90.26" y1="-202.64" x2="-10.34" y2="130.59"><stop offset="0" stop-color="#e2ddd6"/><stop offset=".28" stop-color="#c1b09c"/><stop offset=".5" stop-color="#9c8771"/><stop offset=".72" stop-color="#b9a792"/><stop offset="1" stop-color="#86715b"/></linearGradient>
+  <symbol id="i-mark-gloss" viewBox="-215.995 -125 431.99 250"><g filter="url(#f-mark-soft)" fill="url(#g-gloss-warm)" stroke="url(#g-gloss-warm)"><use href="#p-mark-p1-punkte" stroke-width="3"/><use href="#p-mark-p1-knoten" fill="none" stroke="#a8927b" stroke-width="15.5" stroke-linecap="round" stroke-linejoin="round"/></g><g mask="url(#m-mark-p1)"><g filter="url(#f-mark-soft)"><rect x="-215.99" y="-125" width="431.99" height="250" fill="#fff" fill-opacity=".6" mask="url(#m-mark-p1-kante)"/></g></g></symbol>
   <!-- Statusleiste der Telefon-Rahmen: Mobilfunk, WLAN, Akku (eigene Zeichnung, gefüllt statt Linien) -->
   <symbol id="i-status" viewBox="0 0 72 12"><rect x="0" y="8" width="3" height="4" rx="0.8" fill="currentColor"/><rect x="4.5" y="6" width="3" height="6" rx="0.8" fill="currentColor"/><rect x="9" y="3.5" width="3" height="8.5" rx="0.8" fill="currentColor"/><rect x="13.5" y="1" width="3" height="11" rx="0.8" fill="currentColor"/><path d="M23 4.6a10.2 10.2 0 0 1 14.2 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M25.9 7.5a6 6 0 0 1 8.4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="30.1" cy="10.6" r="1.4" fill="currentColor"/><rect x="44.5" y="1" width="23.5" height="10.5" rx="3" fill="none" stroke="currentColor" stroke-opacity="0.4"/><rect x="46.5" y="3" width="17" height="6.5" rx="1.6" fill="currentColor"/><path d="M69.5 4.3v4a2 2 0 0 0 0-4z" fill="currentColor" fill-opacity="0.45"/></symbol>
 </svg>
 
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="#top" aria-label="VereinsFlow – zum Seitenanfang">
-      <picture>
-        <img src="assets/img/logo.svg" alt="" width="174" height="28">
-      </picture>
-    </a>
-    <nav class="nav" id="site-nav" aria-label="Hauptnavigation">
-      <div class="nav-links">
-        <span class="nav-indicator" aria-hidden="true"></span>
-        <ul>
-          <li><a href="#funktionen">Funktionen</a></li>
-          <li><a href="#helferschichten">Helferschichten</a></li>
-          <li><a href="#rollen">Rollen</a></li>
-          <li><a href="#sicherheit">Sicherheit</a></li>
-          <li><a href="#faq">Fragen</a></li>
-        </ul>
-      </div>
-      <a class="btn btn-primary btn-sm btn-header" href="#kontakt">Demo anfragen</a>
+<!-- ===== Kopfleiste: eine Glasleiste über die ganze Breite (backdrop-filter), Marke, fünf Links, die Pille „Demo
+     anfragen“. Unter 900 px Marke, „Demo“ und Menüknopf; das Menü bedeckt dann das Fenster (alles andere ist inert),
+     unten die Knöpfe, die Telefonnummer und – nur auf der Startseite, wie in der Fußzeile – „Bewegung anhalten“.
+     site.js: Menü, der aktive Abschnitt (aria-current, data-navi ↔ data-kapitel) und alle Schalter „Bewegung
+     anhalten“ im Gleichlauf. ===== -->
+<header class="kopf" data-kopf data-kapitel="1">
+  <div class="kopf-leiste">
+    <a class="kopf-marke" href="#top" aria-label="VereinsFlow – zum Seitenanfang" data-navi="1 2 3"><img src="assets/img/logo-dark.svg?v=2026112802" alt="" width="124" height="30"></a>
+    <nav class="kopf-navi" aria-label="Hauptnavigation">
+      <a href="#helferschichten" data-navi="5 6">Helferplanung</a>
+      <a href="#funktionen" data-navi="4">Funktionen</a>
+      <a href="#finanzen" data-navi="7">Finanzen</a>
+      <a href="#sicherheit" data-navi="8">Sicherheit</a>
+      <a href="#faq" data-navi="9 10">Fragen</a>
     </nav>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menü öffnen">
-      <svg class="icon icon-open" aria-hidden="true"><use href="#i-menu"/></svg>
-      <svg class="icon icon-close" aria-hidden="true"><use href="#i-x"/></svg>
+    <a class="pille kopf-demo" href="#kontakt" data-navi="11">Demo<span class="nur-breit"> anfragen</span></a>
+    <button class="menue-knopf" type="button" aria-expanded="false" aria-controls="menue" data-menue-knopf>
+      <svg class="i i-auf" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="i i-zu" aria-hidden="true"><use href="#i-x"/></svg>
+      <span class="sr-only" data-menue-label>Menü öffnen</span>
     </button>
   </div>
-  <span class="scroll-progress" aria-hidden="true"></span>
+  <div class="menue" id="menue" hidden data-menue>
+    <nav class="menue-liste" aria-label="Menü">
+      <a href="#helferschichten" data-navi="5 6">Helferplanung<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="#funktionen" data-navi="4">Funktionen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="#finanzen" data-navi="7">Finanzen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="#sicherheit" data-navi="8">Sicherheit<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="#ablauf" data-navi="9">So starten Sie<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="#faq" data-navi="10">Häufige Fragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    </nav>
+    <div class="menue-fuss">
+      <a class="pille pille-gross" href="#kontakt">Demo anfragen</a>
+      <a class="pille pille-glas pille-gross" href="#benachrichtigen">Beim Start benachrichtigen</a>
+      <a class="menue-tel" href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span><span class="sr-only">Anrufen: </span>+49&nbsp;176&nbsp;56792302</span></a>
+      <button class="ruhe-knopf" type="button" aria-pressed="false" data-ruhe-knopf><svg class="i i-pause" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i i-play" aria-hidden="true"><use href="#i-play"/></svg><span data-ruhe-label>Bewegung anhalten</span></button>
+    </div>
+  </div>
 </header>
+<span class="kopf-waechter" aria-hidden="true" data-kopf-waechter></span>
 
 <main id="inhalt">
 
-  <!-- ===== Einstieg ===== -->
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-glow" aria-hidden="true"></div>
-    <div class="container">
-      <div class="hero-copy">
-        <p class="eyebrow intro intro-1">Vereinsverwaltung mit Helferplanung</p>
-        <h1 id="hero-title"><span class="word word-1">Bringt</span> <span class="word word-2">Vereinsarbeit</span> <span class="word word-3"><span class="flow-word">in Fluss</span></span></h1>
-        <p class="lead intro intro-3">VereinsFlow bündelt Mitglieder, Veranstaltungen, Helferschichten, Aufgaben und Nachrichten in einer Anwendung&nbsp;– damit Vorstand, Abteilungen und Helfer mit demselben Stand arbeiten.</p>
-        <div class="hero-actions intro intro-4">
-          <a class="btn btn-primary btn-lg" href="#kontakt">Demo anfragen <svg class="icon icon-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-          <a class="btn btn-secondary btn-lg" href="#benachrichtigen">Beim Start benachrichtigen</a>
+  <!-- ===== Kapitel 1 · Einstieg „Ihr Verein in einer App.“ (Entwurf 02 „Explosion“). Die App als sechs Glas-Ebenen aus echten
+       Aufnahmen; mit Bewegung liegen sie oben zerlegt und beschriftet über der Grundplatte und setzen sich, sobald man
+       ein kleines Stück scrollt, von selbst zum Laptop (.rechner) zusammen (2,5 s; ganz oben wieder auseinander) – die
+       Bühne klebt dabei kurz unter der Kopfleiste (.ex-strecke gibt den Weg, site.css Abschnitt 17,
+       assets/js/bewegung.js). Hier steht die Endlage: zusammengesetzt, darunter „Alles greift ineinander.“ – so auch
+       ohne JavaScript, bei „Bewegung reduzieren“ und mit „Bewegung anhalten“ (Abschnitt 5). Die Knöpfe „Demo anfragen“
+       und „Beim Start benachrichtigen“ stehen seit 29.11.2026 oben im Kopf unter der Unterzeile – in jeder Fenstergröße
+       im ersten Bildschirm, über der Szene (nie verdeckt). ===== -->
+  <section class="kapitel k01" data-kapitel="1" aria-labelledby="einstieg-titel">
+    <div class="ex-strecke" data-explosion>
+      <div class="ex-buehne">
+        <div class="ex-kopf ex-kopf-a">
+          <h1 class="ex-titel" id="einstieg-titel">Ihr Verein in&nbsp;einer&nbsp;App.</h1>
+          <p class="ex-unter">Vereinsverwaltung mit Helferplanung&nbsp;– für Vorstand, Abteilungen und Helfer.</p>
+          <div class="knoepfe ex-knoepfe">
+            <a class="pille pille-gross" href="#kontakt">Demo anfragen</a>
+            <a class="pille pille-glas pille-gross" href="#benachrichtigen">Beim Start benachrichtigen</a>
+          </div>
         </div>
-        <ul class="hero-points intro intro-5">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg>Zugang nur per Einladung</li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg>Daten jedes Vereins strikt getrennt</li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-circle-check"/></svg>Am Rechner und Smartphone nutzbar</li>
-        </ul>
+        <div class="ex-szene">
+          <div class="ex-raum">
+            <div class="ex-stapel">
+              <span class="ex-boden" aria-hidden="true"></span>
+              <span class="ex-achse ex-a1" aria-hidden="true"></span>
+              <span class="ex-achse ex-a2" aria-hidden="true"></span>
+              <span class="ex-achse ex-a3" aria-hidden="true"></span>
+              <span class="ex-achse ex-a4" aria-hidden="true"></span>
+              <div class="ex-ebene ex-e0 ex-basis" data-ebene="0">
+                <span class="rechner" aria-hidden="true"><span class="rechner-kamera"></span><span class="rechner-unterteil"></span></span>
+                <span class="ex-schatten" aria-hidden="true"></span>
+                <img class="ex-bild" src="assets/img/app/uebersicht-light-1440.webp?v=2026112803" srcset="assets/img/app/uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/uebersicht-light-1440.webp?v=2026112803 1440w, assets/img/app/uebersicht-light-1920.webp?v=2026112803 1920w" sizes="(min-width: 900px) min(48.6vw, (100svh - 430px) * 1.3), min(85vw - 20px, 640px)" width="1920" height="1200" fetchpriority="high" decoding="async" alt="Übersicht von VereinsFlow für den Vereinsadministrator: oben die Begrüßung „Guten Tag, Anna“ mit Fotos der Abteilungen und den Zahlen 24 Mitglieder, 8 Termine in 30 Tagen und 16 offene Helferplätze, darunter Kennzahlen zu Mitgliedern, offenen Zahlungen, Terminen, Aufgaben, freien Helferplätzen und Helferstunden">
+                <span class="ex-kante ex-kante-l" aria-hidden="true"></span><span class="ex-kante ex-kante-u" aria-hidden="true"></span>
+              </div>
+              <div class="ex-ebene ex-e1" data-ebene="1" aria-hidden="true">
+                <span class="ex-schatten"></span>
+                <img class="ex-bild" src="assets/img/app/ebene-nachrichten-light-720.webp?v=2026111601" srcset="assets/img/app/ebene-nachrichten-light-480.webp?v=2026111601 480w, assets/img/app/ebene-nachrichten-light-720.webp?v=2026111601 720w, assets/img/app/ebene-nachrichten-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) min(434px, 30vw), 240px" width="960" height="514" decoding="async" alt="">
+                <span class="ex-kante ex-kante-l"></span><span class="ex-kante ex-kante-u"></span>
+              </div>
+              <div class="ex-ebene ex-e2" data-ebene="2" aria-hidden="true">
+                <span class="ex-schatten"></span>
+                <img class="ex-bild" src="assets/img/app/ebene-finanzen-light-720.webp?v=2026111601" srcset="assets/img/app/ebene-finanzen-light-480.webp?v=2026111601 480w, assets/img/app/ebene-finanzen-light-720.webp?v=2026111601 720w, assets/img/app/ebene-finanzen-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) min(434px, 30vw), 240px" width="960" height="514" decoding="async" alt="">
+                <span class="ex-kante ex-kante-l"></span><span class="ex-kante ex-kante-u"></span>
+              </div>
+              <div class="ex-ebene ex-e3" data-ebene="3" aria-hidden="true">
+                <span class="ex-schatten"></span>
+                <img class="ex-bild" src="assets/img/app/ebene-schichten-light-720.webp?v=2026111601" srcset="assets/img/app/ebene-schichten-light-480.webp?v=2026111601 480w, assets/img/app/ebene-schichten-light-720.webp?v=2026111601 720w, assets/img/app/ebene-schichten-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) min(434px, 30vw), 240px" width="960" height="514" decoding="async" alt="">
+                <span class="ex-kante ex-kante-l"></span><span class="ex-kante ex-kante-u"></span>
+              </div>
+              <div class="ex-ebene ex-e4" data-ebene="4" aria-hidden="true">
+                <span class="ex-schatten"></span>
+                <img class="ex-bild" src="assets/img/app/ebene-termine-light-720.webp?v=2026111601" srcset="assets/img/app/ebene-termine-light-480.webp?v=2026111601 480w, assets/img/app/ebene-termine-light-720.webp?v=2026111601 720w, assets/img/app/ebene-termine-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) min(434px, 30vw), 240px" width="960" height="514" decoding="async" alt="">
+                <span class="ex-kante ex-kante-l"></span><span class="ex-kante ex-kante-u"></span>
+              </div>
+              <div class="ex-ebene ex-e5" data-ebene="5" aria-hidden="true">
+                <span class="ex-schatten"></span>
+                <img class="ex-bild" src="assets/img/app/ebene-mitglieder-light-720.webp?v=2026111601" srcset="assets/img/app/ebene-mitglieder-light-480.webp?v=2026111601 480w, assets/img/app/ebene-mitglieder-light-720.webp?v=2026111601 720w, assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) min(434px, 30vw), 240px" width="960" height="514" decoding="async" alt="">
+                <span class="ex-kante ex-kante-l"></span><span class="ex-kante ex-kante-u"></span>
+              </div>
+              <!-- Treffer-Flächen für das Herausheben mit der Maus: unsichtbar, an der Ruhelage der zerlegten Ebenen,
+                   die gewählte hält zusätzlich ihre angezeigte Lage (site.css Abschnitt 17) -->
+              <span class="ex-treffer ex-t0" aria-hidden="true"></span>
+              <span class="ex-treffer ex-t1" aria-hidden="true"></span>
+              <span class="ex-treffer ex-t2" aria-hidden="true"></span>
+              <span class="ex-treffer ex-t3" aria-hidden="true"></span>
+              <span class="ex-treffer ex-t4" aria-hidden="true"></span>
+              <span class="ex-treffer ex-t5" aria-hidden="true"></span>
+            </div>
+          </div>
+          <!-- Beschriftung der zerlegten Ebenen (nur mit Bewegung sichtbar, --ex-l): Lage fest in Entwurfs-Pixeln, die
+               Striche enden an der linken Kante der jeweiligen Ebene; am Handy nur die Nummern (Legende unten) -->
+          <ol class="ex-marken" aria-hidden="true">
+            <li class="ex-marke ex-m5"><span class="ex-text"><span class="ex-nr">01</span><b>Mitglieder</b><small>Stammdaten, Import, Historie.</small></span><i class="ex-strich"></i></li>
+            <li class="ex-marke ex-m4"><span class="ex-text"><span class="ex-nr">02</span><b>Termine</b><small>Termine im eigenen Kalender.</small></span><i class="ex-strich"></i></li>
+            <li class="ex-marke ex-m3"><span class="ex-text"><span class="ex-nr">03</span><b>Helferschichten</b><small>Selbst eintragen, mit Ampel.</small></span><i class="ex-strich"></i></li>
+            <li class="ex-marke ex-m2"><span class="ex-text"><span class="ex-nr">04</span><b>Finanzen</b><small>Kasse, Rechnungen, Beiträge.</small></span><i class="ex-strich"></i></li>
+            <li class="ex-marke ex-m1"><span class="ex-text"><span class="ex-nr">05</span><b>Nachrichten</b><small>Gezielt, mit Lesestatistik.</small></span><i class="ex-strich"></i></li>
+            <li class="ex-marke ex-m0"><span class="ex-text"><span class="ex-nr">06</span><b>Übersicht</b><small>Passt sich der Rolle an.</small></span><i class="ex-strich"></i></li>
+          </ol>
+        </div>
+        <ol class="ex-legende" aria-label="Die sechs Ebenen">
+          <li><span class="ex-nr" aria-hidden="true">01</span> Mitglieder<span class="sr-only">: Stammdaten, Import, Historie.</span></li>
+          <li><span class="ex-nr" aria-hidden="true">02</span> Termine<span class="sr-only">: Termine im eigenen Kalender.</span></li>
+          <li><span class="ex-nr" aria-hidden="true">03</span> Helferschichten<span class="sr-only">: Selbst eintragen, mit Ampel.</span></li>
+          <li><span class="ex-nr" aria-hidden="true">04</span> Finanzen<span class="sr-only">: Kasse, Rechnungen, Beiträge.</span></li>
+          <li><span class="ex-nr" aria-hidden="true">05</span> Nachrichten<span class="sr-only">: Gezielt, mit Lesestatistik.</span></li>
+          <li><span class="ex-nr" aria-hidden="true">06</span> Übersicht<span class="sr-only">: Passt sich der Rolle an.</span></li>
+        </ol>
+        <div class="ex-kopf ex-kopf-b">
+          <h2 class="ex-titel-b">Alles greift ineinander.</h2>
+          <p class="ex-unter">Mitglieder, Termine, Helferschichten, Finanzen und Nachrichten an einem Ort.</p>
+        </div>
       </div>
+    </div>
+    <div class="ex-fuss">
+      <p class="hinweis">Abbildungen mit Demodaten. Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
+    </div>
+  </section>
 
-      <div class="hero-visual intro intro-6">
-        <div class="hero-stage">
-          <div class="browser">
-            <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="browser-url">Dashboard</span></div>
-            <picture>
-              <img src="assets/img/app/dashboard-light-960.webp" srcset="assets/img/app/dashboard-light-960.webp 960w, assets/img/app/dashboard-light-1920.webp 1920w" sizes="(max-width: 719px) 1px, (min-width: 1240px) 1120px, 92vw" width="1920" height="1200" fetchpriority="high" decoding="async" alt="Dashboard von VereinsFlow: Kennzahlen zu Mitgliedern, Terminen, freien Helferplätzen und Helferstunden mit Mini-Diagramm und Vergleich, darüber ein Hinweis auf noch nicht besetzte Schichten und oben die zentrale Suche">
-            </picture>
-          </div>
-        </div>
-        <div class="phone hero-phone">
-          <span class="phone-hw" aria-hidden="true"></span>
-          <div class="phone-screen">
-            <div class="phone-status" aria-hidden="true"><span class="phone-time">9:41</span><span class="phone-island"></span><svg class="phone-status-icons"><use href="#i-status"/></svg></div>
-            <picture>
-              <img src="assets/img/app/phone-helferplanung-light-221.webp" srcset="assets/img/app/phone-helferplanung-light-221.webp 221w, assets/img/app/phone-helferplanung-light-260.webp 260w, assets/img/app/phone-helferplanung-light-332.webp 332w, assets/img/app/phone-helferplanung-light-442.webp 442w, assets/img/app/phone-helferplanung-light-520.webp 520w, assets/img/app/phone-helferplanung-light-663.webp 663w, assets/img/app/phone-helferplanung-light-780.webp 780w" sizes="(max-width: 719px) min(260px, 67vw), min(221px, 19.7vw)" width="780" height="1688" decoding="async" alt="Helferplanung auf dem Smartphone: eigene Einsätze und offene Schichten zum Eintragen">
-            </picture>
-          </div>
-        </div>
-        <!-- Schwebende Hinweise: nur Schmuck (Inhalte stehen weiter unten ausführlich), deshalb aria-hidden -->
-        <div class="hero-chips" aria-hidden="true">
-          <span class="float-chip chip-a"><span class="float-chip-icon tone-green"><svg class="icon"><use href="#i-check"/></svg></span><span><strong>Voll besetzt</strong><small>Aufbau · 5 von 5 Helfern</small></span></span>
-          <span class="float-chip chip-b"><span class="float-chip-icon tone-amber"><svg class="icon"><use href="#i-bell"/></svg></span><span><strong>Erinnerung</strong><small>24 Stunden vor dem Einsatz</small></span></span>
-          <span class="float-chip chip-c"><span class="float-chip-icon tone-blue"><svg class="icon"><use href="#i-search"/></svg></span><span><strong>Zentrale Suche</strong><small><kbd>Strg</kbd> <kbd>K</kbd></small></span></span>
-        </div>
+  <!-- ===== Kapitel 2 · Ausgangslage: eine große Aussage. Mit Bewegung hellen die Wörter (.aw) beim Scrollen nacheinander
+       auf (site.css Abschnitt 17); ruhig und ohne Skript stehen sie sofort hell. ===== -->
+  <section class="kapitel k02" id="ausgangslage" data-kapitel="2" aria-labelledby="ausgangslage-titel">
+    <div class="breite">
+      <div class="aussage" data-aussage>
+        <p class="aussage-weg"><s class="aw">Listen.</s> <s class="aw">Chats.</s> <s class="aw">Rundmails.</s></p>
+        <h2 class="aussage-gross" id="ausgangslage-titel"><span class="aw">Ein</span> <span class="aw">Ablauf.</span></h2>
+        <p class="aussage-unter"><span class="aw">Für</span> <span class="aw">Vorstand,</span> <span class="aw">Abteilungen</span> <span class="aw">und</span> <span class="aw">Helfer.</span></p>
       </div>
     </div>
   </section>
 
-  <!-- ===== Laufband der Bereiche (Schmuck; dieselben Bereiche stehen unter „Funktionen“) ===== -->
-  <div class="ribbon" aria-hidden="true">
-    <div class="ribbon-track">
-      <ul>
-        <li><svg class="icon"><use href="#i-users"/></svg>Mitglieder</li>
-        <li><svg class="icon"><use href="#i-network"/></svg>Abteilungen</li>
-        <li><svg class="icon"><use href="#i-calendar-days"/></svg>Veranstaltungen</li>
-        <li><svg class="icon"><use href="#i-hand-heart"/></svg>Helferschichten</li>
-        <li><svg class="icon"><use href="#i-list-checks"/></svg>Aufgaben</li>
-        <li><svg class="icon"><use href="#i-calendar-sync"/></svg>Kalender</li>
-        <li><svg class="icon"><use href="#i-message-square"/></svg>Nachrichten</li>
-        <li><svg class="icon"><use href="#i-bell"/></svg>Benachrichtigungen</li>
-        <li><svg class="icon"><use href="#i-folder-open"/></svg>Dokumente</li>
-        <li><svg class="icon"><use href="#i-chart-column"/></svg>Auswertungen</li>
-        <li><svg class="icon"><use href="#i-search"/></svg>Zentrale Suche</li>
-        <li><svg class="icon"><use href="#i-life-buoy"/></svg>Hilfe &amp; Support</li>
-      </ul>
-      <ul>
-        <li><svg class="icon"><use href="#i-users"/></svg>Mitglieder</li>
-        <li><svg class="icon"><use href="#i-network"/></svg>Abteilungen</li>
-        <li><svg class="icon"><use href="#i-calendar-days"/></svg>Veranstaltungen</li>
-        <li><svg class="icon"><use href="#i-hand-heart"/></svg>Helferschichten</li>
-        <li><svg class="icon"><use href="#i-list-checks"/></svg>Aufgaben</li>
-        <li><svg class="icon"><use href="#i-calendar-sync"/></svg>Kalender</li>
-        <li><svg class="icon"><use href="#i-message-square"/></svg>Nachrichten</li>
-        <li><svg class="icon"><use href="#i-bell"/></svg>Benachrichtigungen</li>
-        <li><svg class="icon"><use href="#i-folder-open"/></svg>Dokumente</li>
-        <li><svg class="icon"><use href="#i-chart-column"/></svg>Auswertungen</li>
-        <li><svg class="icon"><use href="#i-search"/></svg>Zentrale Suche</li>
-        <li><svg class="icon"><use href="#i-life-buoy"/></svg>Hilfe &amp; Support</li>
-      </ul>
+  <!-- ===== Kapitel 3 · Die Geräte von heute: Laptop und Telefon wörtlich wie bisher (Markup, CSS und Bewegung aus c112a20).
+       Sie drehen sich von selbst ins Bild, sobald sie zur Hälfte sichtbar sind (site.js), und stehen danach in ihrer
+       Pose (Hüllen .pose-laptop/.pose-handy, site.css Abschnitt 16). Lage nur über die Hüllen .geraet und .k03-buehne. ===== -->
+  <section class="kapitel k03" data-kapitel="3" aria-labelledby="fluss-titel">
+    <div class="breite k03-kopf">
+      <h2 class="titel" id="fluss-titel">Bringt Vereinsarbeit in&nbsp;Fluss.</h2>
+      <p class="lead">Vereinsverwaltung mit Helferplanung: VereinsFlow bündelt Mitglieder, Termine, Helferschichten und Nachrichten an einem Ort.</p>
     </div>
-  </div>
-
-  <!-- ===== Vorführung am Rechner: Ein Laptop erscheint, dreht sich zum Betrachter und klappt auf – von selbst, sobald er
-       ins Bild kommt (site.js, site.css); auf dem Bildschirm das Dashboard. ===== -->
-  <section class="showcase showcase-laptop" aria-labelledby="rechner-title">
-    <div class="showcase-stage">
-      <div class="showcase-copy">
-        <p class="eyebrow">Am Rechner</p>
-        <h2 id="rechner-title">Der ganze Verein auf einen Blick</h2>
-      </div>
-      <div class="showcase-scene">
+    <div class="k03-buehne">
+      <div class="geraet geraet-laptop">
+            <div class="showcase showcase-laptop" data-geraet="laptop">
+              <div class="showcase-scene">
+                <div class="pose pose-laptop">
         <div class="laptop">
           <div class="laptop-lid">
             <div class="laptop-screen">
               <span class="laptop-camera" aria-hidden="true"></span>
               <picture>
-                <img src="assets/img/app/dashboard-light-880.webp" srcset="assets/img/app/dashboard-light-880.webp 880w, assets/img/app/dashboard-light-1760.webp 1760w" sizes="(max-width: 719px) min(880px, calc((100vw - 32px) / 1.2), calc((100vh - 218px) * 1.08)), min(880px, 80vw, calc((100vh - 218px) * 1.08))" width="1920" height="1200" loading="lazy" decoding="async" alt="Dashboard von VereinsFlow auf dem Laptop: Kennzahlen zu Mitgliedern, Terminen und freien Helferplätzen, darüber ein Hinweis auf noch nicht besetzte Schichten">
+                <img src="assets/img/app/dashboard-light-1440.webp?v=2026102201" srcset="assets/img/app/dashboard-light-720.webp?v=2026102201 720w, assets/img/app/dashboard-light-960.webp?v=2026102201 960w, assets/img/app/dashboard-light-1440.webp?v=2026102201 1440w, assets/img/app/dashboard-light-1920.webp?v=2026102201 1920w, assets/img/app/dashboard-light-2328.webp?v=2026102201 2328w, assets/img/app/dashboard-light-2880.webp?v=2026102201 2880w" sizes="(min-width: 1024px) min(600px, 44vw), (min-width: 720px) 60vw, 74vw" width="2328" height="1862" loading="lazy" decoding="async" alt="Dashboard von VereinsFlow: oben die Vereins-Bühne mit Begrüßung, Fotos der Abteilungen, den Zahlen 233 Mitglieder, 18 Termine und 15 Helferplätze und Schaltflächen für neue Veranstaltungen und Mitglieder; darunter Kennzahlen, etwa zu den Mitgliedern mit Vergleich zum Vormonat" data-bild="dashboard">
               </picture>
             </div>
             <div class="laptop-cover" aria-hidden="true"><svg class="device-mark"><use href="#i-mark-mirror"/></svg></div>
             <span class="lid-c lid-tl" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <span class="lid-c lid-tr" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="lid-c lid-bl" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="lid-c lid-br" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <span class="laptop-edge laptop-edge-top" aria-hidden="true"></span>
             <span class="laptop-edge laptop-edge-l" aria-hidden="true"></span>
             <span class="laptop-edge laptop-edge-r" aria-hidden="true"></span>
             <span class="laptop-edge laptop-edge-bottom" aria-hidden="true"></span>
           </div>
-          <!-- Unterteil: Lautsprecher, Tastatur mit deutscher Belegung (QWERTZ, ISO-Eingabetaste), Touchpad -->
-          <div class="laptop-deck" aria-hidden="true">
-            <span class="laptop-speaker laptop-speaker-l"></span>
-            <span class="laptop-speaker laptop-speaker-r"></span>
-            <span class="laptop-keys"><span class="k kf km u6">esc</span><span class="k kf">F1</span><span class="k kf">F2</span><span class="k kf">F3</span><span class="k kf">F4</span><span class="k kf">F5</span><span class="k kf">F6</span><span class="k kf">F7</span><span class="k kf">F8</span><span class="k kf">F9</span><span class="k kf">F10</span><span class="k kf">F11</span><span class="k kf">F12</span><span class="k kf k-touch"></span><span class="k"><i>°</i>^</span><span class="k"><i>!</i>1</span><span class="k"><i>"</i>2</span><span class="k"><i>§</i>3</span><span class="k"><i>$</i>4</span><span class="k"><i>%</i>5</span><span class="k"><i>&amp;</i>6</span><span class="k"><i>/</i>7</span><span class="k"><i>(</i>8</span><span class="k"><i>)</i>9</span><span class="k"><i>=</i>0</span><span class="k"><i>?</i>ß</span><span class="k"><i>`</i>´</span><span class="k km u6 kr">⌫</span><span class="k km u6">⇥</span><span class="k">Q</span><span class="k">W</span><span class="k">E</span><span class="k">R</span><span class="k">T</span><span class="k">Z</span><span class="k">U</span><span class="k">I</span><span class="k">O</span><span class="k">P</span><span class="k">Ü</span><span class="k"><i>*</i>+</span><span class="k km k-enter">↩</span><span class="k k-enter-low"></span><span class="k km u7">⇪</span><span class="k">A</span><span class="k">S</span><span class="k">D</span><span class="k">F</span><span class="k">G</span><span class="k">H</span><span class="k">J</span><span class="k">K</span><span class="k">L</span><span class="k">Ö</span><span class="k">Ä</span><span class="k"><i>'</i>#</span><span class="k km u5">⇧</span><span class="k"><i>&gt;</i>&lt;</span><span class="k">Y</span><span class="k">X</span><span class="k">C</span><span class="k">V</span><span class="k">B</span><span class="k">N</span><span class="k">M</span><span class="k"><i>;</i>,</span><span class="k"><i>:</i>.</span><span class="k"><i>_</i>-</span><span class="k km u9 kr">⇧</span><span class="k km">fn</span><span class="k km">⌃</span><span class="k km">⌥</span><span class="k km u5">⌘</span><span class="k u20"></span><span class="k km u5 kr">⌘</span><span class="k km kr">⌥</span><span class="k ka">◀</span><span class="k-updown"><span class="k ka">▲</span><span class="k ka">▼</span></span><span class="k ka">▶</span></span>
-            <span class="laptop-pad"></span>
+          <!-- Unterteil (um das Scharnier gekippt, siehe .laptop-body): Lautsprecher, Tastatur mit deutscher Belegung (QWERTZ,
+               ISO-Eingabetaste), Touchpad; darunter Kanten und runde Ecken, links die Anschlüsse -->
+          <div class="laptop-body" aria-hidden="true">
+            <div class="laptop-deck">
+              <span class="laptop-speaker laptop-speaker-l"></span>
+              <span class="laptop-speaker laptop-speaker-r"></span>
+              <span class="laptop-keys"><span class="k kf km u6">esc</span><span class="k kf">F1</span><span class="k kf">F2</span><span class="k kf">F3</span><span class="k kf">F4</span><span class="k kf">F5</span><span class="k kf">F6</span><span class="k kf">F7</span><span class="k kf">F8</span><span class="k kf">F9</span><span class="k kf">F10</span><span class="k kf">F11</span><span class="k kf">F12</span><span class="k kf k-touch"></span><span class="k"><i>°</i>^</span><span class="k"><i>!</i>1</span><span class="k"><i>"</i>2</span><span class="k"><i>§</i>3</span><span class="k"><i>$</i>4</span><span class="k"><i>%</i>5</span><span class="k"><i>&amp;</i>6</span><span class="k"><i>/</i>7</span><span class="k"><i>(</i>8</span><span class="k"><i>)</i>9</span><span class="k"><i>=</i>0</span><span class="k"><i>?</i>ß</span><span class="k"><i>`</i>´</span><span class="k km u6 kr">⌫</span><span class="k km u6">⇥</span><span class="k">Q</span><span class="k">W</span><span class="k">E</span><span class="k">R</span><span class="k">T</span><span class="k">Z</span><span class="k">U</span><span class="k">I</span><span class="k">O</span><span class="k">P</span><span class="k">Ü</span><span class="k"><i>*</i>+</span><span class="k k-enter"></span><span class="k km kr k-enter-low">↩</span><span class="k km u7">⇪</span><span class="k">A</span><span class="k">S</span><span class="k">D</span><span class="k">F</span><span class="k">G</span><span class="k">H</span><span class="k">J</span><span class="k">K</span><span class="k">L</span><span class="k">Ö</span><span class="k">Ä</span><span class="k"><i>'</i>#</span><span class="k km u5">⇧</span><span class="k"><i>&gt;</i>&lt;</span><span class="k">Y</span><span class="k">X</span><span class="k">C</span><span class="k">V</span><span class="k">B</span><span class="k">N</span><span class="k">M</span><span class="k"><i>;</i>,</span><span class="k"><i>:</i>.</span><span class="k"><i>_</i>-</span><span class="k km u9 kr">⇧</span><span class="k km">fn</span><span class="k km">⌃</span><span class="k km">⌥</span><span class="k km u5">⌘</span><span class="k u20"></span><span class="k km u5 kr">⌘</span><span class="k km kr">⌥</span><span class="k ka">◀</span><span class="k-updown"><span class="k ka">▲</span><span class="k ka">▼</span></span><span class="k ka">▶</span></span>
+              <span class="laptop-pad"></span>
+            </div>
+            <span class="laptop-base"><span class="base-c base-fl"><i></i><i></i><i></i><i></i></span><span class="base-c base-fr"><i></i><i></i><i></i><i></i></span><span class="base-c base-rl"><i></i><i></i><i></i><i></i></span><span class="base-c base-rr"><i></i><i></i><i></i><i></i></span></span>
+            <span class="laptop-front"></span>
+            <span class="laptop-rear"></span>
+            <span class="laptop-side laptop-side-l"><span class="laptop-ports"><i></i><i></i><i></i><i></i></span></span>
+            <span class="laptop-side laptop-side-r"></span>
           </div>
-          <span class="laptop-base" aria-hidden="true"><span class="base-c base-fl"><i></i><i></i><i></i><i></i></span><span class="base-c base-fr"><i></i><i></i><i></i><i></i></span></span>
-          <span class="laptop-front" aria-hidden="true"></span>
-          <span class="laptop-rear" aria-hidden="true"></span>
-          <span class="laptop-side laptop-side-l" aria-hidden="true"></span>
-          <span class="laptop-side laptop-side-r" aria-hidden="true"></span>
         </div>
-        <span class="showcase-floor" aria-hidden="true"></span>
+                </div>
+                <span class="showcase-floor" aria-hidden="true"></span>
+              </div>
+            </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ===== Kennzahlen ===== -->
-  <section class="facts" aria-label="VereinsFlow in Kürze">
-    <div class="container">
-      <ul>
-        <li class="reveal"><strong><span class="count" data-count="12">12</span>&nbsp;Bereiche</strong><span>von Mitgliedern bis zu Dokumenten – verbunden durch eine zentrale Suche</span></li>
-        <li class="reveal"><strong><span class="count" data-count="5">5</span>&nbsp;Rollen</strong><span>vom Vereinsadministrator bis zum Mitglied, mit Rechten je Verein, Abteilung oder nur für eigene Daten</span></li>
-        <li class="reveal"><strong>1&nbsp;Cookie</strong><span>in der Anwendung nur das technisch notwendige für die Anmeldung – kein Tracking</span></li>
-        <li class="reveal"><strong>100&nbsp;%&nbsp;Deutsch</strong><span>Oberfläche, Anleitung und E&#8209;Mails</span></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- ===== Vorführung unterwegs: Ein Telefon zeigt erst seine Rückseite und dreht sich von selbst um 180° zum
-       Betrachter, sobald es ins Bild kommt; auf dem Bildschirm die Helferplanung (wie im Einstieg). ===== -->
-  <section class="showcase showcase-phone" aria-labelledby="unterwegs-title">
-    <div class="showcase-stage">
-      <div class="showcase-copy">
-        <p class="eyebrow">Unterwegs</p>
-        <h2 id="unterwegs-title">Die Helferplanung in der Hosentasche</h2>
-        <p class="lead">Eigene Einsätze sehen und sich mit einem Fingertipp in offene Schichten eintragen&nbsp;– im Browser des Smartphones, ganz ohne App.</p>
-      </div>
-      <div class="showcase-scene">
+      <div class="geraet geraet-handy">
+          <div class="showcase showcase-phone" data-geraet="handy">
+            <div class="showcase-scene">
+              <div class="pose pose-handy">
         <div class="iphone">
+          <!-- Gehäuse (nur mit Bewegung): das Kameraplateau mit Sockel, Wänden und Objektivringen, die aus der Rückseite
+               herausstehen, an den vier runden Ecken je neun Streifen zwischen Vorder- und Rückseite und die Standby-Taste.
+               Reihenfolge mit Absicht: Chromium sortiert die Flächen, indem es sie an den Ebenen der zuerst genommenen
+               zerteilt, und nimmt die im Dokument späteren zuerst. Alles, was an einer Schnittlinie eine feine Fuge zeigen
+               würde (Vorderseite, Rückseite, Gläser, Sockel und Plateau), steht deshalb hinter den quer stehenden Wänden. -->
+          <div class="iphone-rim" aria-hidden="true">
+            <span class="iphone-bump">
+              <span class="bump-wall"></span><span class="bump-wall bump-mid"></span>
+              <span class="iphone-barrels"><b class="barrel"></b><b class="barrel"></b><b class="barrel"></b></span>
+              <span class="bump-base"></span>
+              <span class="iphone-camera"><i class="lens-foot"></i><i class="lens-foot"></i><i class="lens-foot"></i><b class="flash"></b><b class="lidar"></b><b class="mic"></b></span>
+              <span class="iphone-lenses"><i class="lens"></i><i class="lens"></i><i class="lens"></i></span>
+            </span>
+            <span class="rim-c rim-tl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="rim-c rim-tr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="rim-c rim-bl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="rim-c rim-br"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="iphone-key"></span><span class="iphone-key iphone-key-mid"></span>
+          </div>
+          <div class="iphone-back" aria-hidden="true">
+            <span class="bump-foot"></span>
+            <span class="back-rings"></span>
+            <svg class="device-mark"><use href="#i-mark-gloss"/></svg>
+          </div>
+          <span class="iphone-side iphone-side-l" aria-hidden="true"><b class="btn-action"></b><b class="btn-up"></b><b class="btn-down"></b></span>
+          <span class="iphone-side iphone-side-r" aria-hidden="true"><b class="btn-power"></b><b class="btn-cam"></b></span>
+          <span class="iphone-cap iphone-cap-t" aria-hidden="true"></span>
+          <span class="iphone-cap iphone-cap-b" aria-hidden="true"><i class="port"></i></span>
           <div class="phone iphone-front">
             <span class="phone-hw" aria-hidden="true"></span>
+            <span class="iphone-ring" aria-hidden="true"></span>
             <div class="phone-screen">
               <div class="phone-status" aria-hidden="true"><span class="phone-time">9:41</span><span class="phone-island"></span><svg class="phone-status-icons"><use href="#i-status"/></svg></div>
               <picture>
-                <img src="assets/img/app/phone-helferplanung-light-312.webp" srcset="assets/img/app/phone-helferplanung-light-260.webp 260w, assets/img/app/phone-helferplanung-light-312.webp 312w, assets/img/app/phone-helferplanung-light-468.webp 468w, assets/img/app/phone-helferplanung-light-520.webp 520w, assets/img/app/phone-helferplanung-light-624.webp 624w, assets/img/app/phone-helferplanung-light-780.webp 780w" sizes="(max-width: 899px) and (orientation: landscape) min(312px, 37vw, calc((100vh - 124px) / 2.161 * 26 / 28)), (max-width: 719px) min(260px, 67vw, calc((100vh - 300px) / 2.16 * 26 / 28)), min(312px, calc((100vh - 174px) / 2.081 * 26 / 28))" width="780" height="1688" loading="lazy" decoding="async" alt="Helferplanung auf dem Smartphone: eigene Einsätze und offene Schichten mit der Schaltfläche „Eintragen“">
+                <img src="assets/img/app/phone-schichten-light-208.webp?v=2026102201" srcset="assets/img/app/phone-schichten-light-182.webp?v=2026102201 182w, assets/img/app/phone-schichten-light-208.webp?v=2026102201 208w, assets/img/app/phone-schichten-light-260.webp?v=2026102201 260w, assets/img/app/phone-schichten-light-312.webp?v=2026102201 312w, assets/img/app/phone-schichten-light-416.webp?v=2026102201 416w, assets/img/app/phone-schichten-light-520.webp?v=2026102201 520w, assets/img/app/phone-schichten-light-624.webp?v=2026102201 624w" sizes="(min-width: 1024px) min(195px, 13.6vw), (min-width: 720px) 18vw, 25vw" width="780" height="1520" loading="lazy" decoding="async" alt="Helferplan auf dem Smartphone: Beim Getränkestand sind 3 von 4 Plätzen besetzt, der eigene Name steht mit „(du)“ in der Liste; darunter der noch unbesetzte Grillstand mit dem Hinweis, dass er sich mit der eigenen Schicht überschneidet">
               </picture>
             </div>
+            <span class="iphone-glass" aria-hidden="true"></span>
           </div>
-          <!-- Gehäuse: an den vier runden Ecken je sechs Streifen zwischen Vorder- und Rückseite -->
-          <div class="iphone-rim" aria-hidden="true"><span class="rim-c rim-tl"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="rim-c rim-tr"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="rim-c rim-bl"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="rim-c rim-br"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-          <div class="iphone-back" aria-hidden="true">
-            <span class="iphone-camera">
-              <i class="lens"></i><i class="lens"></i><i class="lens"></i>
-              <b class="flash"></b><b class="lidar"></b><b class="mic"></b>
-            </span>
-            <svg class="device-mark"><use href="#i-mark"/></svg>
-          </div>
-          <span class="iphone-side iphone-side-l" aria-hidden="true"><b class="btn-action"></b><b class="btn-up"></b><b class="btn-down"></b></span>
-          <span class="iphone-side iphone-side-r" aria-hidden="true"><b class="btn-power"></b></span>
-          <span class="iphone-cap iphone-cap-t" aria-hidden="true"></span>
-          <span class="iphone-cap iphone-cap-b" aria-hidden="true"></span>
         </div>
-        <span class="showcase-floor" aria-hidden="true"></span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== Ausgangslage ===== -->
-  <section class="section" id="ausgangslage" aria-labelledby="problem-title">
-    <div class="container">
-      <div class="section-head center reveal">
-        <p class="eyebrow">Ausgangslage</p>
-        <h2 id="problem-title">Vereinsarbeit ist Ehrenamt. Die Verwaltung sollte es nicht schwerer machen.</h2>
-        <p class="lead">Aus Listen, Chats und Rundmails wird ein gemeinsamer Ablauf – für Vorstand, Abteilungen und Helfer.</p>
-      </div>
-      <div class="grid grid-3 swap">
-        <article class="card reveal">
-          <div class="card-icon tone-green"><svg class="icon" aria-hidden="true"><use href="#i-hand-heart"/></svg></div>
-          <h3>Helfer koordinieren</h3>
-          <div class="before"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></span><div><small>Bisher</small><p>Chatgruppen, Zettel am Schwarzen Brett und doppelt vergebene Plätze.</p></div></div>
-          <div class="after"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><small>Mit VereinsFlow</small><p>Helfer tragen sich selbst in Schichten ein. Überbuchung und Doppelbelegung sind ausgeschlossen.</p></div></div>
-        </article>
-        <article class="card reveal">
-          <div class="card-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></div>
-          <h3>Mitglieder verwalten</h3>
-          <div class="before"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></span><div><small>Bisher</small><p>Mehrere Excel-Listen mit unterschiedlichem Stand.</p></div></div>
-          <div class="after"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><small>Mit VereinsFlow</small><p>Eine Mitgliederverwaltung mit Import, Suche, Abteilungen, Einwilligungen und Änderungshistorie.</p></div></div>
-        </article>
-        <article class="card reveal">
-          <div class="card-icon tone-purple"><svg class="icon" aria-hidden="true"><use href="#i-message-square"/></svg></div>
-          <h3>Informationen verteilen</h3>
-          <div class="before"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></span><div><small>Bisher</small><p>Rundmails an wechselnde Verteiler – und niemand weiß, ob sie ankommen.</p></div></div>
-          <div class="after"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><small>Mit VereinsFlow</small><p>Nachrichten an den ganzen Verein, eine Abteilung oder gezielt an Teilnehmer und Helfer – mit Lesestatistik, die zeigt, wie viele Empfänger die Nachricht gelesen haben.</p></div></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== Funktionen ===== -->
-  <section class="section section-alt" id="funktionen" aria-labelledby="funktionen-title">
-    <div class="container">
-      <div class="section-head center reveal">
-        <p class="eyebrow">Funktionen</p>
-        <h2 id="funktionen-title">Alles, was Vereinsarbeit braucht</h2>
-        <p class="lead">Zwölf Bereiche, die zusammenarbeiten – statt zwölf einzelner Werkzeuge.</p>
-      </div>
-      <!-- Ohne JavaScript ein Raster; mit JavaScript ein waagerechter Slider (site.js, Stil unter „Slider“) -->
-      <div class="slider features-slider reveal" data-slider-name="Funktionen">
-        <div class="grid grid-4 features slider-track" id="funktionen-karten">
-          <article class="card">
-            <div class="card-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></div>
-            <h3>Mitglieder</h3>
-            <p>Stammdaten, Notizen, Einwilligungen und Änderungshistorie. CSV-Import mit Vorschau, Export, Statistik, Archiv und Papierkorb.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-slate"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg></div>
-            <h3>Abteilungen und Gruppen</h3>
-            <p>Abteilungen und Gruppen mit eigenen Leitungen. Rechte und Nachrichten lassen sich auf eine Abteilung beschränken.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-purple"><svg class="icon" aria-hidden="true"><use href="#i-calendar-days"/></svg></div>
-            <h3>Veranstaltungen</h3>
-            <p>Anmeldung mit Teilnehmerlimit und Warteliste, Serientermine, Duplizieren und Absage mit automatischer Benachrichtigung.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-green"><svg class="icon" aria-hidden="true"><use href="#i-hand-heart"/></svg></div>
-            <h3>Helferschichten</h3>
-            <p>Selbst eintragen, Ampel-Übersicht, Mindestalter, Stundenerfassung, Erinnerungen und ein druckfertiger Helferplan – für eine oder mehrere Veranstaltungen.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-amber"><svg class="icon" aria-hidden="true"><use href="#i-list-checks"/></svg></div>
-            <h3>Aufgaben und Checklisten</h3>
-            <p>Aufgaben mit Zuständigen, Fälligkeit, Priorität und Status – auch als Checkliste je Veranstaltung.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-purple"><svg class="icon" aria-hidden="true"><use href="#i-calendar-sync"/></svg></div>
-            <h3>Kalender</h3>
-            <p>Monat, Woche, Tag oder Liste. Export je Termin und ein persönlicher Abo-Link für jede Kalender-App.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-rose"><svg class="icon" aria-hidden="true"><use href="#i-message-square"/></svg></div>
-            <h3>Nachrichten</h3>
-            <p>An Verein, Abteilung, Teilnehmer oder Helfer. Mit Entwürfen, Ankündigungen und Lesestatistik; Versendetes lässt sich zurückrufen.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-amber"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></div>
-            <h3>Benachrichtigungen</h3>
-            <p>Alle Hinweise an einem Ort, auf Wunsch auch per E&#8209;Mail. Erinnerung 24 Stunden vor jedem Einsatz und jeder zugesagten Veranstaltung.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-slate"><svg class="icon" aria-hidden="true"><use href="#i-folder-open"/></svg></div>
-            <h3>Dokumente</h3>
-            <p>Satzung, Protokolle und Formulare an einem Ort – mit Zugriffsstufen für alle Mitglieder, nur den Vorstand oder nur die Verwaltung.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-chart-column"/></svg></div>
-            <h3>Auswertungen</h3>
-            <p>Ein Dashboard je Rolle: Kennzahlen mit Mini-Verlauf und Vergleich, dazu Diagramme zu Mitgliedern, Terminen, Helferstunden und Aufgaben.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></div>
-            <h3>Zentrale Suche</h3>
-            <p>Mit <kbd>Strg</kbd>&nbsp;<kbd>K</kbd> zu Mitgliedern, Veranstaltungen, Dokumenten und häufigen Aktionen – es erscheint nur, was die eigene Rolle sehen darf.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon tone-green"><svg class="icon" aria-hidden="true"><use href="#i-life-buoy"/></svg></div>
-            <h3>Hilfe &amp; Support</h3>
-            <p>Anleitung passend zur Rolle, Ansprechpartner des Vereins und ein Meldeformular für Fehler, Fragen und Vorschläge – mit Antwort und Status.</p>
-          </article>
-        </div>
-        <button class="slider-btn slider-prev" type="button" aria-controls="funktionen-karten" aria-label="Vorherige Funktion"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-        <button class="slider-btn slider-next" type="button" aria-controls="funktionen-karten" aria-label="Nächste Funktion"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-        <div class="slider-progress" aria-hidden="true"><span></span></div>
-        <p class="slider-status sr-only" aria-live="polite"></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== Herzstück: Helferschichten ===== -->
-  <section class="section" id="helferschichten" aria-labelledby="helfer-title">
-    <div class="container">
-      <div class="section-head center reveal">
-        <p class="eyebrow">Das Herzstück</p>
-        <h2 id="helfer-title">Helferschichten, die sich fast von selbst organisieren</h2>
-        <p class="lead">Kein Zettelchaos, keine Nachfragen, keine leere Theke beim Sommerfest: Helfer sehen offene Schichten und tragen sich mit einem Klick ein. Der Vorstand sieht auf einen Blick, wo noch jemand fehlt.</p>
-      </div>
-      <div class="chapter-media reveal">
-        <div class="plx plx-slow">
-          <div class="browser live" data-live="schichten">
-            <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="browser-url">Helferplan: Sommerfest 2026</span></div>
-            <div class="live-screen">
-              <picture>
-                <img src="assets/img/app/schichten-light-960.webp" srcset="assets/img/app/schichten-light-960.webp 960w, assets/img/app/schichten-light-1920.webp 1920w" sizes="(min-width: 1100px) 1000px, 92vw" width="1920" height="1684" loading="lazy" decoding="async" alt="Helferplan zum Sommerfest: Schichten mit Ampelstatus, Fortschrittsbalken und eingetragenen Helfern">
-              </picture>
-              <!-- Live-Fenster: Ein Mauszeiger trägt sich beim Getränkestand ein – Bildfolge aus der Demo-App
-                   (tools/capture-screenshots.mjs, liveFrames), abgespielt von site.js (LIVE_SCENES) -->
-              <div class="live-layers" aria-hidden="true">
-                <img class="live-frame" src="assets/img/app/schichten-live-1-light-960.webp" srcset="assets/img/app/schichten-live-1-light-960.webp 960w, assets/img/app/schichten-live-1-light-1920.webp 1920w" sizes="(min-width: 1100px) 1000px, 92vw" width="1920" height="1684" loading="lazy" decoding="async" alt="">
-                <img class="live-frame" src="assets/img/app/schichten-live-2-light-960.webp" srcset="assets/img/app/schichten-live-2-light-960.webp 960w, assets/img/app/schichten-live-2-light-1920.webp 1920w" sizes="(min-width: 1100px) 1000px, 92vw" width="1920" height="1684" loading="lazy" decoding="async" alt="">
-                <img class="live-frame" src="assets/img/app/schichten-live-3-light-960.webp" srcset="assets/img/app/schichten-live-3-light-960.webp 960w, assets/img/app/schichten-live-3-light-1920.webp 1920w" sizes="(min-width: 1100px) 1000px, 92vw" width="1920" height="1684" loading="lazy" decoding="async" alt="">
-                <img class="live-frame" src="assets/img/app/schichten-live-4-light-960.webp" srcset="assets/img/app/schichten-live-4-light-960.webp 960w, assets/img/app/schichten-live-4-light-1920.webp 1920w" sizes="(min-width: 1100px) 1000px, 92vw" width="1920" height="1684" loading="lazy" decoding="async" alt="">
-                <span class="live-track live-pointer"><svg class="live-cursor" viewBox="0 0 20 28"><path d="M1.5 1.5v21.2l5.1-5 3.3 7.6 3.6-1.5-3.3-7.6h7.2z"/></svg><span class="live-ring"></span></span>
               </div>
+              <span class="showcase-floor" aria-hidden="true"></span>
             </div>
           </div>
-        </div>
-        <div class="phone chapter-phone plx plx-fast">
-          <span class="phone-hw" aria-hidden="true"></span>
-          <div class="phone-screen">
-            <div class="phone-status" aria-hidden="true"><span class="phone-time">9:41</span><span class="phone-island"></span><svg class="phone-status-icons"><use href="#i-status"/></svg></div>
-            <picture>
-              <img src="assets/img/app/phone-schichten-light-208.webp" srcset="assets/img/app/phone-schichten-light-208.webp 208w, assets/img/app/phone-schichten-light-260.webp 260w, assets/img/app/phone-schichten-light-312.webp 312w, assets/img/app/phone-schichten-light-416.webp 416w, assets/img/app/phone-schichten-light-520.webp 520w, assets/img/app/phone-schichten-light-624.webp 624w, assets/img/app/phone-schichten-light-780.webp 780w" sizes="(max-width: 719px) min(260px, 67vw), min(208px, 20vw)" width="780" height="1688" loading="lazy" decoding="async" alt="Helferplan auf dem Smartphone: Die Schicht „Aufbau“ ist voll besetzt, fünf Helfer sind eingetragen">
-            </picture>
-          </div>
-        </div>
       </div>
-      <ul class="checks checks-grid">
-        <li class="reveal"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Kein Überbuchen.</strong> Wählen mehrere Personen gleichzeitig den letzten Platz, bekommt ihn genau eine.</span></li>
-        <li class="reveal"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Keine Doppelbelegung.</strong> Wer zur gleichen Zeit schon eingetragen ist, kann keine zweite Schicht übernehmen.</span></li>
-        <li class="reveal"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Mindestalter je Schicht,</strong> zum Beispiel für den Getränkestand.</span></li>
-        <li class="reveal"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Ampel auf einen Blick:</strong> „Unbesetzt“, „Teilweise besetzt“, „Voll besetzt“ – dazu der Hinweis „Beginnt bald“.</span></li>
-        <li class="reveal"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Helferstunden im Blick:</strong> Veranstalter tragen die Stunden nach dem Einsatz ein, je Person und Jahr zusammengefasst. Helfer sehen ihre eigenen.</span></li>
-        <li class="reveal"><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Alles drumherum:</strong> Zuweisung durch Veranstalter, CSV-Export und Erinnerungen 24 Stunden vor dem Einsatz.</span></li>
+    </div>
+    <div class="breite k03-fuss">
+      <ul class="haken" role="list">
+        <li><svg class="i" aria-hidden="true"><use href="#i-hand-heart"/></svg>Helfer tragen sich selbst ein</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Im Browser, ohne Installation</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Daten jedes Vereins strikt getrennt</li>
       </ul>
-
-      <div class="spot spot-print" id="aushang">
-        <div class="spot-text reveal">
-          <p class="kicker"><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>Helferplan drucken</p>
-          <h3>Der Helferplan fürs Schwarze Brett</h3>
-          <p class="lead">Für eine oder mehrere Veranstaltungen auf einmal: VereinsFlow erstellt einen druckfertigen Plan mit einer Zeile je Platz – belegt mit Namen oder frei zum Eintragen.</p>
-          <ul class="checks">
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Gezielt auswählen:</strong> nach Veranstaltungen, Zeitraum oder nur Schichten mit freien Plätzen.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>A4 hoch oder quer,</strong> mit Vereinsnamen, Erstellungsdatum und Seitenzahl auf jeder Seite.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Zum Aushängen gedacht:</strong> nur Namen, keine Kontaktdaten. Über den Druckdialog lässt sich der Plan auch als PDF speichern.</span></li>
+      <div class="tafel" id="im-detail">
+        <h3 class="tafel-titel">Zahlen, die dem Vorstand helfen</h3>
+        <div class="tafel-text">
+          <p>Die Übersicht passt sich der Rolle an: Helfer sehen ihre Einsätze, der Vorstand Mitglieder, Termine und Helferstunden.</p>
+          <ul class="marken-liste" role="list">
+            <li><b>Ein Suchfeld für alles</b>, am Rechner auch mit Strg&nbsp;K, am Mac&nbsp;⌘K</li>
+            <li><b>Kennzahlen</b> mit Verlauf und Vergleich</li>
+            <li><b>Termine</b> der nächsten 30&nbsp;Tage</li>
           </ul>
-        </div>
-        <div class="spot-media reveal">
-          <figure class="paper plx plx-slow">
-            <img src="assets/img/app/helferplan-druck-light-640.webp" srcset="assets/img/app/helferplan-druck-light-640.webp 640w, assets/img/app/helferplan-druck-light-1280.webp 1280w" sizes="(min-width: 900px) 420px, 80vw" width="1280" height="1810" loading="lazy" decoding="async" alt="Gedruckter Helferplan: je Veranstaltung und Schicht eine Tabelle mit Nummer, Name, Kästchen für „Anwesend“ und Bemerkung; freie Plätze sind als „frei“ markiert">
-          </figure>
+          <p class="hinweis">Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== Im Detail ===== -->
-  <section class="section section-alt" id="details" aria-labelledby="details-title">
-    <div class="container">
-      <div class="section-head center reveal">
-        <p class="eyebrow">Im Detail</p>
-        <h2 id="details-title">Weniger suchen, mehr Verein</h2>
-        <p class="lead">Die wichtigsten Abläufe – so, wie sie in VereinsFlow aussehen.</p>
+  <!-- ===== Kapitel 4 · Funktionen „Nahaufnahme“ (Variante 3 der Entwürfe vom 28.11.2026, Vorbild „Take a closer look“):
+       Kopf mit der Metall-„13“ wie bisher (die Zahl steht für Screenreader einmal als Text in der Überschrift, der Körper
+       ist Deko). Darunter links die 13 Bereiche als Pillen (Reiter, role=tablist), rechts eine große Bühne mit dem
+       gewählten Feld (role=tabpanel). Aufnahmen stehen gerahmt und vollständig in der Breite; Ausschnitte entstehen nur
+       per CSS aus vorhandenen Aufnahmen (.fn-a-…), und stammt eine Aufnahme aus einer anderen Ansicht (Übersicht,
+       Profil), sagt die Bildunterschrift „Im Bild: …“, was zu sehen ist. Veranstaltungen, Dokumente und Hilfe zeigen ihr
+       Symbol im Markenverlauf (#fn-verlauf im Symbol-Sprite). Am Handy stehen alle 13 Pillen umbrochen über der Bühne.
+       Wechsel, Tastatur (Pfeiltasten, Pos1/Ende) und inert: assets/js/funktionen.js. Ohne Skript keine Reiter, alle
+       dreizehn Felder untereinander (site.css Abschnitt 8). ===== -->
+  <section class="kapitel k04" id="funktionen" data-kapitel="4" aria-labelledby="funktionen-titel">
+    <div class="breite">
+      <div class="zahl-kopf">
+        <p class="kapitelmarke">Funktionen</p>
+        <div class="metall metall-13" aria-hidden="true"><span class="metall-koerper"><span class="metall-tiefe">13</span><span class="metall-front">13</span><span class="metall-glanz">13</span><span class="metall-glanz mz-l">13</span><span class="metall-glanz mz-r">13</span></span></div>
+        <h2 class="titel" id="funktionen-titel"><span class="sr-only">13 </span>Bereiche, die zusammen&shy;arbeiten.</h2>
+        <p class="lead">Alles, was Vereinsarbeit braucht.</p>
       </div>
-
-      <!-- Ohne JavaScript stehen die vier Themen untereinander; mit JavaScript als Reiter (site.js, Stil unter „Reiter“) -->
-      <div class="spots" data-tabs>
-        <div class="tabs reveal" role="tablist" aria-label="Themen im Detail" hidden>
-          <button class="tab" type="button" role="tab" id="tab-suche" aria-controls="suche"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Suche</span></button>
-          <button class="tab" type="button" role="tab" id="tab-mitglieder" aria-controls="mitglieder"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span>Mitglieder</span></button>
-          <button class="tab" type="button" role="tab" id="tab-veranstaltungen" aria-controls="veranstaltungen"><svg class="icon" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>Termine</span></button>
-          <button class="tab" type="button" role="tab" id="tab-auswertungen" aria-controls="auswertungen"><svg class="icon" aria-hidden="true"><use href="#i-chart-column"/></svg><span>Auswertungen</span></button>
+      <div class="fn-nah" data-funktionen>
+        <div class="fn-liste" role="tablist" aria-label="Die dreizehn Bereiche" aria-orientation="vertical">
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-1" aria-controls="fn-feld-1" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-hand-heart"/></svg><span>Helferschichten</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-2" aria-controls="fn-feld-2" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Mitglieder</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-3" aria-controls="fn-feld-3" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>Veranstaltungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-4" aria-controls="fn-feld-4" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-calendar-sync"/></svg><span>Kalender</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-5" aria-controls="fn-feld-5" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg><span>Finanzen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-6" aria-controls="fn-feld-6" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-message-square"/></svg><span>Nachrichten</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-7" aria-controls="fn-feld-7" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span>Auswertungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-8" aria-controls="fn-feld-8" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span>Benachrichtigungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-9" aria-controls="fn-feld-9" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span>Aufgaben</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-10" aria-controls="fn-feld-10" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span>Abteilungen</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-11" aria-controls="fn-feld-11" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>Dokumente</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-12" aria-controls="fn-feld-12" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Suche</span></button>
+          <button class="fn-pille" type="button" role="tab" id="fn-reiter-13" aria-controls="fn-feld-13" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-life-buoy"/></svg><span>Hilfe</span></button>
         </div>
-
-      <div class="spot" id="suche">
-        <div class="spot-text reveal">
-          <h3>Alles mit einer Suche erreichen</h3>
-          <p class="lead">Die zentrale Suche öffnet sich mit <kbd>Strg</kbd>&nbsp;<kbd>K</kbd> (Mac: <kbd>⌘</kbd>&nbsp;<kbd>K</kbd>) oder per Klick in der Kopfzeile, auf dem Smartphone über die Lupe.</p>
-          <ul class="checks">
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Direkt zur Aktion:</strong> „Mitglied hinzufügen“, „Nachricht schreiben“ oder „Helferplan öffnen“ ohne Umweg über Menüs.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Mitglieder, Veranstaltungen und Dokumente</strong> schon ab zwei Buchstaben, übersichtlich nach Gruppen sortiert.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Nur, was die Rolle sehen darf:</strong> Die Treffer durchlaufen dieselben Rechteprüfungen wie die Seiten selbst.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Mit der Tastatur bedienbar;</strong> häufig genutzte Aktionen rücken nach oben.</span></li>
-          </ul>
-        </div>
-        <div class="spot-media reveal">
-          <div class="plx plx-slow">
-            <div class="browser live" data-live="suche">
-              <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="browser-url">Suche</span></div>
-              <div class="live-screen">
-                <picture>
-                  <img src="assets/img/app/suche-light-960.webp" srcset="assets/img/app/suche-light-960.webp 960w, assets/img/app/suche-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="Geöffnete zentrale Suche mit dem Begriff „Hel“: Treffer als Aktionen (Helferplan öffnen, Schicht bearbeiten), Seiten (Helferplan drucken, Helferstunden) und Mitglieder">
-                </picture>
-                <!-- Live-Fenster (Zentrale Suche: Strg K, „Hel“ tippen, Treffer zeigen) – Bildfolge aus der Demo-App, Ablauf in site.js (LIVE_SCENES) -->
-                <div class="live-layers" aria-hidden="true">
-                  <img class="live-frame" src="assets/img/app/suche-live-1-light-960.webp" srcset="assets/img/app/suche-live-1-light-960.webp 960w, assets/img/app/suche-live-1-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/suche-live-2-light-960.webp" srcset="assets/img/app/suche-live-2-light-960.webp 960w, assets/img/app/suche-live-2-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/suche-live-3-light-960.webp" srcset="assets/img/app/suche-live-3-light-960.webp 960w, assets/img/app/suche-live-3-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/suche-live-4-light-960.webp" srcset="assets/img/app/suche-live-4-light-960.webp 960w, assets/img/app/suche-live-4-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/suche-live-5-light-960.webp" srcset="assets/img/app/suche-live-5-light-960.webp 960w, assets/img/app/suche-live-5-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <span class="live-keys"><kbd>Strg</kbd><kbd>K</kbd></span>
-                  <span class="live-track live-pointer"><svg class="live-cursor" viewBox="0 0 20 28"><path d="M1.5 1.5v21.2l5.1-5 3.3 7.6 3.6-1.5-3.3-7.6h7.2z"/></svg><span class="live-ring"></span></span>
-                </div>
+        <div class="fn-buehne">
+          <div class="fn-feld ist-aktiv" role="tabpanel" id="fn-feld-1" aria-labelledby="fn-reiter-1">
+            <div class="fn-text"><h3>Helfer&shy;schichten</h3><p>Selbst eintragen, mit&nbsp;Ampel.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild fn-bild-telefon-handy"><picture><source media="(max-width: 899px)" srcset="assets/img/app/handy-tagesablauf-dark-390.webp?v=2026111601 390w, assets/img/app/handy-tagesablauf-dark-585.webp?v=2026111601 585w, assets/img/app/handy-tagesablauf-dark-780.webp?v=2026111601 780w" sizes="calc(100vw - 80px)" width="780" height="1688"><img src="assets/img/app/ebene-schichten-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-schichten-light-480.webp?v=2026111601 480w, assets/img/app/ebene-schichten-light-720.webp?v=2026111601 720w, assets/img/app/ebene-schichten-light-960.webp?v=2026111601 960w" sizes="(min-width: 1024px) 760px, 90vw" width="960" height="514" loading="lazy" decoding="async" alt="Helferplan „Sommerfest 2026“: Tagesablauf mit „9 von 21 Plätzen besetzt · 12 frei“ und die Schichtliste mit Treffpunkt und Verantwortlichen"></picture></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-2" aria-labelledby="fn-reiter-2">
+            <div class="fn-text"><h3>Mitglieder</h3><p>Stammdaten, Import, Historie.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild"><img src="assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-mitglieder-light-480.webp?v=2026111601 480w, assets/img/app/ebene-mitglieder-light-720.webp?v=2026111601 720w, assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601 960w" sizes="(min-width: 1024px) 760px, 90vw" width="960" height="514" loading="lazy" decoding="async" alt="Mitgliederliste mit Suche und Filter, daneben das Profil von Claudia Abel, Abteilungsleiterin Fußball, mit Kontakt und Mitgliedschaft"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-3" aria-labelledby="fn-reiter-3">
+            <div class="fn-text"><h3>Veranstal&shy;tungen</h3><p>Anmeldung mit Warteliste.</p></div>
+            <div class="fn-symbol" aria-hidden="true"><svg class="i"><use href="#i-calendar-days"/></svg></div>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-4" aria-labelledby="fn-reiter-4">
+            <div class="fn-text"><h3>Kalender</h3><p>Termine im eigenen Kalender.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild"><img src="assets/img/app/ebene-termine-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-termine-light-480.webp?v=2026111601 480w, assets/img/app/ebene-termine-light-720.webp?v=2026111601 720w, assets/img/app/ebene-termine-light-960.webp?v=2026111601 960w" sizes="(min-width: 1024px) 760px, 90vw" width="960" height="514" loading="lazy" decoding="async" alt="Monatskalender mit Terminen wie Fußball-Training Herren, Arbeitseinsatz Vereinsheim, Vorstandssitzung und Sommerfest 2026"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-5" aria-labelledby="fn-reiter-5">
+            <div class="fn-text"><h3>Finanzen</h3><p>Kasse, Rechnungen, Beiträge.</p></div>
+            <figure class="fn-abb fn-abb-voll"><div class="fn-bild"><img src="assets/img/app/laptop-finanzen-uebersicht-light-1340.webp?v=2026112803" srcset="assets/img/app/laptop-finanzen-uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/laptop-finanzen-uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/laptop-finanzen-uebersicht-light-1340.webp?v=2026112803 1340w, assets/img/app/laptop-finanzen-uebersicht-light-1760.webp?v=2026112803 1760w" sizes="(min-width: 1024px) 760px, 90vw" width="1760" height="1100" loading="lazy" decoding="async" alt="Finanzen in VereinsFlow: der Kontostand aller Konten mit Schnellaktionen für Buchung, Rechnung, Beitragslauf und Spende, der Verlauf seit Juli und rechts die Kontokarten"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-6" aria-labelledby="fn-reiter-6">
+            <div class="fn-text"><h3>Nachrichten</h3><p>Gezielt, mit Lesestatistik.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-nachrichten"><img src="assets/img/app/ebene-nachrichten-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-nachrichten-light-480.webp?v=2026111601 480w, assets/img/app/ebene-nachrichten-light-720.webp?v=2026111601 720w, assets/img/app/ebene-nachrichten-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) 980px, 145vw" width="960" height="514" loading="lazy" decoding="async" alt="Ankündigung „Willkommen bei VereinsFlow!“ an die Mitglieder, mit Uhrzeit und Lesestatus"></div></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-7" aria-labelledby="fn-reiter-7">
+            <div class="fn-text"><h3>Auswertungen</h3><p>Zahlen passend zur Rolle.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-kennzahlen"><img src="assets/img/app/uebersicht-light-1920.webp?v=2026112803" srcset="assets/img/app/uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/uebersicht-light-1440.webp?v=2026112803 1440w, assets/img/app/uebersicht-light-1920.webp?v=2026112803 1920w" sizes="(min-width: 900px) 1240px, 165vw" width="1920" height="1200" loading="lazy" decoding="async" alt="Ausschnitt der Übersicht: Kennzahlen zu offenen Zahlungen, Terminen in 30 Tagen, Aufgaben und freien Helferplätzen, daneben die Helferstunden 2026 je Monat"></div><figcaption class="fn-quelle">Im Bild: Kennzahlen in der Übersicht. Sie passt sich der Rolle&nbsp;an.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-8" aria-labelledby="fn-reiter-8">
+            <div class="fn-text"><h3>Benach&shy;richtigungen</h3><p>Erinnerung 24&nbsp;Stunden vorher.</p></div>
+            <figure class="fn-abb fn-abb-telefon">
+              <div class="fn-telefon"><img src="assets/img/app/handy-schichtliste-dark-585.webp?v=2026111601" srcset="assets/img/app/handy-schichtliste-dark-390.webp?v=2026111601 390w, assets/img/app/handy-schichtliste-dark-585.webp?v=2026111601 585w, assets/img/app/handy-schichtliste-dark-780.webp?v=2026111601 780w" sizes="300px" width="780" height="1688" loading="lazy" decoding="async" alt="Schichtliste am Smartphone im dunklen Design, oben die Glocke mit einer ungelesenen Benachrichtigung">
+                <div class="fn-glocke"><p class="fn-glocke-kopf"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Benachrichtigungen<span>1 ungelesen</span></p><p class="fn-glocke-titel">Erinnerung: Getränkestand – Sommerfest 2026</p><p class="fn-glocke-text">Treffpunkt: Getränkestand am Eingang</p></div>
               </div>
-            </div>
+              <figcaption class="fn-quelle">Benachrichtigungen erscheinen in VereinsFlow unter der&nbsp;Glocke.</figcaption>
+            </figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-9" aria-labelledby="fn-reiter-9">
+            <div class="fn-text"><h3>Aufgaben</h3><p>Wer macht was, bis wann – auch als Checkliste.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-aufgaben"><img src="assets/img/app/dashboard-light-2328.webp?v=2026102201" srcset="assets/img/app/dashboard-light-960.webp?v=2026102201 960w, assets/img/app/dashboard-light-1440.webp?v=2026102201 1440w, assets/img/app/dashboard-light-1920.webp?v=2026102201 1920w, assets/img/app/dashboard-light-2328.webp?v=2026102201 2328w, assets/img/app/dashboard-light-2880.webp?v=2026102201 2880w" sizes="(min-width: 900px) 1700px, 400vw" width="2328" height="1862" loading="lazy" decoding="async" alt="Kachel „Aufgaben im Verein“ aus der Übersicht mit den offenen Aufgaben, „Im Zeitplan“ und „davon 2 für dich“"></div><figcaption class="fn-quelle">Im Bild: offene Aufgaben in der&nbsp;Übersicht.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-10" aria-labelledby="fn-reiter-10">
+            <div class="fn-text"><h3>Abteilungen</h3><p>Abteilungen und Gruppen mit eigenen Leitungen.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-abteilung"><img src="assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601" srcset="assets/img/app/ebene-mitglieder-light-480.webp?v=2026111601 480w, assets/img/app/ebene-mitglieder-light-720.webp?v=2026111601 720w, assets/img/app/ebene-mitglieder-light-960.webp?v=2026111601 960w" sizes="(min-width: 900px) 880px, 145vw" width="960" height="514" loading="lazy" decoding="async" alt="Ausschnitt aus dem Profil von Claudia Abel: Abteilungsleiterin Fußball, unter „Mitgliedschaft“ die Abteilung Fußball mit Leitung"></div><figcaption class="fn-quelle">Im Bild: ein Profil mit Abteilung und&nbsp;Leitung.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-11" aria-labelledby="fn-reiter-11">
+            <div class="fn-text"><h3>Dokumente</h3><p>Satzung, Protokolle und Formulare an einem Ort.</p></div>
+            <div class="fn-symbol" aria-hidden="true"><svg class="i"><use href="#i-folder-open"/></svg></div>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-12" aria-labelledby="fn-reiter-12">
+            <div class="fn-text"><h3>Suche</h3><p>Ein Suchfeld für Mitglieder, Veranstaltungen, Dokumente.</p></div>
+            <figure class="fn-abb fn-abb-ausschnitt"><div class="fn-bild fn-a-suche"><img src="assets/img/app/uebersicht-light-1920.webp?v=2026112803" srcset="assets/img/app/uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/uebersicht-light-1440.webp?v=2026112803 1440w, assets/img/app/uebersicht-light-1920.webp?v=2026112803 1920w" sizes="(min-width: 900px) 1940px, 315vw" width="1920" height="1200" loading="lazy" decoding="async" alt="Das Suchfeld von VereinsFlow: „Suchen …“ mit dem Kürzel Strg K"></div><figcaption class="fn-quelle">Im Bild: das Suchfeld, am Rechner auch mit Strg&nbsp;K.</figcaption></figure>
+          </div>
+          <div class="fn-feld" role="tabpanel" id="fn-feld-13" aria-labelledby="fn-reiter-13">
+            <div class="fn-text"><h3>Hilfe</h3><p>Anleitung passend zur Rolle.</p></div>
+            <div class="fn-symbol" aria-hidden="true"><svg class="i"><use href="#i-life-buoy"/></svg></div>
           </div>
         </div>
-      </div>
-
-      <div class="spot flip" id="mitglieder">
-        <div class="spot-text reveal">
-          <h3>Mitglieder im Griff, ohne Datenchaos</h3>
-          <p class="lead">Vorhandene Listen lassen sich per CSV übernehmen. Danach lassen sich Mitglieder nach Abteilung, Status oder Namen filtern, und Einwilligungen werden je Mitglied dokumentiert. Jede Änderung bleibt nachvollziehbar.</p>
-          <ul class="checks">
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>CSV-Import mit Vorschau:</strong> erst prüfen, dann übernehmen.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Suche, Filter und Sortierung,</strong> dazu Archiv und Papierkorb statt endgültigen Löschens.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Abteilungen und Gruppen</strong> mit eigenen Leitungen.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Einwilligungen und Notizen</strong> je Mitglied, samt Änderungshistorie.</span></li>
-          </ul>
-        </div>
-        <div class="spot-media reveal">
-          <div class="plx plx-slow">
-            <div class="browser live" data-live="mitglieder">
-              <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="browser-url">Mitglieder</span></div>
-              <div class="live-screen">
-                <picture>
-                  <img src="assets/img/app/mitglieder-light-960.webp" srcset="assets/img/app/mitglieder-light-960.webp 960w, assets/img/app/mitglieder-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="Mitgliederliste mit Suche, Filtern nach Status und Abteilung sowie Import, Export und Statistik">
-                </picture>
-                <!-- Live-Fenster (Mitglieder: „Koch“ suchen und filtern) – Bildfolge aus der Demo-App, Ablauf in site.js (LIVE_SCENES) -->
-                <div class="live-layers" aria-hidden="true">
-                  <img class="live-frame" src="assets/img/app/mitglieder-live-1-light-960.webp" srcset="assets/img/app/mitglieder-live-1-light-960.webp 960w, assets/img/app/mitglieder-live-1-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/mitglieder-live-2-light-960.webp" srcset="assets/img/app/mitglieder-live-2-light-960.webp 960w, assets/img/app/mitglieder-live-2-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/mitglieder-live-3-light-960.webp" srcset="assets/img/app/mitglieder-live-3-light-960.webp 960w, assets/img/app/mitglieder-live-3-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/mitglieder-live-4-light-960.webp" srcset="assets/img/app/mitglieder-live-4-light-960.webp 960w, assets/img/app/mitglieder-live-4-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <span class="live-track live-pointer"><svg class="live-cursor" viewBox="0 0 20 28"><path d="M1.5 1.5v21.2l5.1-5 3.3 7.6 3.6-1.5-3.3-7.6h7.2z"/></svg><span class="live-ring"></span></span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="spot" id="veranstaltungen">
-        <div class="spot-text reveal">
-          <h3>Von der Anmeldung bis zum Kalender-Abo</h3>
-          <p class="lead">Veranstaltungen folgen einem klaren Ablauf: Teilnehmer melden sich an, und der Kalender zeigt Termine und eigene Einsätze in einer Ansicht.</p>
-          <ul class="checks">
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Anmeldung mit Teilnehmerlimit</strong> und Warteliste.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Serientermine und Duplizieren</strong> sparen Tipparbeit.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Absage mit Benachrichtigung</strong> an alle Betroffenen.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Kalender-Abo:</strong> ein persönlicher, jederzeit widerrufbarer Link für jede Kalender-App.</span></li>
-          </ul>
-        </div>
-        <div class="spot-media reveal">
-          <div class="plx plx-slow">
-            <div class="browser live" data-live="veranstaltungen">
-              <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="browser-url">Kalender</span></div>
-              <div class="live-screen">
-                <picture>
-                  <img src="assets/img/app/kalender-light-960.webp" srcset="assets/img/app/kalender-light-960.webp 960w, assets/img/app/kalender-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="Kalender in der Monatsansicht mit Terminen, Filtern und Kalender-Abo">
-                </picture>
-                <!-- Live-Fenster (Kalender: Wochenansicht und zurück) – Bildfolge aus der Demo-App, Ablauf in site.js (LIVE_SCENES) -->
-                <div class="live-layers" aria-hidden="true">
-                  <img class="live-frame" src="assets/img/app/kalender-live-1-light-960.webp" srcset="assets/img/app/kalender-live-1-light-960.webp 960w, assets/img/app/kalender-live-1-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/kalender-live-2-light-960.webp" srcset="assets/img/app/kalender-live-2-light-960.webp 960w, assets/img/app/kalender-live-2-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/kalender-live-3-light-960.webp" srcset="assets/img/app/kalender-live-3-light-960.webp 960w, assets/img/app/kalender-live-3-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <span class="live-track live-pointer"><svg class="live-cursor" viewBox="0 0 20 28"><path d="M1.5 1.5v21.2l5.1-5 3.3 7.6 3.6-1.5-3.3-7.6h7.2z"/></svg><span class="live-ring"></span></span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="spot flip" id="auswertungen">
-        <div class="spot-text reveal">
-          <h3>Zahlen, die dem Vorstand helfen</h3>
-          <p class="lead">Das Dashboard passt sich der Rolle an: Helfer sehen ihre Einsätze, der Vorstand sieht Mitgliederentwicklung, Termine, Helferstunden und offene Aufgaben.</p>
-          <ul class="checks">
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Kennzahlen mit Verlauf:</strong> Jede Kennzahl zeigt ein Mini-Diagramm und einen kurzen Vergleich – etwa „+2 gegenüber dem Vormonat“ oder „Nächster Termin in 3 Tagen“.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Diagramme oder Tabelle:</strong> Verteilungen und Verläufe, jederzeit auch als Tabelle.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Zeiträume</strong> von Wochen bis Jahren.</span></li>
-            <li><span class="tick"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>Warnungen an der richtigen Stelle,</strong> etwa wenn Helferschichten noch nicht besetzt sind.</span></li>
-          </ul>
-        </div>
-        <div class="spot-media reveal">
-          <div class="plx plx-slow">
-            <div class="browser live" data-live="auswertungen">
-              <div class="browser-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="browser-url">Auswertungen</span></div>
-              <div class="live-screen">
-                <picture>
-                  <img src="assets/img/app/auswertung-light-960.webp" srcset="assets/img/app/auswertung-light-960.webp 960w, assets/img/app/auswertung-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="Dashboard-Reiter „Mitglieder“ mit Auswertungen: Liniendiagramm der Mitgliederentwicklung über zwölf Monate">
-                </picture>
-                <!-- Live-Fenster (Auswertungen: Diagramm als Fläche und als Balken) – Bildfolge aus der Demo-App, Ablauf in site.js (LIVE_SCENES) -->
-                <div class="live-layers" aria-hidden="true">
-                  <img class="live-frame" src="assets/img/app/auswertung-live-1-light-960.webp" srcset="assets/img/app/auswertung-live-1-light-960.webp 960w, assets/img/app/auswertung-live-1-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <img class="live-frame" src="assets/img/app/auswertung-live-2-light-960.webp" srcset="assets/img/app/auswertung-live-2-light-960.webp 960w, assets/img/app/auswertung-live-2-light-1920.webp 1920w" sizes="(min-width: 1100px) 680px, (min-width: 900px) 58vw, 92vw" width="1920" height="1440" loading="lazy" decoding="async" alt="">
-                  <span class="live-track live-pointer"><svg class="live-cursor" viewBox="0 0 20 28"><path d="M1.5 1.5v21.2l5.1-5 3.3 7.6 3.6-1.5-3.3-7.6h7.2z"/></svg><span class="live-ring"></span></span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== Rollen ===== -->
-  <section class="section" id="rollen" aria-labelledby="rollen-title">
-    <div class="container">
-      <div class="section-head center reveal">
-        <p class="eyebrow">Rollen und Rechte</p>
-        <h2 id="rollen-title">Jeder sieht, was er braucht</h2>
-        <p class="lead">Fünf Rollen sind sofort einsatzbereit. Die Rechte gelten je nach Rolle für den ganzen Verein, die eigene Abteilung oder nur für die eigenen Daten.</p>
+  <!-- ===== Kapitel 5 · Helferplanung: die Metall-„21“ (ein Beispiel aus der Demo, so gekennzeichnet), darunter der
+       Helferplan des Sommerfests als großes Bild mit drei Marken – Schichten anlegen, eintragen, Helferplan drucken. Unter
+       600 px (seit 29.11.2026) derselbe Helferplan am Smartphone (picture/source; im Rechnerbild wäre die Schrift dort
+       nur 3–4 px groß), die Marken zeigen dann auf Schicht, Tagesablauf und Drucken (site.css Abschnitt 9). Der alt-Text
+       nennt nur, was auf beiden Aufnahmen zu sehen ist. ===== -->
+  <section class="kapitel k05" id="helferschichten" data-kapitel="5" aria-labelledby="helfer-titel">
+    <div class="breite">
+      <div class="zahl-kopf">
+        <p class="kapitelmarke">Helferplanung</p>
+        <div class="metall metall-21" aria-hidden="true"><span class="metall-koerper"><span class="metall-tiefe">21</span><span class="metall-front">21</span><span class="metall-glanz">21</span><span class="metall-glanz mz-l">21</span><span class="metall-glanz mz-r">21</span></span></div>
+        <h2 class="titel" id="helfer-titel"><span class="sr-only">21 </span>Plätze beim Sommerfest.</h2>
+        <p class="beispiel-marke">Beispiel aus der Demo: das Sommerfest 2026 des TSV Musterstadt 1898&nbsp;e.V.</p>
+        <p class="lead">Ein Tagesablauf, fünf Schichten. Helfer tragen sich selbst ein, der Vorstand sieht, wo jemand fehlt.</p>
       </div>
-      <div class="slider slider-phone" data-slider-name="Rollen">
-      <div class="roles slider-track" id="rollen-karten">
-        <article class="role reveal">
-          <div class="card-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-user-cog"/></svg></div>
-          <h3>Vereinsadministrator</h3>
-          <p>Verwaltet den gesamten Verein: Benutzer, Rollen, Mitglieder, Veranstaltungen und Einstellungen.</p>
-          <span class="scope"><small>Mitgliederdaten</small>Gesamter Verein</span>
-        </article>
-        <article class="role reveal">
-          <div class="card-icon tone-purple"><svg class="icon" aria-hidden="true"><use href="#i-user-star"/></svg></div>
-          <h3>Vorstandsmitglied</h3>
-          <p>Verwaltet Mitglieder, erstellt Veranstaltungen, organisiert Helfer und versendet Nachrichten.</p>
-          <span class="scope"><small>Mitgliederdaten</small>Gesamter Verein</span>
-        </article>
-        <article class="role reveal">
-          <div class="card-icon tone-amber"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></div>
-          <h3>Abteilungsleiter</h3>
-          <p>Verwaltet Mitglieder, Veranstaltungen und Helferschichten der Abteilungen, die er leitet.</p>
-          <span class="scope"><small>Mitgliederdaten</small>Eigene Abteilung</span>
-        </article>
-        <article class="role reveal">
-          <div class="card-icon tone-green"><svg class="icon" aria-hidden="true"><use href="#i-hand-heart"/></svg></div>
-          <h3>Helfer</h3>
-          <p>Sieht Veranstaltungen, trägt sich in Helferschichten ein und sieht die eigenen Aufgaben.</p>
-          <span class="scope"><small>Mitgliederdaten</small>Nur eigene</span>
-        </article>
-        <article class="role reveal">
-          <div class="card-icon tone-slate"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></div>
-          <h3>Mitglied</h3>
-          <p>Sieht das eigene Profil und die Veranstaltungen und kann sich in Helferschichten eintragen.</p>
-          <span class="scope"><small>Mitgliederdaten</small>Nur eigene</span>
-        </article>
+    </div>
+    <figure class="helferplan">
+      <div class="bildschirm">
+        <div class="bildschirm-bild">
+          <picture>
+            <source media="(max-width: 599px)" srcset="assets/img/app/handy-helferplan-light-288.webp?v=2026112901 288w, assets/img/app/handy-helferplan-light-576.webp?v=2026112901 576w, assets/img/app/handy-helferplan-light-864.webp?v=2026112901 864w" sizes="min(288px, 100vw - 52px)" width="864" height="1440">
+            <img src="assets/img/app/helferplan-light-1440.webp?v=2026112803" srcset="assets/img/app/helferplan-light-720.webp?v=2026112803 720w, assets/img/app/helferplan-light-1080.webp?v=2026112803 1080w, assets/img/app/helferplan-light-1440.webp?v=2026112803 1440w, assets/img/app/helferplan-light-2048.webp?v=2026112803 2048w" sizes="(min-width: 1180px) 1040px, calc(100vw - 2 * clamp(20px, 5vw, 48px))" width="2048" height="1280" loading="lazy" decoding="async" alt="Helferplan „Sommerfest 2026“ in VereinsFlow: die Schaltfläche Drucken, der Tagesablauf mit „9 von 21 Plätzen besetzt · 12 frei“ und die Schichten mit Uhrzeit, Treffpunkt und Verantwortlichen – etwa der Aufbau von 09:00 bis 11:00 Uhr, voll besetzt">
+          </picture>
+          <span class="bp-marke bp-1" aria-hidden="true">1</span>
+          <span class="bp-marke bp-2" aria-hidden="true">2</span>
+          <span class="bp-marke bp-3" aria-hidden="true">3</span>
+        </div>
       </div>
-      <button class="slider-btn slider-prev" type="button" aria-controls="rollen-karten" aria-label="Vorherige Rolle"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-      <button class="slider-btn slider-next" type="button" aria-controls="rollen-karten" aria-label="Nächste Rolle"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-      <div class="slider-progress" aria-hidden="true"><span></span></div>
-      <p class="slider-status sr-only" aria-live="polite"></p>
-      </div>
-      <p class="note reveal"><span class="note-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder-open"/></svg></span><span>Dokumente lassen sich zusätzlich in Zugriffsstufen ablegen: für alle Mitglieder, nur für den Vorstand oder nur für die Verwaltung.</span></p>
+    </figure>
+    <div class="breite">
+      <ol class="drei-schritte" role="list">
+        <li><span class="nr" aria-hidden="true">1</span><h3>Schichten anlegen.</h3><p>Jede Schicht zeigt Zeit, Treffpunkt und wer verantwortlich ist.</p></li>
+        <li><span class="nr" aria-hidden="true">2</span><h3>Helfer tragen sich ein.</h3><p>Der Tagesablauf zeigt, wo noch Plätze frei sind. Eintragen geht mit einem Fingertipp.</p></li>
+        <li><span class="nr" aria-hidden="true">3</span><h3>Helferplan drucken.</h3><p>Zum Aushängen: je Schicht Uhrzeit, Aufgabe, Treffpunkt und Verantwortliche, dazu eine Schreiblinie je Platz.</p></li>
+      </ol>
+      <!-- Knopfzeile mitten in der Seite (auch am Ende von Kapitel 7 und 8): die beiden Wege aus Kapitel 11 als Textlinks -->
+      <p class="weiter-links"><a href="#kontakt">Demo anfragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a> <a href="#benachrichtigen">Beim Start benachrichtigen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></p>
     </div>
   </section>
 
-  <!-- ===== Sicherheit und Datenschutz ===== -->
-  <section class="section band" id="sicherheit" aria-labelledby="sicherheit-title">
-    <div class="band-panel">
-      <div class="container">
-        <div class="section-head center reveal">
-          <p class="eyebrow">Sicherheit und Datenschutz</p>
-          <h2 id="sicherheit-title">Mitgliederdaten verdienen mehr als einen Passwortschutz</h2>
-          <p class="lead">Vereine verwalten Namen, Adressen und Geburtstage – oft auch von Kindern und Jugendlichen. Sicherheit ist deshalb die Grundlage von VereinsFlow, kein Zusatzmodul.</p>
+  <!-- ===== Kapitel 6 · Unterwegs: das große Telefon (Entwurf 06, eigenes Gerät .telefon mit dunklen Aufnahmen). Mit
+       Bewegung steht es gedreht und richtet sich von selbst auf, sobald es zur Hälfte im Fenster ist (2,4 s, am Rechner
+       kurz gepinnt; assets/js/bewegung.js), der Bildschirm blendet vom Tagesablauf zur Schichtliste über, gerade klappt
+       im Bildschirm das Feld der Glocke auf (site.css Abschnitt 17). Endlage hier:
+       gerade, Schichtliste. Das Feld der Glocke ist eine Benachrichtigung in VereinsFlow, keine Mitteilung des Telefons;
+       darunter die Metall-„24“. ===== -->
+  <section class="kapitel k06" id="unterwegs" data-kapitel="6" aria-labelledby="unterwegs-titel">
+    <div class="tf-strecke" data-telefon>
+      <div class="tf-buehne breite">
+        <div class="tf-text">
+          <p class="kapitelmarke">Unterwegs</p>
+          <h2 class="tf-titel" id="unterwegs-titel">Ein Tipp. Eingetragen.</h2>
+          <p class="tf-unter">Nicht nur am Schwarzen Brett: die Helferplanung in der Hosentasche.</p>
+          <p class="lead">Eigene Einsätze sehen und sich mit einem Fingertipp eintragen. Im Browser, ganz ohne App.</p>
+          <p class="hinweis">Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
         </div>
-        <div class="slider slider-phone" data-slider-name="Sicherheit">
-        <div class="grid grid-3 slider-track" id="sicherheit-karten">
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-key-round"/></svg></div>
-            <h3>Geschlossene Plattform</h3>
-            <p>Konten entstehen nur durch die Einladung des Vereins. Eine Selbstregistrierung gibt es nicht – Zugang zu Mitgliederdaten erhält nur, wen der Verein einlädt.</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></div>
-            <h3>Strikt getrennte Vereine</h3>
-            <p>Jeder Verein hat einen eigenen, abgeschotteten Datenbereich. Die Trennung ist dreifach abgesichert und wird bei jeder Änderung an VereinsFlow automatisch geprüft.</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"/></svg></div>
-            <h3>Rechte mit Reichweite</h3>
-            <p>Ganzer Verein, eigene Abteilung oder nur eigene Daten – bei jeder Anfrage auf dem Server geprüft, nicht nur in der Oberfläche versteckt.</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock-keyhole"/></svg></div>
-            <h3>Sichere Anmeldung</h3>
-            <p>Passwörter werden mit Argon2id gesichert. Wiederholte Fehlversuche werden gebremst, inaktive Sitzungen laufen automatisch ab. Angemeldete Geräte sieht jede Person selbst und kann sie abmelden.</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-rotate-ccw-clock"/></svg></div>
-            <h3>Nachvollziehbar</h3>
-            <p>Ein unveränderliches Änderungsprotokoll zeigt, wer wann was geändert hat. Sensible Werte erscheinen darin nur als „geändert“.</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-file-check"/></svg></div>
-            <h3>DSGVO-Werkzeuge</h3>
-            <p>Datenexport, Löschantrag mit 14 Tagen Bedenkzeit, Einwilligungen, Anonymisierung und Aufbewahrungsfristen je Verein.</p>
-          </article>
+        <div class="tf-raum">
+          <div class="telefon">
+            <div class="telefon-rahmen">
+              <div class="telefon-glas">
+                <img class="telefon-bild telefon-bild-a" src="assets/img/app/handy-tagesablauf-dark-585.webp?v=2026111601" srcset="assets/img/app/handy-tagesablauf-dark-390.webp?v=2026111601 390w, assets/img/app/handy-tagesablauf-dark-585.webp?v=2026111601 585w, assets/img/app/handy-tagesablauf-dark-780.webp?v=2026111601 780w" sizes="(min-width: 900px) 300px, 230px" width="780" height="1688" loading="lazy" decoding="async" alt="">
+                <img class="telefon-bild telefon-bild-b" src="assets/img/app/handy-schichtliste-dark-585.webp?v=2026111601" srcset="assets/img/app/handy-schichtliste-dark-390.webp?v=2026111601 390w, assets/img/app/handy-schichtliste-dark-585.webp?v=2026111601 585w, assets/img/app/handy-schichtliste-dark-780.webp?v=2026111601 780w" sizes="(min-width: 900px) 300px, 230px" width="780" height="1688" loading="lazy" decoding="async" alt="Schichtliste des Sommerfests 2026 am Smartphone aus Sicht des Helfers Hans Hellwig: Aufbau 5 von 5 voll und Getränkestand 2 von 4 mit „Austragen“ bei den eigenen Schichten, Grillstand 0 von 3 mit dem Hinweis, dass er sich mit der eigenen Schicht überschneidet">
+                <div class="glockenfeld" aria-hidden="true">
+                  <p class="gf-kopf"><svg class="i"><use href="#i-bell"/></svg>Benachrichtigungen<span>1 ungelesen</span></p>
+                  <div class="gf-eintrag">
+                    <p class="gf-titel">Erinnerung: Getränkestand – Sommerfest 2026</p>
+                    <p class="gf-text">Treffpunkt: Getränkestand am Eingang</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <i class="telefon-taste telefon-taste-1" aria-hidden="true"></i><i class="telefon-taste telefon-taste-2" aria-hidden="true"></i><i class="telefon-taste telefon-taste-3" aria-hidden="true"></i>
+          </div>
         </div>
-        <button class="slider-btn slider-prev" type="button" aria-controls="sicherheit-karten" aria-label="Vorherige Eigenschaft"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
-        <button class="slider-btn slider-next" type="button" aria-controls="sicherheit-karten" aria-label="Nächste Eigenschaft"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-        <div class="slider-progress" aria-hidden="true"><span></span></div>
-        <p class="slider-status sr-only" aria-live="polite"></p>
-        </div>
-        <p class="small-print reveal">In der Anwendung sieht auch die Plattformverwaltung, die neue Vereine anlegt, keine Mitgliederdaten. Die Anwendung setzt nur ein technisch notwendiges Cookie für die Anmeldung und verwendet kein Tracking. Verantwortlich für die Daten bleibt der Verein – VereinsFlow ist das Werkzeug dafür.</p>
+      </div>
+    </div>
+    <div class="breite erinnerung">
+      <div class="metall metall-24" aria-hidden="true"><span class="metall-koerper"><span class="metall-tiefe">24</span><span class="metall-front">24</span><span class="metall-glanz">24</span><span class="metall-glanz mz-l">24</span><span class="metall-glanz mz-r">24</span></span></div>
+      <div class="erinnerung-text">
+        <h3 class="titel-3"><span class="sr-only">24 </span>Stunden vorher: die Erinnerung.</h3>
+        <p class="lead">Benachrichtigungen erscheinen in VereinsFlow unter der Glocke. Erinnerungen kommen 24&nbsp;Stunden vorher, auf Wunsch zusätzlich per E&#8209;Mail.</p>
       </div>
     </div>
   </section>
 
-  <!-- ===== Häufige Fragen ===== -->
-  <section class="section" id="faq" aria-labelledby="faq-title">
-    <div class="container">
-      <div class="section-head center reveal">
-        <p class="eyebrow">Fragen und Antworten</p>
-        <h2 id="faq-title">Häufige Fragen</h2>
+  <!-- ===== Kapitel 7 · Finanzen: der Laptop der Finanzen wörtlich wie bisher, er dreht sich ins Bild und steht frontal.
+       Ab 1024 px Text links, Laptop rechts (die Bühne bleibt fensterbreit und schneidet das Gerät beim Drehen nicht ab),
+       darunter alles untereinander. Die Knopfzeile steht im Raster direkt unter dem Hinweis, ab 1024 px linksbündig in
+       der Textspalte. ===== -->
+  <section class="kapitel k07" id="finanzen" data-kapitel="7" aria-labelledby="finanzen-titel">
+    <div class="k07-raster">
+      <p class="kapitelmarke k07-marke">Finanzen</p>
+      <h2 class="titel k07-titel" id="finanzen-titel">Finanzen auf einen&nbsp;Blick.</h2>
+      <p class="lead k07-lead">Kassenbuch, Rechnungen, Beiträge und Spenden. Mit Belegen und Monatsabschluss.</p>
+      <div class="showcase showcase-laptop" data-geraet="finanzen">
+        <div class="showcase-stage">
+          <div class="showcase-scene">
+        <div class="laptop">
+          <div class="laptop-lid">
+            <div class="laptop-screen">
+              <span class="laptop-camera" aria-hidden="true"></span>
+              <picture>
+                <img src="assets/img/app/laptop-finanzen-uebersicht-light-880.webp?v=2026112803" srcset="assets/img/app/laptop-finanzen-uebersicht-light-720.webp?v=2026112803 720w, assets/img/app/laptop-finanzen-uebersicht-light-880.webp?v=2026112803 880w, assets/img/app/laptop-finanzen-uebersicht-light-960.webp?v=2026112803 960w, assets/img/app/laptop-finanzen-uebersicht-light-1340.webp?v=2026112803 1340w, assets/img/app/laptop-finanzen-uebersicht-light-1760.webp?v=2026112803 1760w" sizes="(min-width: 1024px) min(640px, 43vw, calc((100svh - 200px) * 0.95)), (max-width: 719px) min(880px, calc((100vw - 32px) / 1.15), calc((100vh - 218px) * 0.98)), min(880px, 80vw, calc((100vh - 218px) * 0.98))" width="1760" height="1100" loading="lazy" decoding="async" alt="Finanzen von VereinsFlow auf dem Laptop: Die Übersicht zeigt den Kontostand aller Konten mit Schnellaktionen für Buchung, Rechnung, Beitragslauf und Spende, der Entwicklung seit Monatsanfang, offenen Rechnungen mit dem Hinweis auf überfällige und dem Verlauf seit Juli; rechts Girokonto und Barkasse als Kontokarten. Darüber die Reiter Beiträge, Kassenbuch, Rechnungen, Spenden und Abschluss">
+              </picture>
+            </div>
+            <div class="laptop-cover" aria-hidden="true"><svg class="device-mark"><use href="#i-mark-mirror"/></svg></div>
+            <span class="lid-c lid-tl" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="lid-c lid-tr" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="lid-c lid-bl" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="lid-c lid-br" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="laptop-edge laptop-edge-top" aria-hidden="true"></span>
+            <span class="laptop-edge laptop-edge-l" aria-hidden="true"></span>
+            <span class="laptop-edge laptop-edge-r" aria-hidden="true"></span>
+            <span class="laptop-edge laptop-edge-bottom" aria-hidden="true"></span>
+          </div>
+          <!-- Unterteil (um das Scharnier gekippt, siehe .laptop-body): Lautsprecher, Tastatur mit deutscher Belegung (QWERTZ,
+               ISO-Eingabetaste), Touchpad; darunter Kanten und runde Ecken, links die Anschlüsse -->
+          <div class="laptop-body" aria-hidden="true">
+            <div class="laptop-deck">
+              <span class="laptop-speaker laptop-speaker-l"></span>
+              <span class="laptop-speaker laptop-speaker-r"></span>
+              <span class="laptop-keys"><span class="k kf km u6">esc</span><span class="k kf">F1</span><span class="k kf">F2</span><span class="k kf">F3</span><span class="k kf">F4</span><span class="k kf">F5</span><span class="k kf">F6</span><span class="k kf">F7</span><span class="k kf">F8</span><span class="k kf">F9</span><span class="k kf">F10</span><span class="k kf">F11</span><span class="k kf">F12</span><span class="k kf k-touch"></span><span class="k"><i>°</i>^</span><span class="k"><i>!</i>1</span><span class="k"><i>"</i>2</span><span class="k"><i>§</i>3</span><span class="k"><i>$</i>4</span><span class="k"><i>%</i>5</span><span class="k"><i>&amp;</i>6</span><span class="k"><i>/</i>7</span><span class="k"><i>(</i>8</span><span class="k"><i>)</i>9</span><span class="k"><i>=</i>0</span><span class="k"><i>?</i>ß</span><span class="k"><i>`</i>´</span><span class="k km u6 kr">⌫</span><span class="k km u6">⇥</span><span class="k">Q</span><span class="k">W</span><span class="k">E</span><span class="k">R</span><span class="k">T</span><span class="k">Z</span><span class="k">U</span><span class="k">I</span><span class="k">O</span><span class="k">P</span><span class="k">Ü</span><span class="k"><i>*</i>+</span><span class="k k-enter"></span><span class="k km kr k-enter-low">↩</span><span class="k km u7">⇪</span><span class="k">A</span><span class="k">S</span><span class="k">D</span><span class="k">F</span><span class="k">G</span><span class="k">H</span><span class="k">J</span><span class="k">K</span><span class="k">L</span><span class="k">Ö</span><span class="k">Ä</span><span class="k"><i>'</i>#</span><span class="k km u5">⇧</span><span class="k"><i>&gt;</i>&lt;</span><span class="k">Y</span><span class="k">X</span><span class="k">C</span><span class="k">V</span><span class="k">B</span><span class="k">N</span><span class="k">M</span><span class="k"><i>;</i>,</span><span class="k"><i>:</i>.</span><span class="k"><i>_</i>-</span><span class="k km u9 kr">⇧</span><span class="k km">fn</span><span class="k km">⌃</span><span class="k km">⌥</span><span class="k km u5">⌘</span><span class="k u20"></span><span class="k km u5 kr">⌘</span><span class="k km kr">⌥</span><span class="k ka">◀</span><span class="k-updown"><span class="k ka">▲</span><span class="k ka">▼</span></span><span class="k ka">▶</span></span>
+              <span class="laptop-pad"></span>
+            </div>
+            <span class="laptop-base"><span class="base-c base-fl"><i></i><i></i><i></i><i></i></span><span class="base-c base-fr"><i></i><i></i><i></i><i></i></span><span class="base-c base-rl"><i></i><i></i><i></i><i></i></span><span class="base-c base-rr"><i></i><i></i><i></i><i></i></span></span>
+            <span class="laptop-front"></span>
+            <span class="laptop-rear"></span>
+            <span class="laptop-side laptop-side-l"><span class="laptop-ports"><i></i><i></i><i></i><i></i></span></span>
+            <span class="laptop-side laptop-side-r"></span>
+          </div>
+        </div>
+            <span class="showcase-floor" aria-hidden="true"></span>
+          </div>
+        </div>
       </div>
-      <div class="faq reveal">
+      <p class="geldzahl"><span class="sr-only">Kontostand aller Konten: 13.944,47 Euro, Girokonto und Barkasse zusammen</span><span class="gz-zahl" aria-hidden="true">13.944,47<span class="euro">€</span></span><span class="gz-text" aria-hidden="true"><b>Kontostand · alle Konten</b> <span>Girokonto und Barkasse zusammen</span></span></p>
+      <ul class="finanz-punkte" role="list">
+        <li><b>Kassenbuch</b> für Bankkonten und Barkasse, mit Belegen</li>
+        <li><b>Rechnungen</b> hochladen und als bezahlt markieren</li>
+        <li><b>Beiträge</b> mit Beitragslauf, dazu Spenden</li>
+        <li><b>Monatsabschluss</b> und eine Übersicht mit Kontostand</li>
+      </ul>
+      <p class="hinweis k07-beispiel">Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
+      <p class="weiter-links k07-weiter"><a href="#kontakt">Demo anfragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a> <a href="#benachrichtigen">Beim Start benachrichtigen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></p>
+    </div>
+  </section>
+
+  <!-- ===== Kapitel 8 · Sicherheit: Überschrift, Einleitung und das Datenblatt (vier Punkte); darunter die Metall-„5“
+       mit den fünf Rollen und ihrer Reichweite bei den Mitgliederdaten; „Mehr dazu“ mit den Einzelheiten. ===== -->
+  <section class="kapitel k08" id="sicherheit" data-kapitel="8" aria-labelledby="sicherheit-titel">
+    <div class="breite">
+      <div class="k08-kopf">
+        <p class="kapitelmarke">Sicherheit</p>
+        <h2 class="titel" id="sicherheit-titel"><span class="block">Mitgliederdaten verdienen</span> <span class="block leise">mehr als einen Passwortschutz.</span></h2>
+        <p class="lead">Jeder sieht nur, was seine Rolle erlaubt. Auch wir als Betreiber sehen in der Anwendung keine Mitgliederdaten.</p>
+      </div>
+      <ul class="datenblatt" role="list">
+        <li><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><b>Geschlossene Plattform</b> Konten entstehen nur durch die Einladung des Vereins.</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-key-round"/></svg><b>Sichere Anmeldung</b> Passwörter kann niemand lesen, auch wir nicht.</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><b>Strikt getrennte Vereine</b> Jeder Verein hat einen eigenen Datenbereich.</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><b>DSGVO-Werkzeuge</b> Datenexport, Löschantrag, Einwilligungen und Anonymisierung.</li>
+      </ul>
+      <div class="rollen" id="rollen">
+        <div class="metall metall-5" aria-hidden="true"><span class="metall-koerper"><span class="metall-tiefe">5</span><span class="metall-front">5</span><span class="metall-glanz">5</span><span class="metall-glanz mz-l">5</span><span class="metall-glanz mz-r">5</span></span></div>
+        <div class="rollen-text">
+          <h3 class="titel-3"><span class="sr-only">5 </span>Rollen, sofort einsatz&shy;bereit.</h3>
+          <dl class="rollen-liste">
+            <div class="rollen-zeile rollen-kopf" aria-hidden="true"><dt>Rolle</dt><dd>Mitgliederdaten</dd></div>
+            <div class="rollen-zeile"><dt>Vereins&shy;administrator, Vorstands&shy;mitglied</dt><dd><span class="sr-only">Mitgliederdaten: </span>Gesamter Verein</dd></div>
+            <div class="rollen-zeile"><dt>Abteilungs&shy;leiter</dt><dd><span class="sr-only">Mitgliederdaten: </span>Eigene Abteilung</dd></div>
+            <div class="rollen-zeile"><dt>Helfer, Mitglied</dt><dd><span class="sr-only">Mitgliederdaten: </span>Nur eigene Daten</dd></div>
+          </dl>
+          <p class="rollen-fuss"><svg class="i" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>Geprüft wird bei jedem Zugriff auf dem Server.</p>
+        </div>
+      </div>
+      <details class="mehr">
+        <summary><span>Mehr dazu</span><span class="mehr-plus" aria-hidden="true"><svg class="i"><use href="#i-plus"/></svg></span></summary>
+        <ul class="checks" role="list">
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Rollen:</strong> Vereinsadministrator und Vorstand sehen den ganzen Verein, Abteilungsleiter ihre Abteilungen, Helfer und Mitglieder die eigenen Daten. Geprüft wird bei jedem Zugriff auf dem Server.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Passwörter:</strong> Gespeichert wird nie das Passwort selbst, nur ein Prüfwert, aus dem es sich nicht zurückrechnen lässt (Argon2id). Nach mehreren falschen Eingaben heißt es eine Weile warten. Auf Wunsch sichert eine Zwei-Faktor-Anmeldung das Konto zusätzlich: Nach dem Passwort fragt VereinsFlow dann einen wechselnden Code ab, den eine Authenticator-App auf dem Handy anzeigt.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Abmelden:</strong> Ohne Nutzung meldet VereinsFlow nach einiger Zeit automatisch ab. Jede Person sieht ihre angemeldeten Geräte und kann einzelne abmelden.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Trennung der Vereine:</strong> dreifach abgesichert und bei jeder Änderung an VereinsFlow automatisch geprüft.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Protokoll:</strong> unveränderlich, zeigt, wer wann was geändert hat; sensible Werte erscheinen darin nur als „geändert“.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Löschantrag:</strong> 14&nbsp;Tage Bedenkzeit, dazu Aufbewahrungsfristen je Verein.</span></li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Cookies:</strong> In der Anwendung nur technisch notwendige Cookies (Anmeldung, bei Zwei-Faktor kurzzeitig ein zweites), kein Tracking.</span></li>
+        </ul>
+      </details>
+      <p class="weiter-links"><a href="#kontakt">Demo anfragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a> <a href="#benachrichtigen">Beim Start benachrichtigen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></p>
+    </div>
+  </section>
+
+  <!-- ===== Kapitel 9 · So starten Sie: die Metall-„3“ neben den drei Schritten (Entwurf 05) ===== -->
+  <section class="kapitel k09" id="ablauf" data-kapitel="9" aria-labelledby="ablauf-titel">
+    <div class="breite drei">
+      <div class="metall metall-3" aria-hidden="true"><span class="metall-koerper"><span class="metall-tiefe">3</span><span class="metall-front">3</span><span class="metall-glanz">3</span><span class="metall-glanz mz-l">3</span><span class="metall-glanz mz-r">3</span></span></div>
+      <div class="drei-text">
+        <p class="kapitelmarke">So starten Sie</p>
+        <h2 class="titel" id="ablauf-titel"><span class="sr-only">3 </span>Schritte bis zur ersten Einladung.</h2>
+        <ol class="schritte" role="list">
+          <li><span class="nr" aria-hidden="true">1</span><h3>Einrichten</h3><p>Wir richten Ihren Verein ein, danach übernimmt der Vereinsadministrator.</p></li>
+          <li><span class="nr" aria-hidden="true">2</span><h3>Listen übernehmen</h3><p>Vorhandene Mitgliederlisten, etwa aus Excel, mit Vorschau übernehmen.</p></li>
+          <li><span class="nr" aria-hidden="true">3</span><h3>Einladen</h3><p>Alle erhalten einen persönlichen Einladungslink per E&#8209;Mail und legen ihr Passwort selbst fest.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Kapitel 10 · Fragen: fünf Fragen, wörtlich wie bisher. Eine Sprungmarke auf eine Frage (#ausprobieren)
+       öffnet sie (site.js). ===== -->
+  <section class="kapitel k10" id="faq" data-kapitel="10" aria-labelledby="faq-titel">
+    <div class="breite k10-raster">
+      <div class="k10-kopf">
+        <h2 class="titel" id="faq-titel"><span class="block">Häufige Fragen</span> <span class="block leise">vor dem ersten Schritt.</span></h2>
+        <p class="lead">Alles Weitere gern per E&#8209;Mail an <a href="mailto:kontakt@vereins-flow.com">kontakt@vereins-flow.com</a>.</p>
+      </div>
+      <div class="faq">
         <details>
-          <summary>Für welche Vereine ist VereinsFlow gedacht?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
-          <div class="answer"><p>Für Vereine mit mehreren Abteilungen, regelmäßigen Veranstaltungen und vielen ehrenamtlichen Helfern – etwa Sport-, Kultur- und Fördervereine.</p></div>
+          <summary><span class="faq-q">Für welche Vereine ist VereinsFlow gedacht?</span><span class="toggle" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="answer"><p>Für Vereine mit mehreren Abteilungen, regelmäßigen Veranstaltungen und vielen ehrenamtlichen Helfern, etwa Sport-, Kultur- und Fördervereine.</p></div>
         </details>
         <details>
-          <summary>Muss etwas installiert werden?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
-          <div class="answer"><p>Nein. VereinsFlow läuft im Browser – am Rechner, Tablet und Smartphone, ohne App-Store-Konto – und passt sich dem Gerät an, hell oder dunkel, wie dort eingestellt. Helfer tragen sich unterwegs ein, der Vorstand hat den Überblick in der Hosentasche. Eine App für Android oder iOS gibt es derzeit nicht; sie ist geplant.</p></div>
+          <summary><span class="faq-q">Muss etwas installiert werden?</span><span class="toggle" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="answer"><p>Nein. VereinsFlow läuft im Browser am Rechner, Tablet und Smartphone. Eine App für Android oder iOS gibt es derzeit nicht; sie ist geplant.</p></div>
         </details>
         <details>
-          <summary>Können vorhandene Mitgliederlisten übernommen werden?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
-          <div class="answer"><p>Ja. Der CSV-Import zeigt vorab eine Vorschau, damit Fehler auffallen, bevor etwas gespeichert wird. Eine Vorlage steht bereit. Umgekehrt lassen sich Mitglieder jederzeit als CSV exportieren.</p></div>
+          <summary><span class="faq-q">Können vorhandene Mitgliederlisten übernommen werden?</span><span class="toggle" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="answer"><p>Ja, als CSV-Datei (in Excel über „Speichern unter“). Eine Vorschau zeigt Fehler, bevor etwas gespeichert wird. Exportieren lässt sich die Liste jederzeit.</p></div>
         </details>
         <details>
-          <summary>Gibt es eine Finanzverwaltung – und was ist noch geplant?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <summary><span class="faq-q">Gibt es eine Finanzverwaltung, und was ist noch geplant?</span><span class="toggle" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
           <div class="answer">
-            <p>Noch nicht. VereinsFlow wächst mit den Anforderungen der Vereine. Diese Bereiche sind geplant – Reihenfolge und Zeitpunkt sind noch offen:</p>
+            <p>Ja. Zu den Finanzen gehören ein Kassenbuch für Bankkonten und Barkasse mit Belegen, Rechnungen, die sich hochladen und als bezahlt markieren lassen, Mitgliedsbeiträge mit Beitragslauf, Spenden und der Monatsabschluss. Die Übersicht zeigt Kontostand, offene Rechnungen und Überschuss. Geplant sind außerdem diese Bereiche, Reihenfolge und Zeitpunkt sind noch offen:</p>
             <ul class="plan">
-              <li><strong>Finanzen:</strong> Mitgliedsbeiträge, Kassenbuch und Spendenbescheinigungen.</li>
-              <li><strong>Zwei-Faktor-Anmeldung:</strong> zusätzlicher Schutz für Administrator-Konten.</li>
-              <li><strong>Öffentliche Veranstaltungsseite:</strong> Veranstaltungen auf der Website des Vereins verlinken.</li>
-              <li><strong>Push und mobile Apps:</strong> Benachrichtigungen direkt aufs Smartphone.</li>
+              <li><strong>Zuwendungsbestätigungen</strong> (Spendenbescheinigungen) direkt aus VereinsFlow.</li>
+              <li><strong>Öffentliche Veranstaltungsseite</strong> zum Verlinken auf der Website des Vereins.</li>
+              <li><strong>Push und mobile Apps</strong> für Benachrichtigungen direkt aufs Smartphone.</li>
             </ul>
           </div>
         </details>
-        <details>
-          <summary>Wie lässt sich VereinsFlow ausprobieren?<svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
-          <div class="answer"><p>Am besten in einer persönlichen Demo. Eine kurze E&#8209;Mail genügt – wir melden uns und zeigen VereinsFlow anhand der Fragen Ihres Vereins. Oder lassen Sie sich <a href="#benachrichtigen">zum Start benachrichtigen</a>.</p></div>
+        <details id="ausprobieren">
+          <summary><span class="faq-q">Wie lässt sich VereinsFlow ausprobieren?</span><span class="toggle" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span></summary>
+          <div class="answer">
+            <p>Am besten in einer persönlichen Demo: Eine kurze E&#8209;Mail genügt. Danach ist Ihr Verein in drei Schritten startklar:</p>
+            <ol class="plan">
+              <li>Wir richten Ihren Verein ein, danach übernimmt der Vereinsadministrator.</li>
+              <li>Vorhandene Mitgliederlisten, etwa aus Excel, mit Vorschau übernehmen.</li>
+              <li>Alle erhalten einen persönlichen Einladungslink per E&#8209;Mail und legen ihr Passwort selbst fest.</li>
+            </ol>
+          </div>
         </details>
       </div>
     </div>
   </section>
 
-  <!-- ===== Kontakt ===== -->
-  <section class="section kontakt" id="kontakt" aria-labelledby="kontakt-title">
-    <div class="container">
-      <div class="cta reveal">
-        <h2 id="kontakt-title">Bereit, Vereinsarbeit in Fluss zu bringen?</h2>
-        <p>Wir zeigen VereinsFlow in einer persönlichen Demo – unverbindlich und passend zu den Fragen Ihres Vereins.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="mailto:kontakt@vereins-flow.com?subject=Demo-Anfrage%20VereinsFlow&amp;body=Guten%20Tag%2C%0D%0A%0D%0Awir%20interessieren%20uns%20f%C3%BCr%20VereinsFlow.%0D%0A%0D%0AVerein%3A%20%0D%0AAnsprechperson%3A%20%0D%0ACa.%20Mitglieder%3A%20%0D%0AWunschtermin%3A%20%0D%0A"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>Demo per E&#8209;Mail anfragen</a>
+  <!-- ===== Kapitel 11 · Kontakt: „Eine Demo für Ihren Verein.“, der Demo-Knopf (E-Mail, vorausgefüllt wie bisher), Anruf
+       und Adresse zum Kopieren; darunter die Anmeldung „Beim Start benachrichtigt werden“ (Formular und Einwilligung
+       wörtlich wie bisher, newsletter.php). ===== -->
+  <section class="kapitel k11" id="kontakt" data-kapitel="11" aria-labelledby="kontakt-titel">
+    <div class="breite k11-kopf">
+      <h2 class="titel-gross" id="kontakt-titel">Eine Demo für Ihren&nbsp;Verein.</h2>
+      <p class="lead">Unverbindlich und passend zu den Fragen Ihres Vereins. Eine kurze E&#8209;Mail an <a href="mailto:kontakt@vereins-flow.com">kontakt@vereins-flow.com</a> genügt.</p>
+      <div class="knoepfe">
+        <a class="pille pille-gross" href="mailto:kontakt@vereins-flow.com?subject=Demo-Anfrage%20VereinsFlow&amp;body=Guten%20Tag%2C%0D%0A%0D%0Awir%20interessieren%20uns%20f%C3%BCr%20VereinsFlow.%0D%0A%0D%0AVerein%3A%20%0D%0AAnsprechperson%3A%20%0D%0ACa.%20Mitglieder%3A%20%0D%0AWunschtermin%3A%20%0D%0A">Demo per E&#8209;Mail anfragen</a>
+        <a class="pille pille-glas pille-gross" href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Anrufen: +49&nbsp;176&nbsp;56792302</a>
+      </div>
+      <p class="kopier-zeile">
+        <span>Oder direkt an <a href="mailto:kontakt@vereins-flow.com">kontakt@vereins-flow.com</a></span>
+        <button class="kopier-knopf" type="button" data-copy="kontakt@vereins-flow.com"><svg class="i i-kopie" aria-hidden="true"><use href="#i-copy"/></svg><svg class="i i-fertig" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Adresse kopieren</span></button>
+        <span class="copy-status sr-only" aria-live="polite"></span>
+      </p>
+    </div>
+    <!-- Benachrichtigung zum Start: Anmeldung mit Bestätigung per E-Mail (Double-Opt-in, newsletter.php) -->
+    <div class="breite">
+      <div class="anmeldung" id="benachrichtigen">
+        <div class="notify-copy">
+          <h3 class="anmeldung-titel">Beim Start benachrichtigt werden</h3>
+          <p class="notify-intro">Noch nicht bereit für eine Demo? Dann melden wir uns zum Start von VereinsFlow.</p>
         </div>
-        <p class="mail-line">Oder direkt schreiben an <a href="mailto:kontakt@vereins-flow.com">kontakt@vereins-flow.com</a></p>
-        <!-- Benachrichtigung zum Start: Anmeldung mit Bestätigung per E-Mail (Double-Opt-in, newsletter.php) -->
-        <div class="notify" id="benachrichtigen">
-          <h3>Beim Start benachrichtigt werden</h3>
-          <p>Noch nicht bereit für eine Demo? Tragen Sie Ihre E&#8209;Mail-Adresse ein – wir melden uns zum Start von VereinsFlow und bei wichtigen Neuigkeiten.</p>
-          <form class="notify-form" action="/newsletter.php" method="post">
-            <input type="hidden" name="aktion" value="anmelden">
-            <!-- Einwilligungstext, Fassung „formular-2026-09-27“ (newsletter.php speichert sie mit; bei Änderung dort und im README mitziehen) -->
-            <p class="notify-note" id="benachrichtigen-einwilligung">Mit dem Absenden willigen Sie ein, dass die VereinsFlow GbR Ihnen E&#8209;Mails zum Start und zu wichtigen Neuigkeiten von VereinsFlow schickt – selten, höchstens etwa einmal im Monat. Sie bekommen zuerst eine E&#8209;Mail mit einem Bestätigungslink. Abmelden können Sie sich jederzeit über den Link in jeder E&#8209;Mail. Mehr in der <a href="datenschutz.html#benachrichtigung">Datenschutzerklärung</a>.</p>
-            <div class="notify-fields">
-              <label class="notify-field">
-                <span>E&#8209;Mail-Adresse</span>
-                <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="vorname@verein.de" aria-describedby="benachrichtigen-einwilligung">
-              </label>
-              <label class="notify-field">
-                <span>Verein <small>(freiwillig)</small></span>
-                <input type="text" name="verein" maxlength="120" autocomplete="organization" placeholder="TSV Musterstadt">
-              </label>
-              <button class="btn btn-primary" type="submit">Benachrichtigen</button>
-            </div>
-            <!-- Fangfeld gegen Spam: für Menschen unsichtbar, Programme füllen es oft aus; Passwortmanager sollen es auslassen -->
-            <p class="notify-trap" aria-hidden="true"><label>Dieses Feld bitte nicht ausfüllen <input type="text" name="vf_feld" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></label></p>
-          </form>
-        </div>
-        <h3 class="cta-steps-title" id="ablauf">In drei Schritten startklar</h3>
-        <ol class="cta-steps">
-          <li><span class="cta-step-no" aria-hidden="true">1</span><span><strong>Verein einrichten.</strong> Neue Vereine werden von uns eingerichtet. Danach übernimmt der Vereinsadministrator: Einstellungen, Abteilungen und Benutzer.</span></li>
-          <li><span class="cta-step-no" aria-hidden="true">2</span><span><strong>Mitglieder übernehmen.</strong> Vorhandene Listen per CSV importieren – mit Vorschau, bevor etwas gespeichert wird. Eine Vorlage liegt bereit.</span></li>
-          <li><span class="cta-step-no" aria-hidden="true">3</span><span><strong>Team einladen.</strong> Vorstand, Abteilungsleiter, Helfer und Mitglieder erhalten einen persönlichen Einladungslink per E&#8209;Mail und legen ihr Passwort selbst fest.</span></li>
-        </ol>
-        <small>Hilfreich in Ihrer Nachricht: Name des Vereins, Ansprechperson, ungefähre Mitgliederzahl und ein Wunschtermin. Zugänge entstehen danach ausschließlich über Einladungen des Vereins.</small>
+        <form class="notify-form" action="/newsletter.php" method="post">
+          <input type="hidden" name="aktion" value="anmelden">
+          <div class="notify-fields">
+            <label class="notify-field">
+              <span>E&#8209;Mail-Adresse</span>
+              <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="z.&nbsp;B. vorname@verein.de" aria-describedby="benachrichtigen-einwilligung">
+            </label>
+            <label class="notify-field">
+              <span>Verein <small>(freiwillig)</small></span>
+              <input type="text" name="verein" maxlength="120" autocomplete="organization" placeholder="z.&nbsp;B. TSV Musterstadt">
+            </label>
+          </div>
+          <button class="btn btn-quiet" type="submit">Benachrichtigen</button>
+          <!-- Einwilligungstext, Fassung „formular-2026-09-27“ (newsletter.php speichert sie mit; bei Änderung dort und im README mitziehen).
+               Steht unter dem Knopf, bleibt aber vor dem Absenden sichtbar und ist dem E-Mail-Feld per aria-describedby zugeordnet. -->
+          <p class="notify-note" id="benachrichtigen-einwilligung">Mit dem Absenden willigen Sie ein, dass die VereinsFlow GbR Ihnen E&#8209;Mails zum Start und zu wichtigen Neuigkeiten von VereinsFlow schickt&nbsp;– selten, höchstens etwa einmal im Monat. Sie bekommen zuerst eine E&#8209;Mail mit einem Bestätigungslink. Abmelden können Sie sich jederzeit über den Link in jeder E&#8209;Mail. Mehr in der <a href="datenschutz.html#benachrichtigung">Datenschutzerklärung</a>.</p>
+          <!-- Fangfeld gegen Spam: für Menschen unsichtbar, Programme füllen es oft aus; Passwortmanager sollen es auslassen -->
+          <p class="notify-trap" aria-hidden="true"><label>Dieses Feld bitte nicht ausfüllen <input type="text" name="vf_feld" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></label></p>
+        </form>
       </div>
     </div>
   </section>
 
 </main>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div class="footer-brand">
-        <picture>
-          <img src="assets/img/logo.svg" alt="VereinsFlow" width="190" height="31">
-        </picture>
-        <p>Bringt Vereinsarbeit in Fluss. Vereinsverwaltung mit Helferplanung – für Vorstand, Abteilungen und Helfer.</p>
+<footer class="fuss" data-fuss>
+  <div class="breite">
+    <div class="fuss-raster">
+      <div class="fuss-marke">
+        <img src="assets/img/logo-dark.svg?v=2026112802" alt="VereinsFlow" width="148" height="36">
+        <p>Bringt Vereinsarbeit in Fluss. Vereinsverwaltung mit Helferplanung&nbsp;– für Vorstand, Abteilungen und Helfer.</p>
+        <!-- Absender und Kontakt: dieselben Angaben wie im Impressum -->
+        <address class="fuss-kontakt">
+          <span>VereinsFlow GbR · Datteln (NRW)</span>
+          <a href="mailto:kontakt@vereins-flow.com"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><span><span class="sr-only">E&#8209;Mail: </span>kontakt@vereins-flow.com</span></a>
+          <a href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span><span class="sr-only">Telefon: </span>+49&nbsp;176&nbsp;56792302</span></a>
+        </address>
+        <div class="fuss-sozial">
+          <h2 class="fuss-sozial-titel">Social Media</h2>
+          <div class="sozial-knoepfe">
+            <a class="sozial-knopf sozial-instagram" href="https://www.instagram.com/vereinsflow.de/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg><span><span class="sr-only">VereinsFlow auf </span>Instagram<span class="sr-only"> (neuer Tab)</span></span></a>
+            <a class="sozial-knopf sozial-tiktok" href="https://www.tiktok.com/@vereinsflow" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg><span><span class="sr-only">VereinsFlow auf </span>TikTok<span class="sr-only"> (neuer Tab)</span></span></a>
+          </div>
+        </div>
       </div>
       <div>
         <h2>Produkt</h2>
-        <ul>
+        <ul role="list">
+          <li><a href="#helferschichten">Helferplanung</a></li>
           <li><a href="#funktionen">Funktionen</a></li>
-          <li><a href="#helferschichten">Helferschichten</a></li>
-          <li><a href="#suche">Zentrale Suche</a></li>
-          <li><a href="#rollen">Rollen und Rechte</a></li>
-          <li><a href="#sicherheit">Sicherheit</a></li>
+          <li><a href="#finanzen">Finanzen</a></li>
+          <li><a href="#sicherheit">Rollen und Sicherheit</a></li>
         </ul>
       </div>
       <div>
-        <h2>Mehr</h2>
-        <ul>
-          <li><a href="#ablauf">Ablauf</a></li>
-          <li><a href="#faq">Häufige Fragen</a></li>
+        <h2>Kontakt</h2>
+        <ul role="list">
           <li><a href="#kontakt">Demo anfragen</a></li>
-          <li><a href="#benachrichtigen">Zum Start benachrichtigen</a></li>
+          <li><a href="#benachrichtigen">Beim Start benachrichtigen</a></li>
+          <li><a href="#ablauf">So starten Sie</a></li>
+          <li><a href="#faq">Häufige Fragen</a></li>
         </ul>
       </div>
       <div>
-        <h2>Rechtliches</h2>
-        <ul>
-          <li><a href="impressum.html">Impressum</a></li>
-          <li><a href="datenschutz.html">Datenschutz</a></li>
+        <h2>Über uns</h2>
+        <ul role="list">
+          <li><a href="ueber-uns.html#mission-leitbild">Mission &amp; Leitbild</a></li>
+          <li><a href="ueber-uns.html#wer-wir-sind">Wer wir sind</a></li>
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">
-      <span>© 2026 VereinsFlow · Funktionsumfang: Stand September 2026</span>
-      <span>Diese Website setzt keine Cookies und lädt nichts von fremden Servern.</span>
+    <div class="fuss-unten">
+      <p class="fuss-recht"><span>© 2026 VereinsFlow GbR</span> <a href="impressum.html">Impressum</a> <a href="datenschutz.html">Datenschutz</a></p>
+      <p>Diese Website setzt keine Cookies und lädt nichts von fremden Servern.</p>
+      <p>Abbildungen mit Demodaten. Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
+      <button class="ruhe-knopf" type="button" aria-pressed="false" data-ruhe-knopf><svg class="i i-pause" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i i-play" aria-hidden="true"><use href="#i-play"/></svg><span data-ruhe-label>Bewegung anhalten</span></button>
     </div>
   </div>
 </footer>

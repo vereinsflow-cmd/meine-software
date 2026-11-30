@@ -1,5 +1,8 @@
 import "server-only";
 import { calendarDateToInputValue } from "@/lib/dates";
+import { DONATION_KIND_LABEL, purposeLabel, receiptBadge } from "@/modules/donations/format";
+import { addressComplete, donationReceiptState } from "@/modules/donations/receipt-status";
+import { QUALIFICATION_KIND_LABEL } from "@/modules/members/qualification-schemas";
 import { AUDIENCE_LABEL } from "@/modules/messages/schemas";
 import { prisma } from "@/server/db/client";
 
@@ -7,7 +10,7 @@ import { prisma } from "@/server/db/client";
  * Datenexport für die betroffene Person (Auskunft und Datenübertragbarkeit, Art. 15 und 20 DSGVO).
  *
  * Ausgegeben werden AUSSCHLIESSLICH die Daten der anfragenden Person: ihr Konto, ihre Mitgliedschaften samt
- * Stammdaten, Einwilligungen, Anmeldungen, Schichten, Aufgaben, Benachrichtigungen, selbst geschriebene Nachrichten,
+ * Stammdaten, Einwilligungen, Qualifikationen, Anmeldungen, Anwesenheit (ohne „erfasst von“), Schichten, Aufgaben, Benachrichtigungen, selbst geschriebene Nachrichten,
  * Kalender-Abos (ohne Geheimnisse) und Sitzungen (ohne Token). Angaben über andere Personen (Mitanmeldungen, andere Helfer, Namen in Protokolltexten) sind
  * bewusst NICHT enthalten. Passwort-Hash, Zwei-Faktor-Geheimnis und Token verlassen den Server nie.
  * Das Format ist gut lesbares JSON mit deutschen Schlüsseln.
@@ -15,6 +18,20 @@ import { prisma } from "@/server/db/client";
 export const EXPORT_FORMAT = "VereinsFlow-Datenexport";
 export const EXPORT_VERSION = 1;
 const LIMIT = 1000;
+
+/** Beiträge (Forderungen) für die Auskunft: Nummer, wofür, Betrag, Stand. */
+const chargeExportSelect = {
+  id: true,
+  year: true,
+  number: true,
+  title: true,
+  debtorName: true,
+  payerName: true,
+  amountCents: true,
+  paidCents: true,
+  dueDate: true,
+  status: true,
+} as const;
 
 const iso = (value: Date | null | undefined): string | null => (value ? value.toISOString() : null);
 const day = (value: Date | null | undefined): string | null =>
@@ -64,10 +81,113 @@ export async function buildUserDataExport(
         include: {
           departments: { include: { department: { select: { name: true } } } },
           consents: { orderBy: { recordedAt: "asc" } },
+          qualifications: { orderBy: { createdAt: "asc" } },
           participations: {
             include: { event: { select: { title: true, startsAt: true } } },
             orderBy: { createdAt: "asc" },
             take: LIMIT,
+          },
+          // Anwesenheit bei Terminen – ohne, wer sie erfasst hat (das wäre eine Angabe über eine andere Person).
+          attendances: {
+            select: {
+              status: true,
+              recordedAt: true,
+              event: { select: { title: true, startsAt: true } },
+            },
+            orderBy: { recordedAt: "asc" },
+            take: LIMIT,
+          },
+          // Kassenbuch: Buchungen, bei denen das Mitglied Zahler oder Empfänger war – nur über die Zuordnung zum Mitglied,
+          // nie über den Namen: Namen sind frei wählbar und nicht eindeutig, ein Abgleich lieferte Buchungen anderer Personen.
+          ledgerEntries: {
+            select: {
+              year: true,
+              number: true,
+              bookingDate: true,
+              amountCents: true,
+              description: true,
+              kind: true,
+              account: { select: { name: true } },
+            },
+            orderBy: [{ year: "asc" }, { number: "asc" }],
+            take: LIMIT,
+          },
+          finance: {
+            select: {
+              paymentMethod: true,
+              note: true,
+              payer: { select: { firstName: true, lastName: true } },
+            },
+          },
+          // Spenden, deren Spender das Mitglied ist (Aufzeichnung nach § 50 Abs. 7 EStDV).
+          donor: {
+            select: {
+              restrictedAt: true,
+              donations: {
+                select: {
+                  receivedOn: true,
+                  amountCents: true,
+                  kind: true,
+                  paymentMethod: true,
+                  receiptWish: true,
+                  voidedAt: true,
+                  purposeText: true,
+                  itemDescription: true,
+                  department: { select: { name: true } },
+                  event: { select: { title: true } },
+                  line: { select: { entry: { select: { reversedBy: { select: { id: true } } } } } },
+                },
+                orderBy: { receivedOn: "asc" },
+                take: LIMIT,
+              },
+            },
+          },
+          paysFor: { select: { member: { select: { firstName: true, lastName: true } } } },
+          feeAssignments: {
+            include: { feeType: { select: { name: true } } },
+            orderBy: { validFrom: "asc" },
+          },
+          feeFamilies: {
+            include: { family: { select: { name: true } } },
+            orderBy: { validFrom: "asc" },
+          },
+          charges: {
+            select: chargeExportSelect,
+            orderBy: [{ year: "asc" }, { number: "asc" }],
+            take: LIMIT,
+          },
+          chargesPaid: {
+            select: chargeExportSelect,
+            orderBy: [{ year: "asc" }, { number: "asc" }],
+            take: LIMIT,
+          },
+          // Zahlungen auf Beiträge, die das Mitglied geleistet hat (Etappe 8).
+          feePayments: {
+            select: {
+              amountCents: true,
+              receivedOn: true,
+              reversedAt: true,
+              allocations: {
+                where: { releasedAt: null },
+                select: { amountCents: true, charge: { select: { year: true, number: true } } },
+              },
+            },
+            orderBy: { receivedOn: "asc" },
+            take: LIMIT,
+          },
+          // Familienbeiträge, die den Grundbeitrag des Mitglieds abgedeckt haben (Beitrag steht auf dem Zahler).
+          chargeCoverages: {
+            select: { line: { select: { charge: { select: chargeExportSelect } } } },
+            take: LIMIT,
+          },
+          paysForFamilies: {
+            select: {
+              name: true,
+              members: {
+                select: { member: { select: { firstName: true, lastName: true } } },
+                orderBy: { validFrom: "asc" },
+              },
+            },
           },
           shiftAssignments: {
             include: {
@@ -87,6 +207,23 @@ export async function buildUserDataExport(
             where: { deletedAt: null },
             select: { title: true, status: true, dueDate: true, completedAt: true },
             take: LIMIT,
+          },
+          // Der eigene Beitrittsantrag (QR-Code), solange er noch aufbewahrt wird – ohne IP und ohne Entscheider.
+          membershipApplications: {
+            select: {
+              firstName: true,
+              lastName: true,
+              email: true,
+              phone: true,
+              birthDate: true,
+              message: true,
+              consentAt: true,
+              consentTextVersion: true,
+              status: true,
+              createdAt: true,
+              decidedAt: true,
+              department: { select: { name: true } },
+            },
           },
         },
       },
@@ -217,12 +354,28 @@ export async function buildUserDataExport(
               quelle: c.source,
               textVersion: c.textVersion,
             })),
+            qualifikationen: member.qualifications.map((q) => ({
+              art: QUALIFICATION_KIND_LABEL[q.kind],
+              bezeichnung: q.title,
+              nummer: q.number,
+              ausgestelltAm: day(q.issuedOn),
+              gueltigBis: day(q.validUntil),
+              aussteller: q.issuer,
+              notiz: q.note,
+              eingetragenAm: iso(q.createdAt),
+            })),
             veranstaltungen: member.participations.map((p) => ({
               veranstaltung: p.event.title,
               beginn: iso(p.event.startsAt),
               antwort: p.status,
               notiz: p.note,
               am: iso(p.respondedAt),
+            })),
+            anwesenheit: member.attendances.map((a) => ({
+              veranstaltung: a.event.title,
+              beginn: iso(a.event.startsAt),
+              status: a.status,
+              erfasstAm: iso(a.recordedAt),
             })),
             helferschichten: member.shiftAssignments.map((a) => ({
               veranstaltung: a.shift.event.title,
@@ -234,11 +387,116 @@ export async function buildUserDataExport(
               notiz: a.note,
               eingetragenAm: iso(a.assignedAt),
             })),
+            buchungen: member.ledgerEntries.map((e) => ({
+              nummer: `${e.year}-${String(e.number).padStart(4, "0")}`,
+              datum: day(e.bookingDate),
+              konto: e.account.name,
+              betragCent: e.amountCents,
+              text: e.description,
+              art: e.kind,
+            })),
+            spenden: (member.donor?.donations ?? []).map((d) => {
+              const state = donationReceiptState({
+                void: d.voidedAt !== null || Boolean(d.line?.entry.reversedBy),
+                issuedOn: null,
+                hasDonor: true,
+                anonymous: false,
+                restricted: member.donor?.restrictedAt != null,
+                kind: d.kind,
+                paymentMethod: d.paymentMethod,
+                amountCents: d.amountCents,
+                wish: d.receiptWish,
+                addressComplete: addressComplete({
+                  name: `${member.firstName} ${member.lastName}`,
+                  street: member.street,
+                  postalCode: member.postalCode,
+                  city: member.city,
+                }),
+              });
+              return {
+                datum: day(d.receivedOn),
+                betragCent: d.amountCents,
+                art: DONATION_KIND_LABEL[d.kind],
+                zweck: purposeLabel(d) ?? "frei verwendbar",
+                zuwendungsbestaetigung: receiptBadge(state).label,
+                sachspende: d.itemDescription,
+              };
+            }),
+            beitragseinstellungen: {
+              zahlweg: member.finance?.paymentMethod ?? null,
+              zahler: member.finance?.payer
+                ? `${member.finance.payer.firstName} ${member.finance.payer.lastName}`
+                : null,
+              notiz: member.finance?.note ?? null,
+              zahltFuer: member.paysFor.map((f) => `${f.member.firstName} ${f.member.lastName}`),
+              familien: member.feeFamilies.map((f) => ({
+                familie: f.family.name,
+                ab: day(f.validFrom),
+                bis: day(f.validTo),
+              })),
+              // Eigene Beiträge und die, die das Mitglied für andere zahlt (jeder einmal).
+              beitraege: [
+                ...new Map(
+                  [
+                    ...member.charges,
+                    ...member.chargesPaid,
+                    ...member.chargeCoverages.map((c) => c.line.charge),
+                  ].map((c) => [c.id, c] as const),
+                ).values(),
+              ].map((c) => ({
+                nummer: `B-${c.year}-${String(c.number).padStart(4, "0")}`,
+                titel: c.title,
+                fuer: c.debtorName,
+                zahler: c.payerName,
+                betragCent: c.amountCents,
+                bezahltCent: c.paidCents,
+                faelligAm: day(c.dueDate),
+                status: c.status,
+              })),
+              zahlungen: member.feePayments.map((payment) => ({
+                eingegangenAm: day(payment.receivedOn),
+                betragCent: payment.amountCents,
+                storniert: payment.reversedAt !== null,
+                fuerBeitraege: payment.allocations.map((a) => ({
+                  nummer: `B-${a.charge.year}-${String(a.charge.number).padStart(4, "0")}`,
+                  betragCent: a.amountCents,
+                })),
+              })),
+              zahltFuerFamilien: member.paysForFamilies.map((f) => ({
+                familie: f.name,
+                mitglieder: [
+                  ...new Set(f.members.map((m) => `${m.member.firstName} ${m.member.lastName}`)),
+                ],
+              })),
+              regeln: member.feeAssignments.map((a) => ({
+                art: a.kind,
+                beitragsart: a.feeType?.name ?? null,
+                prozent: a.percentBp === null ? null : a.percentBp / 100,
+                betragCentJeMonat: a.amountCents,
+                ab: day(a.validFrom),
+                bis: day(a.validTo),
+                grund: a.reason,
+              })),
+            },
             aufgaben: member.assignedTasks.map((t) => ({
               titel: t.title,
               status: t.status,
               faelligAm: day(t.dueDate),
               erledigtAm: iso(t.completedAt),
+            })),
+            beitrittsantraege: member.membershipApplications.map((a) => ({
+              vorname: a.firstName,
+              nachname: a.lastName,
+              email: a.email,
+              telefon: a.phone,
+              geburtsdatum: day(a.birthDate),
+              abteilung: a.department?.name ?? null,
+              nachricht: a.message,
+              einwilligungAm: iso(a.consentAt),
+              einwilligungFassung: a.consentTextVersion,
+              eingegangenAm: iso(a.createdAt),
+              status: a.status,
+              entschiedenAm: iso(a.decidedAt),
             })),
           }
         : null,

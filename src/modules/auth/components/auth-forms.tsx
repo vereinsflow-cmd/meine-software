@@ -1,32 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CircleCheckIcon, InfoIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CheckboxField, FormError, SubmitButton, TextField } from "@/components/shared/form-fields";
+import { RequiredLegend } from "@/components/ui/label";
 import { useActionForm } from "@/hooks/use-action-form";
 import {
   acceptInvitationAction,
   acceptInvitationExistingAction,
+  cancelSecondFactorAction,
   forgotPasswordAction,
   loginAction,
   resetPasswordAction,
+  verifySecondFactorAction,
 } from "../actions";
 import {
   acceptInvitationSchema,
   forgotPasswordSchema,
   loginSchema,
   resetPasswordSchema,
+  secondFactorSchema,
 } from "../schemas";
+import {
+  SecondFactorCodeField,
+  SecondFactorModeSwitch,
+  type SecondFactorMode,
+} from "./second-factor-field";
 
 export function LoginForm({
   next,
   notice,
 }: {
   next?: string;
-  notice?: "expired" | "reset" | null;
+  notice?: "expired" | "reset" | "second-factor-expired" | null;
 }) {
   const { form, onSubmit, isPending, formError } = useActionForm({
     schema: loginSchema,
@@ -34,13 +43,24 @@ export function LoginForm({
     action: loginAction,
   });
 
+  // Ohne Zeile „* Pflichtfeld“ (wie alle Formulare der Anmeldebühne): Hier ist jedes Feld Pflicht, und die Höhe der Bühne ist
+  // so bemessen, dass „Anmelden“ im ersten Bild steht – eine Zeile mehr schob die Karte über den Knopf „Bewegung anhalten“.
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
       {notice === "expired" && (
         <Alert>
           <InfoIcon />
           <AlertDescription>
             Du wurdest aus Sicherheitsgründen abgemeldet (Inaktivität oder abgelaufene Sitzung).
+            Bitte melde dich erneut an.
+          </AlertDescription>
+        </Alert>
+      )}
+      {notice === "second-factor-expired" && (
+        <Alert>
+          <InfoIcon />
+          <AlertDescription>
+            Die Anmeldung wurde nicht abgeschlossen (nach 5 Minuten ohne Code oder abgebrochen).
             Bitte melde dich erneut an.
           </AlertDescription>
         </Alert>
@@ -85,6 +105,51 @@ export function LoginForm({
   );
 }
 
+/**
+ * Zweiter Schritt der Anmeldung (Zwei-Faktor): Code aus der App – oder, wer das Handy nicht zur Hand hat, ein
+ * Wiederherstellungscode. Beides geht in dasselbe Feld; der Umschalter ändert nur Beschriftung und Tastatur am Handy.
+ */
+export function SecondFactorForm() {
+  const [mode, setMode] = useState<SecondFactorMode>("app");
+  const { form, onSubmit, isPending, formError, setFormError } = useActionForm({
+    schema: secondFactorSchema,
+    defaultValues: { code: "" },
+    action: verifySecondFactorAction,
+  });
+
+  useEffect(() => {
+    form.setFocus("code");
+  }, [form, mode]);
+
+  function switchMode() {
+    form.reset({ code: "" });
+    setFormError(null);
+    setMode((current) => (current === "app" ? "recovery" : "app"));
+  }
+
+  return (
+    <div className="grid gap-4">
+      <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
+        <FormError message={formError} />
+        <SecondFactorCodeField form={form} name="code" mode={mode} />
+        <SubmitButton pending={isPending} pendingLabel="Wird geprüft …" className="w-full">
+          Bestätigen
+        </SubmitButton>
+      </form>
+      <SecondFactorModeSwitch
+        mode={mode}
+        onSwitch={switchMode}
+        className="justify-self-center text-center"
+      />
+      <form action={cancelSecondFactorAction} className="grid">
+        <Button type="submit" variant="outline" className="w-full">
+          Abbrechen
+        </Button>
+      </form>
+    </div>
+  );
+}
+
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   const { form, onSubmit, isPending, formError } = useActionForm({
@@ -108,7 +173,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
       <FormError message={formError} />
       <TextField
         form={form}
@@ -133,7 +198,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
       <FormError message={formError} />
       <TextField
         form={form}
@@ -174,8 +239,9 @@ export function AcceptInvitationForm({ token }: { token: string }) {
   });
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
       <FormError message={formError} />
+      <RequiredLegend />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           form={form}
@@ -212,6 +278,7 @@ export function AcceptInvitationForm({ token }: { token: string }) {
       <CheckboxField
         form={form}
         name="acceptTerms"
+        required
         label={
           <>
             Ich habe die{" "}

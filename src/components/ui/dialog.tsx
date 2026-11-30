@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
+import { RequiredLegend } from "@/components/ui/label";
 import { XIcon } from "lucide-react";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -39,6 +40,10 @@ function DialogOverlay({
   );
 }
 
+function isToastTarget(target: EventTarget | null) {
+  return target instanceof Element && target.closest("[data-sonner-toaster]") !== null;
+}
+
 /**
  * Das Fenster steht in der Mitte des sicheren Bereichs (App-Ansicht: zwischen Statusleiste und Home-Indikator, siehe `--safe-*`
  * in globals.css) und wird nie höher als dieser – im Browser sind die Werte 0, also genau mittig wie bisher.
@@ -47,6 +52,8 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onPointerDownOutside,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -60,12 +67,27 @@ function DialogContent({
           "fixed top-[calc(50%+(var(--safe-top)-var(--safe-bottom))/2)] left-1/2 z-50 grid max-h-[calc(100dvh-2rem-var(--safe-top)-var(--safe-bottom))] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
+        // Ein Klick auf einen Hinweis (Toast) schließt den Dialog darunter nicht.
+        onPointerDownOutside={(e) => {
+          if (isToastTarget(e.target)) e.preventDefault();
+          onPointerDownOutside?.(e);
+        }}
+        onInteractOutside={(e) => {
+          if (isToastTarget(e.target)) e.preventDefault();
+          onInteractOutside?.(e);
+        }}
         {...props}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button variant="ghost" className="absolute top-2 right-2" size="icon-sm">
+            {/* `pointer-coarse:absolute`: Kleine Knöpfe sind am Handy `relative` (größere Tippfläche, siehe button.tsx) –
+                das „X“ rutschte sonst unter den Inhalt. */}
+            <Button
+              variant="ghost"
+              className="absolute top-2 right-2 pointer-coarse:absolute"
+              size="icon-sm"
+            >
               <XIcon />
               <span className="sr-only">Schließen</span>
             </Button>
@@ -76,9 +98,13 @@ function DialogContent({
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+/** Kopf des Fensters. Steht im Fenster ein Pflichtfeld, erklärt er unter Titel und Beschreibung den Stern. */
+function DialogHeader({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="dialog-header" className={cn("flex flex-col gap-2", className)} {...props} />
+    <div data-slot="dialog-header" className={cn("flex flex-col gap-2", className)} {...props}>
+      {children}
+      <RequiredLegend />
+    </div>
   );
 }
 

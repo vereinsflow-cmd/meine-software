@@ -60,6 +60,17 @@ enum MemberStatus {
   BLOCKED
 }
 
+/// Art einer Qualifikation bzw. Lizenz (fester Katalog); `OTHER` = Sonstige mit eigener Bezeichnung.
+enum QualificationKind {
+  INSTRUCTOR_LICENSE
+  TRAINER_LICENSE
+  YOUTH_LEADER_CARD
+  FIRST_AID
+  LIFEGUARD
+  REFEREE
+  OTHER
+}
+
 enum EventStatus {
   DRAFT
   PUBLISHED
@@ -97,6 +108,13 @@ enum ShiftStatus {
 enum AssignmentStatus {
   CONFIRMED
   CANCELLED
+}
+
+/// Anwesenheit bei einem Termin (z. B. Training): da, entschuldigt, unentschuldigt.
+enum AttendanceStatus {
+  PRESENT
+  EXCUSED
+  ABSENT
 }
 
 enum TaskStatus {
@@ -156,6 +174,13 @@ enum MessageAudience {
   EVENT_HELPERS
 }
 
+/// TEXT = von einer Person geschrieben. MEMBERS_ADDED = Hinweis im Chat-Verlauf „Anna hat Hans hinzugefügt“ (im Text
+/// stehen die Namen der Hinzugefügten, der Verfasser ist, wer hinzugefügt hat).
+enum MessageKind {
+  TEXT
+  MEMBERS_ADDED
+}
+
 enum ConsentType {
   PRIVACY_POLICY
   DATA_PROCESSING
@@ -185,12 +210,162 @@ enum DocumentAccess {
   ALL_MEMBERS
   BOARD
   ADMIN
+  /// Belege im Kassenbuch: sichtbar nur mit dem Recht „Finanzen ansehen“.
+  FINANCE
 }
 
 /// Zahlungsstand einer Rechnung: offen (muss noch bezahlt werden) oder bezahlt.
 enum InvoiceStatus {
   OPEN
   PAID
+}
+
+/// Art eines Geldkontos im Kassenbuch: Bankkonto (Girokonto), Barkasse oder sonstiges (z. B. PayPal).
+enum FinanceAccountKind {
+  BANK
+  CASH
+  OTHER
+}
+
+/// Steuerlicher Bereich einer Einnahme/Ausgabe (gemeinnütziger Verein): neutral (Umbuchung, Anfangsbestand) · ideeller
+/// Bereich · Vermögensverwaltung · Zweckbetrieb · wirtschaftlicher Geschäftsbetrieb.
+enum Sphere {
+  NEUTRAL
+  NON_PROFIT
+  ASSET_MANAGEMENT
+  PURPOSE_OPERATION
+  COMMERCIAL
+}
+
+/// Wofür eine Kategorie gedacht ist: Einnahmen, Ausgaben oder beides.
+enum CategoryDirection {
+  INCOME
+  EXPENSE
+  BOTH
+}
+
+/// Art einer Buchung: gewöhnlich, Storno (Gegenbuchung), Anfangsbestand eines Kontos oder Umbuchung zwischen Konten.
+enum LedgerEntryKind {
+  STANDARD
+  REVERSAL
+  OPENING
+  TRANSFER
+}
+
+/// Lückenlose Nummernkreise je Verein (und meist je Jahr).
+/// Beitragsart: Grundbeitrag (nach Regeln: Status, Alter, Abteilung), Zusatzbeitrag einer Abteilung, Aufnahmegebühr,
+/// Familienbeitrag.
+enum FeeTypeKind {
+  BASE
+  ADDITIONAL
+  ADMISSION
+  FAMILY
+}
+
+/// Zeitraum, für den ein Beitragssatz gilt (bzw. der Beitragslauf rechnet).
+enum FeeInterval {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+  ONCE
+}
+
+enum PaymentMethod {
+  TRANSFER
+  DIRECT_DEBIT
+  CASH
+}
+
+/// Feste Beitragsart, Befreiung, Ermäßigung in Prozent oder fester Betrag je Monat.
+enum FeeAssignmentKind {
+  ASSIGN
+  EXEMPT
+  DISCOUNT_PERCENT
+  FIXED_AMOUNT
+}
+
+/// Beitrag beim Eintritt: ab dem Tag, ab Monatsanfang, ab dem Folgemonat oder für den ganzen Zeitraum.
+enum ProRataEntry {
+  DAY
+  MONTH_START
+  NEXT_MONTH
+  NONE
+}
+
+/// Beitrag beim Austritt: bis zum Tag, bis Monatsende oder bis Ende des Zeitraums.
+enum ProRataExit {
+  DAY
+  MONTH_END
+  PERIOD_END
+}
+
+/// Alter für die Beitragsart: genau am Tag, zu Beginn des Zeitraums oder nach Jahrgang.
+enum AgeRule {
+  EXACT_DAY
+  PERIOD_START
+  CALENDAR_YEAR
+}
+
+/// Monatsabschluss bzw. Jahresabschluss (Dezember).
+enum PeriodCloseKind {
+  MONTH
+  YEAR
+}
+
+/// Format eines eingelesenen Kontoauszugs.
+enum BankImportFormat {
+  CAMT053
+  CSV
+}
+
+/// Stand eines Umsatzes vom Kontoauszug: zu prüfen, im Kassenbuch (gebucht bzw. mit einer Buchung verknüpft), ignoriert.
+enum BankTransactionStatus {
+  OPEN
+  BOOKED
+  IGNORED
+}
+
+/// Lastschriftmandat: gilt bzw. widerrufen (auch: Konto aufgelöst, Rücklastschrift „kein Mandat“).
+enum SepaMandateStatus {
+  ACTIVE
+  REVOKED
+}
+
+/// Lastschrift-Einzug: erstellt (Datei kann zur Bank), eingereicht, verworfen (vor dem Einreichen).
+enum DirectDebitBatchStatus {
+  CREATED
+  SUBMITTED
+  CANCELLED
+}
+
+/// Eine Lastschrift im Einzug: offen, eingegangen (gebucht), zurückgegeben (Rücklastschrift), verworfen.
+enum DirectDebitItemStatus {
+  PENDING
+  COLLECTED
+  RETURNED
+  CANCELLED
+}
+
+/// Erst- bzw. Folgelastschrift (SEPA „FRST“/„RCUR“).
+enum SepaSequence {
+  FRST
+  RCUR
+}
+
+/// Wie eine Erinnerung verschickt wurde.
+enum ReminderChannel {
+  EMAIL
+  LETTER
+}
+
+enum CounterKind {
+  LEDGER
+  CHARGE
+  FEE_RUN
+  SEPA_BATCH
+  RECEIPT
+  MANDATE
 }
 
 enum SupportCategory {
@@ -203,6 +378,13 @@ enum SupportStatus {
   OPEN
   IN_PROGRESS
   DONE
+}
+
+/// Stand eines Beitrittsantrags: offen (wartet auf den Vorstand), angenommen (Mitglied angelegt) oder abgelehnt.
+enum MembershipApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
 }
 
 // ----------------------------------------------------------------------------
@@ -223,6 +405,8 @@ model User {
   /// TOTP-Secret, AES-256-GCM-verschlüsselt (optionale Zwei-Faktor-Authentifizierung).
   totpSecretEnc      String?
   totpEnabledAt      DateTime? @db.Timestamptz(3)
+  /// Zuletzt angenommener TOTP-Zeitschritt (Unixzeit/30) – derselbe Code gilt nie zweimal.
+  totpLastStep       Int?
   /// Einmal-Wiederherstellungscodes, als Hash gespeichert.
   recoveryCodeHashes String[]
   lastLoginAt        DateTime? @db.Timestamptz(3)
@@ -328,50 +512,97 @@ model Permission {
 // ----------------------------------------------------------------------------
 
 model Club {
-  id             String     @id @default(uuid(7))
-  name           String
+  id                 String     @id @default(uuid(7))
+  name               String
   /// URL-tauglicher, eindeutiger Kurzname.
-  slug           String     @unique
-  status         ClubStatus @default(ACTIVE)
-  timezone       String     @default("Europe/Berlin")
-  contactEmail   String?
-  phone          String?
-  street         String?
-  postalCode     String?
-  city           String?
-  website        String?
+  slug               String     @unique
+  status             ClubStatus @default(ACTIVE)
+  timezone           String     @default("Europe/Berlin")
+  contactEmail       String?
+  phone              String?
+  street             String?
+  postalCode         String?
+  city               String?
+  website            String?
   /// Ansprechpartner für Datenschutzanfragen (erscheint in den Datenschutzhinweisen).
-  privacyContact String?
+  privacyContact     String?
   /// Aufbewahrungsfristen und weitere Vereinseinstellungen.
-  settings       Json       @default("{}")
+  settings           Json       @default("{}")
   /// Vereinslogo: zufälliger Schlüssel der Datei unter STORAGE_DIR/<clubId>/ (nie der Dateiname). Alle logo*-Felder
   /// sind gemeinsam gesetzt oder gemeinsam leer (Prüfregel in der Migration).
-  logoStorageKey String?    @unique
+  /// Einrichtung des Vereins (Assistent „Verein einrichten“) abgeschlossen; leer = noch nicht – bis dahin sieht der Vereinsadministrator nur den Assistenten.
+  setupCompletedAt   DateTime?  @db.Timestamptz(3)
+  logoStorageKey     String?    @unique
   /// Medientyp des Logos aus der Positivliste (PNG, JPEG, WebP) – nie die Angabe des Browsers.
-  logoMimeType   String?
-  logoSizeBytes  Int?
+  logoMimeType       String?
+  logoSizeBytes      Int?
   /// Prüfsumme der Logo-Datei; ihr Anfang dient als Version in der Bildadresse (Zwischenspeicher).
-  logoSha256     String?
-  logoUpdatedAt  DateTime?  @db.Timestamptz(3)
-  deactivatedAt  DateTime?  @db.Timestamptz(3)
-  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+  logoSha256         String?
+  logoUpdatedAt      DateTime?  @db.Timestamptz(3)
+  /// Beitritt per QR-Code: zufälliger Schlüssel des öffentlichen Antragslinks (`/beitreten/<joinToken>`), leer = geschlossen.
+  /// Bewusst im Klartext (nicht als Hash): Er gewährt keinen Zugang, sondern erlaubt nur, einen Antrag einzureichen, und
+  /// muss für Nachdrucke des Aushangs wieder anzeigbar sein. „Neuen Code erzeugen“ ersetzt ihn – alte Aushänge sind dann ungültig.
+  joinToken          String?    @unique
+  joinTokenCreatedAt DateTime?  @db.Timestamptz(3)
+  /// Höchstzahl der Anträge über den aktuellen QR-Code (1–5000, Prüfregel in der Migration); leer = unbegrenzt.
+  joinLimit          Int?
+  /// Eingegangene Anträge über den aktuellen QR-Code (neuer Code: wieder 0; abgelehnte geben ihren Platz zurück).
+  joinUsed           Int        @default(0)
+  deactivatedAt      DateTime?  @db.Timestamptz(3)
+  createdAt          DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @db.Timestamptz(3)
 
-  roles          Role[]
-  memberships    ClubMembership[]
-  members        Member[]
-  departments    Department[]
-  groups         Group[]
-  events         Event[]
-  tasks          Task[]
-  checklists     Checklist[]
-  messages       Message[]
-  documents      Document[]
-  invoices       Invoice[]
-  folders        DocumentFolder[]
-  invitations    Invitation[]
-  sessions       Session[]
-  supportTickets SupportTicket[]
+  roles                  Role[]
+  memberships            ClubMembership[]
+  members                Member[]
+  departments            Department[]
+  groups                 Group[]
+  events                 Event[]
+  tasks                  Task[]
+  checklists             Checklist[]
+  messages               Message[]
+  documents              Document[]
+  invoices               Invoice[]
+  financeSettings        FinanceSettings?
+  financeAccounts        FinanceAccount[]
+  financeCategories      FinanceCategory[]
+  financeCounters        FinanceCounter[]
+  ledgerEntries          LedgerEntry[]
+  ledgerLines            LedgerLine[]
+  ledgerAttachments      LedgerAttachment[]
+  financePeriodCloses    FinancePeriodClose[]
+  memberStatusChanges    MemberStatusChange[]
+  feeTypes               FeeType[]
+  feeRates               FeeRate[]
+  memberFinances         MemberFinance[]
+  memberFeeAssignments   MemberFeeAssignment[]
+  feeFamilies            FeeFamily[]
+  feeFamilyMembers       FeeFamilyMember[]
+  feeRuns                FeeRun[]
+  charges                Charge[]
+  chargeLines            ChargeLine[]
+  chargeCoverages        ChargeCoverage[]
+  feePayments            FeePayment[]
+  chargeAllocations      ChargeAllocation[]
+  bankImports            BankImport[]
+  bankTransactions       BankTransaction[]
+  sepaMandates           SepaMandate[]
+  chargeReminders        ChargeReminder[]
+  financeBudgets         FinanceBudget[]
+  financePurges          FinancePurge[]
+  directDebitBatches     DirectDebitBatch[]
+  directDebitItems       DirectDebitItem[]
+  donors                 Donor[]
+  donations              Donation[]
+  donationAttachments    DonationAttachment[]
+  donationReceipts       DonationReceipt[]
+  donationReceiptItems   DonationReceiptItem[]
+  cashCounts             CashCount[]
+  folders                DocumentFolder[]
+  invitations            Invitation[]
+  sessions               Session[]
+  supportTickets         SupportTicket[]
+  membershipApplications MembershipApplication[]
 }
 
 model Role {
@@ -409,14 +640,16 @@ model RolePermission {
 
 /// Zugehörigkeit eines Benutzers zu einem Verein (ein Benutzer kann mehreren Vereinen angehören).
 model ClubMembership {
-  id        String           @id @default(uuid(7))
-  clubId    String
-  userId    String
-  roleId    String
-  status    MembershipStatus @default(ACTIVE)
-  joinedAt  DateTime         @default(now()) @db.Timestamptz(3)
-  createdAt DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+  id              String           @id @default(uuid(7))
+  clubId          String
+  userId          String
+  roleId          String
+  status          MembershipStatus @default(ACTIVE)
+  joinedAt        DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  /// Eigene Anordnung des Dashboards (Karten je Reiter: Reihenfolge, ausgeblendet); leer = Standard der Rolle.
+  dashboardLayout Json?
 
   club   Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -492,18 +725,46 @@ model Member {
   club       Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
   membership ClubMembership? @relation(fields: [clubId, userId], references: [clubId, userId], onDelete: Restrict)
 
-  departments       MemberDepartment[]
-  groups            GroupMember[]
-  consents          Consent[]
-  participations    EventParticipant[]
-  shiftAssignments  ShiftAssignment[]
-  contactForEvents  Event[]            @relation("EventContact")
-  responsibleShifts EventShift[]       @relation("ShiftResponsible")
-  assignedTasks     Task[]             @relation("TaskAssignee")
-  checklistItems    ChecklistItem[]    @relation("ChecklistItemAssignee")
-  documents         Document[]
-  invitations       Invitation[]
-  messageRecipients MessageRecipient[]
+  departments            MemberDepartment[]
+  groups                 GroupMember[]
+  consents               Consent[]
+  participations         EventParticipant[]
+  /// Anwesenheit bei Terminen (Training, Probe, Versammlung).
+  attendances            EventAttendance[]
+  shiftAssignments       ShiftAssignment[]
+  contactForEvents       Event[]                 @relation("EventContact")
+  responsibleShifts      EventShift[]            @relation("ShiftResponsible")
+  assignedTasks          Task[]                  @relation("TaskAssignee")
+  checklistItems         ChecklistItem[]         @relation("ChecklistItemAssignee")
+  documents              Document[]
+  invitations            Invitation[]
+  messageRecipients      MessageRecipient[]
+  /// Beitrittsantrag, aus dem das Mitglied angelegt wurde.
+  membershipApplications MembershipApplication[]
+  /// Buchungen, bei denen das Mitglied Zahler oder Empfänger war (Kassenbuch).
+  ledgerEntries          LedgerEntry[]
+  statusChanges          MemberStatusChange[]
+  finance                MemberFinance?          @relation("MemberFinanceOf")
+  /// Mitglieder, für die dieses Mitglied zahlt.
+  paysFor                MemberFinance[]         @relation("MemberFinancePayer")
+  feeAssignments         MemberFeeAssignment[]
+  /// Familien, in denen das Mitglied ist bzw. war (Familienbeitrag).
+  feeFamilies            FeeFamilyMember[]
+  /// Familien, für die dieses Mitglied zahlt.
+  paysForFamilies        FeeFamily[]             @relation("FeeFamilyPayer")
+  /// Beiträge (Forderungen) des Mitglieds bzw. die es zahlt.
+  charges                Charge[]                @relation("ChargeMember")
+  chargesPaid            Charge[]                @relation("ChargePayer")
+  chargeCoverages        ChargeCoverage[]
+  /// Zahlungen auf Beiträge, die dieses Mitglied geleistet hat (als Zahler).
+  feePayments            FeePayment[]
+  /// Lastschriftmandate dieses Mitglieds (als Zahler).
+  sepaMandates           SepaMandate[]
+  directDebitItems       DirectDebitItem[]
+  /// Als Spender (Name und Anschrift kommen aus dem Mitglied, siehe Donor).
+  donor                  Donor?
+  /// Qualifikationen und Lizenzen (Übungsleiterlizenz, Erste Hilfe, Schiedsrichter …).
+  qualifications         MemberQualification[]
 
   @@unique([clubId, id])
   @@unique([clubId, memberNumber])
@@ -523,11 +784,20 @@ model Department {
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
-  club     Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  members  MemberDepartment[]
-  groups   Group[]
-  events   Event[]
-  messages Message[]
+  club                   Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  members                MemberDepartment[]
+  groups                 Group[]
+  events                 Event[]
+  messages               Message[]
+  membershipApplications MembershipApplication[]
+  /// Buchungszeilen, die dieser Abteilung zugeordnet sind (Töpfe, Auswertungen).
+  ledgerLines            LedgerLine[]
+  /// Töpfe der Abteilung (je Jahr).
+  budgets                FinanceBudget[]
+  feeTypes               FeeType[]
+  chargeLines            ChargeLine[]
+  /// Spenden mit dieser Abteilung als Zweck.
+  donations              Donation[]
 
   @@unique([clubId, id])
   @@unique([clubId, name])
@@ -603,6 +873,74 @@ model Consent {
   @@index([clubId, memberId, type, recordedAt])
 }
 
+/// Qualifikation oder Lizenz eines Mitglieds (Übungsleiter- und Trainerlizenz, Erste Hilfe, Jugendleiter-Card,
+/// Rettungsschwimmer, Schiedsrichter …). Sichtbar wie das Mitglied selbst (`members:read`), gepflegt mit
+/// `members:update` für dieses Mitglied. Gültig bis nie vor ausgestellt am (CHECK in der Migration). Entfällt beim
+/// Anonymisieren und mit dem Mitglied.
+model MemberQualification {
+  id         String            @id @default(uuid(7))
+  clubId     String
+  memberId   String
+  kind       QualificationKind
+  /// Bezeichnung, z. B. „C-Lizenz Breitensport“; bei „Sonstige“ Pflicht (dann die Art selbst, z. B. „Kampfrichter“).
+  title      String?
+  /// Lizenz- oder Ausweisnummer.
+  number     String?
+  issuedOn   DateTime?         @db.Date
+  validUntil DateTime?         @db.Date
+  /// Ausstellende Stelle, z. B. Landessportbund, DLRG, DRK.
+  issuer     String?
+  note       String?
+  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @db.Timestamptz(3)
+
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@index([clubId, memberId])
+}
+
+/// Beitrittsantrag über den öffentlichen QR-Code-Link des Vereins. Wer ihn stellt, hat noch KEIN Konto und keinen Zugang:
+/// Erst wenn der Vorstand annimmt, entsteht das Mitglied und bekommt eine Einladung per E-Mail (Mitglieder sehen Chats,
+/// Termine und Dokumente). Entschiedene Anträge werden 30 Tage nach der Entscheidung gelöscht, offene nach 180 Tagen.
+model MembershipApplication {
+  id                 String                      @id @default(uuid(7))
+  clubId             String
+  firstName          String
+  lastName           String
+  /// Immer klein geschrieben gespeichert (Prüfregel in der Migration).
+  email              String
+  phone              String?
+  birthDate          DateTime?                   @db.Date
+  /// Gewünschte Abteilung (freiwillig). Wird die Abteilung gelöscht, leert der Dienst das Feld vorher.
+  departmentId       String?
+  /// Nachricht an den Verein – reiner Text, höchstens 1000 Zeichen.
+  message            String?
+  /// Zeitpunkt der Einwilligung, die Angaben zur Bearbeitung des Antrags zu speichern.
+  consentAt          DateTime                    @db.Timestamptz(3)
+  /// Fassung des Einwilligungstexts im Formular (`APPLICATION_CONSENT_VERSION`) – Nachweis, welchem Text zugestimmt wurde.
+  /// Diese Einwilligung gilt nur für die Bearbeitung des Antrags und wird beim Annehmen NICHT als Einwilligung übernommen.
+  consentTextVersion String
+  status             MembershipApplicationStatus @default(PENDING)
+  createdAt          DateTime                    @default(now()) @db.Timestamptz(3)
+  decidedAt          DateTime?                   @db.Timestamptz(3)
+  /// Wer entschieden hat – Herkunftsangabe ohne Fremdschlüssel (wird beim Löschen des Kontos gelöst).
+  decidedById        String?
+  /// Beim Annehmen angelegtes Mitglied.
+  memberId           String?
+  /// Gekürzte IP des Absenders (Nachweis bei Missbrauch, Datensparsamkeit).
+  ipPrefix           String?
+  /// Über welchen QR-Code der Antrag kam (Zeitpunkt, zu dem dieser Code eingerichtet wurde) – nur wenn er noch der
+  /// aktuelle ist, gibt Ablehnen den Platz zurück. Leer bei Anträgen von vor der Begrenzung über ältere Codes.
+  joinLinkCreatedAt  DateTime?                   @db.Timestamptz(3)
+
+  club       Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Restrict)
+  member     Member?     @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Restrict)
+
+  @@unique([clubId, id])
+  @@index([clubId, status, createdAt])
+}
+
 // ----------------------------------------------------------------------------
 // Veranstaltungen, Teilnehmer, Helferschichten
 // ----------------------------------------------------------------------------
@@ -651,6 +989,14 @@ model Event {
   checklists    Checklist[]
   documents     Document[]
   messages      Message[]
+  /// Buchungszeilen dieser Veranstaltung (Ergebnis z. B. des Sommerfests).
+  ledgerLines   LedgerLine[]
+  /// Topf der Veranstaltung (höchstens einer).
+  budgets       FinanceBudget[]
+  /// Spenden mit dieser Veranstaltung als Zweck.
+  donations     Donation[]
+  /// Erfasste Anwesenheit (wer war da, entschuldigt, unentschuldigt).
+  attendances   EventAttendance[]
 
   @@unique([clubId, id])
   @@index([clubId, startsAt])
@@ -660,21 +1006,44 @@ model Event {
 }
 
 model EventParticipant {
-  id          String            @id @default(uuid(7))
-  clubId      String
-  eventId     String
-  memberId    String
-  status      ParticipantStatus
-  note        String?
-  respondedAt DateTime          @default(now()) @db.Timestamptz(3)
-  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+  id             String            @id @default(uuid(7))
+  clubId         String
+  eventId        String
+  memberId       String
+  status         ParticipantStatus
+  note           String?
+  respondedAt    DateTime          @default(now()) @db.Timestamptz(3)
+  /// 24-Stunden-Erinnerung verschickt (wie an der Schicht-Eintragung); `updateEvent` leert es, wenn sich der Beginn ändert.
+  reminderSentAt DateTime?         @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
 
   event  Event  @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
   member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
 
   @@unique([eventId, memberId])
   @@index([clubId, eventId, status, createdAt])
+  @@index([clubId, memberId])
+}
+
+/// Anwesenheit eines Mitglieds bei einem Termin. Pro (Termin, Mitglied) genau eine Zeile; erneutes Erfassen ändert
+/// den Status. Bewusst OHNE Freitext (keine Krankheitsgründe o. Ä. – Gesundheitsdaten gehören nicht hierher).
+model EventAttendance {
+  id           String           @id @default(uuid(7))
+  clubId       String
+  eventId      String
+  memberId     String
+  status       AttendanceStatus
+  /// Wer zuletzt erfasst hat (Herkunftsangabe ohne Fremdschlüssel; wird beim Löschen des Kontos geleert).
+  recordedById String?
+  /// Zeitpunkt der letzten Erfassung (beim Ändern neu setzen).
+  recordedAt   DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+
+  event  Event  @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([eventId, memberId])
   @@index([clubId, memberId])
 }
 
@@ -846,6 +1215,7 @@ model Message {
   id             String          @id @default(uuid(7))
   clubId         String
   authorUserId   String?
+  kind           MessageKind     @default(TEXT)
   subject        String
   /// Reiner Text (wird nie als HTML gerendert).
   body           String
@@ -966,16 +1336,21 @@ model Document {
   uploadedById String?
   archivedAt   DateTime?      @db.Timestamptz(3)
   deletedAt    DateTime?      @db.Timestamptz(3)
+  /// Beleg im Kassenbuch: aufbewahren bis zu diesem Tag (setzt die Datenbank beim Anhängen; Löschen bis dahin gesperrt).
+  retainUntil  DateTime?      @db.Date
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
 
-  club    Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  folder  DocumentFolder? @relation(fields: [clubId, folderId], references: [clubId, id], onDelete: Restrict)
-  event   Event?          @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
-  member  Member?         @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
-  task    Task?           @relation(fields: [clubId, taskId], references: [clubId, id], onDelete: Cascade)
+  club                Club                 @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  folder              DocumentFolder?      @relation(fields: [clubId, folderId], references: [clubId, id], onDelete: Restrict)
+  event               Event?               @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
+  member              Member?              @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+  task                Task?                @relation(fields: [clubId, taskId], references: [clubId, id], onDelete: Cascade)
   /// Ist das Dokument eine Rechnung, stehen Betrag und Zahlungsstand hier.
-  invoice Invoice?
+  invoice             Invoice?
+  ledgerAttachments   LedgerAttachment[]
+  /// Nachweis einer Spende (Bewertung einer Sachspende, Abrechnung und Verzicht einer Aufwandsspende).
+  donationAttachments DonationAttachment[]
 
   @@unique([clubId, id])
   @@index([clubId, folderId])
@@ -1003,12 +1378,261 @@ model Invoice {
   createdAt   DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
 
-  club     Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  document Document @relation(fields: [clubId, documentId], references: [clubId, id], onDelete: Cascade)
+  club        Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  document    Document     @relation(fields: [clubId, documentId], references: [clubId, id], onDelete: Cascade)
+  /// Buchungen im Kassenbuch, die diese Rechnung bezahlen.
+  ledgerLines LedgerLine[]
 
   @@unique([clubId, id])
   @@unique([clubId, documentId])
   @@index([clubId, status, dueDate])
+}
+
+// ----------------------------------------------------------------------------
+// Finanzen: Kassenbuch (nur hinzufügen – Korrekturen als Storno, siehe docs/adr/0010-finanzen-kassenbuch.md)
+// ----------------------------------------------------------------------------
+
+/// Grundeinstellungen der Finanzen je Verein (1:1). Wird beim Einrichten des Kassenbuchs angelegt.
+model FinanceSettings {
+  id                       String         @id @default(uuid(7))
+  clubId                   String         @unique
+  /// Ab diesem Tag führt der Verein das Kassenbuch in VereinsFlow; die Anfangsbestände tragen dieses Datum.
+  ledgerStartDate          DateTime       @db.Date
+  /// Bis einschließlich zu diesem Tag ist abgeschlossen (festgeschrieben). Nur der Monatsabschluss setzt es – und nur nach vorn.
+  closedThrough            DateTime?      @db.Date
+  /// Beiträge: Rhythmus des Beitragslaufs, Fälligkeit (Tag im ersten Monat), anteilige Berechnung, Altersregel.
+  feeInterval              FeeInterval    @default(QUARTERLY)
+  dueDay                   Int            @default(15)
+  proRataEntry             ProRataEntry   @default(DAY)
+  proRataExit              ProRataExit    @default(DAY)
+  ageRule                  AgeRule        @default(EXACT_DAY)
+  missingBirthDateAsAdult  Boolean        @default(true)
+  minDebitCents            Int            @default(500)
+  // --- Finanzamt (Spenden, Zuwendungsbestätigungen) ---------------------------------------------
+  /// Finanzamt nur mit Ort, so wie es im Satz „des Finanzamtes …“ steht: „Musterstadt“.
+  taxOffice                String?
+  /// Steuernummer des Vereins wie im Bescheid: „12/345/67890“.
+  taxNumber                String?
+  exemptionKind            ExemptionKind?
+  /// Datum des Bescheids (Freistellungsbescheid, Anlage KSt-Bescheid oder § 60a-Feststellung).
+  exemptionDate            DateTime?      @db.Date
+  /// „für den letzten Veranlagungszeitraum …“ – nur bei Freistellungsbescheid/Anlage.
+  exemptionLastYear        Int?
+  /// Begünstigte Zwecke wie im Bescheid, passend hinter „Förderung“: „des Sports“.
+  taxPurposes              String?
+  /// Nur § 60a: Zwecke passend hinter „Wir fördern nach unserer Satzung …“ (Akkusativ): „den Sport“.
+  taxPurposesStatute       String?
+  /// Mitgliedsbeiträge steuerlich abziehbar? Bei Sportvereinen nie (§ 10b Abs. 1 Satz 8 EStG) – Standard nein.
+  membershipFeesDeductible Boolean        @default(false)
+  // --- Lastschrift (SEPA, Etappe 11) ------------------------------------------------------------
+  /// Gläubiger-Identifikationsnummer der Bundesbank: „DE98ZZZ09999999999“.
+  sepaCreditorId           String?
+  /// Name des Vereins, wie er auf den Kontoauszügen der Mitglieder steht (höchstens 70 Zeichen).
+  sepaCreditorName         String?
+  /// Konto, auf das eingezogen wird (Bankkonto des Kassenbuchs).
+  sepaAccountId            String?
+  /// IBAN dieses Kontos – verschlüsselt (AES-GCM, an den Verein gebunden), dazu maskiert zum Anzeigen.
+  sepaIbanEncrypted        String?
+  sepaIbanMasked           String?
+  sepaBic                  String?
+  /// So viele Tage vor dem Einzug erfährt der Zahler Betrag und Tag (Vorabankündigung, Standard 14).
+  sepaPrenotificationDays  Int            @default(14)
+  // --- Erinnerungen (Etappe 14) ----------------------------------------------------------------
+  /// Erinnert wird, wenn ein Beitrag so viele Tage überfällig ist …
+  reminderAfterDays        Int            @default(14)
+  /// … und danach frühestens wieder nach so vielen Tagen (nächste Stufe).
+  reminderIntervalDays     Int            @default(14)
+  /// Mahngebühr ab der Mahnung (Stufe 2) in Cent, 0 = keine.
+  dunningFeeCents          Int            @default(0)
+  // --- Aufbewahrung (Etappe 22) ---------------------------------------------------------------------
+  /// Bereinigen angehalten (z. B. Betriebsprüfung, Rechtsstreit – § 147 Abs. 3 Satz 5 AO): seit wann, warum, von wem. Solange
+  /// es gesetzt ist, bereinigt die Aufbewahrungsroutine nichts aus den Finanzen dieses Vereins.
+  retentionHoldSince       DateTime?      @db.Timestamptz(3)
+  retentionHoldReason      String?
+  retentionHoldById        String?
+  updatedById              String?
+  createdAt                DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime       @updatedAt @db.Timestamptz(3)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+}
+
+/// Geldkonto: Girokonto, Barkasse, PayPal … Der Kontostand ergibt sich aus den Buchungen.
+model FinanceAccount {
+  id          String             @id @default(uuid(7))
+  clubId      String
+  kind        FinanceAccountKind
+  name        String
+  /// Bank bzw. kurze Beschreibung („Sparkasse Musterstadt“, „Vereinsheim“).
+  bankName    String?
+  /// Das Bankkonto, das der Verein für Beiträge und Lastschrift nutzt (höchstens eins, siehe Migration).
+  isDefault   Boolean            @default(false)
+  sortOrder   Int                @default(0)
+  archivedAt  DateTime?          @db.Timestamptz(3)
+  createdById String?
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+
+  club               Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entries            LedgerEntry[]
+  cashCounts         CashCount[]
+  /// Eingelesene Kontoauszüge und ihre Umsätze (Etappe 9).
+  bankImports        BankImport[]
+  bankTransactions   BankTransaction[]
+  directDebitBatches DirectDebitBatch[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, name])
+}
+
+/// Kategorie einer Einnahme oder Ausgabe in Alltagssprache („Hallen- und Platzmiete“) mit ihrem steuerlichen Bereich.
+/// Die Buchungszeilen merken sich Name und Bereich zum Zeitpunkt der Buchung (Änderungen gelten nur für neue Buchungen).
+model FinanceCategory {
+  id         String            @id @default(uuid(7))
+  clubId     String
+  name       String
+  direction  CategoryDirection
+  sphere     Sphere
+  /// Feste Kategorien, auf die sich das Programm verlässt (Beiträge, Spenden, Umbuchung, Anfangsbestand …).
+  systemKey  String?
+  /// Kurze Erklärung im Auswahlfeld, z. B. „ideeller Bereich“.
+  hint       String?
+  sortOrder  Int               @default(0)
+  archivedAt DateTime?         @db.Timestamptz(3)
+  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @db.Timestamptz(3)
+
+  club        Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  lines       LedgerLine[]
+  feeTypes    FeeType[]
+  chargeLines ChargeLine[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, name])
+  @@unique([clubId, systemKey])
+}
+
+/// Lückenloser Nummernkreis (Buchungsnummern 2026-0042, Beitragsnummern …). Nur aufwärts, nie gelöscht.
+model FinanceCounter {
+  clubId    String
+  kind      CounterKind
+  /// Jahr des Nummernkreises (0 = nicht jährlich).
+  year      Int
+  lastValue Int         @default(0)
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@id([clubId, kind, year])
+}
+
+/// Buchung im Kassenbuch (Kopf): ein Geschäftsvorfall auf einem Geldkonto. Betrag mit Vorzeichen (+ Einnahme, − Ausgabe),
+/// aufgeteilt auf eine oder mehrere Zeilen (Kategorien). Unveränderlich – Korrektur nur durch Storno (Gegenbuchung).
+model LedgerEntry {
+  id                   String          @id @default(uuid(7))
+  clubId               String
+  /// Nummer innerhalb des Buchungsjahres, angezeigt als „2026-0042“.
+  year                 Int
+  number               Int
+  accountId            String
+  bookingDate          DateTime        @db.Date
+  /// Datum des Belegs (Rechnung, Quittung), falls abweichend.
+  documentDate         DateTime?       @db.Date
+  kind                 LedgerEntryKind @default(STANDARD)
+  amountCents          Int
+  description          String
+  /// Name des Zahlers bzw. Empfängers zum Zeitpunkt der Buchung.
+  counterpartyName     String?
+  counterpartyMemberId String?
+  /// Storno: die Buchung, die hiermit aufgehoben wird.
+  reversalOfId         String?
+  /// Umbuchung: beide Hälften (Bank → Kasse) tragen dieselbe Kennung.
+  transferGroupId      String?
+  recordedAt           DateTime        @default(now()) @db.Timestamptz(3)
+  createdById          String
+
+  club               Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account            FinanceAccount     @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  counterpartyMember Member?            @relation(fields: [clubId, counterpartyMemberId], references: [clubId, id], onDelete: Restrict)
+  reversalOf         LedgerEntry?       @relation("LedgerReversal", fields: [clubId, reversalOfId], references: [clubId, id], onDelete: Restrict)
+  reversedBy         LedgerEntry?       @relation("LedgerReversal")
+  lines              LedgerLine[]
+  attachments        LedgerAttachment[]
+  /// Kassensturz, dessen Differenz diese Buchung festhält.
+  cashCount          CashCount?
+  /// Beitragszahlungen in dieser Einnahme (Etappe 8; mehrere bei einer Lastschrift-Gutschrift, Etappe 12).
+  feePayments        FeePayment[]
+  /// Umsatz vom Kontoauszug, zu dem diese Buchung gehört (Etappe 9).
+  bankTransaction    BankTransaction?
+  /// Rücklastschriften, die diese Buchung festhält (Etappe 13).
+  returnedDebits     DirectDebitItem[]  @relation("DirectDebitReturn")
+
+  @@unique([clubId, id])
+  @@unique([clubId, year, number])
+  @@unique([clubId, reversalOfId])
+  @@index([clubId, accountId, bookingDate])
+  @@index([clubId, bookingDate])
+  @@index([clubId, counterpartyMemberId])
+  @@index([clubId, transferGroupId])
+}
+
+/// Zeile einer Buchung: Betrag je Kategorie, optional mit Abteilung oder Veranstaltung. Bereich, Kategoriename, Datum und
+/// Konto sind Momentaufnahmen (die Datenbank setzt sie beim Anlegen). Unveränderlich.
+model LedgerLine {
+  id           String   @id @default(uuid(7))
+  clubId       String
+  entryId      String
+  position     Int
+  amountCents  Int
+  categoryId   String
+  sphere       Sphere
+  categoryName String
+  departmentId String?
+  eventId      String?
+  note         String?
+  bookingDate  DateTime @db.Date
+  accountId    String
+  /// Bezahlte Rechnung (Eingangsrechnung) – höchstens eine geltende Buchung je Rechnung.
+  invoiceId    String?
+
+  club       Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entry      LedgerEntry     @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: Restrict)
+  category   FinanceCategory @relation(fields: [clubId, categoryId], references: [clubId, id], onDelete: Restrict)
+  department Department?     @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Restrict)
+  event      Event?          @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Restrict)
+  invoice    Invoice?        @relation(fields: [clubId, invoiceId], references: [clubId, id], onDelete: Restrict)
+  /// Geldspende zu dieser Zeile (Kategorie Spenden) – höchstens eine.
+  donation   Donation?
+
+  @@unique([clubId, id])
+  @@unique([clubId, entryId, position])
+  @@index([clubId, bookingDate])
+  @@index([clubId, categoryId, bookingDate])
+  @@index([clubId, departmentId, bookingDate])
+  @@index([clubId, eventId])
+  @@index([clubId, invoiceId])
+}
+
+/// Beleg einer Buchung: eine Datei (Dokument „Nur Finanzen“, Rechnung …) oder ein Eigenbeleg als Text. Nicht änderbar;
+/// entfernen nur, solange der Zeitraum offen ist (Trigger der Migration finance_receipts).
+model LedgerAttachment {
+  id           String   @id @default(uuid(7))
+  clubId       String
+  entryId      String
+  documentId   String?
+  /// Eigenbeleg: was bezahlt wurde und warum es keinen Beleg gibt.
+  note         String?
+  attachedAt   DateTime @default(now()) @db.Timestamptz(3)
+  attachedById String?
+
+  club     Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entry    LedgerEntry @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: Restrict)
+  document Document?   @relation(fields: [clubId, documentId], references: [clubId, id], onDelete: Restrict)
+
+  @@unique([clubId, id])
+  @@unique([clubId, entryId, documentId])
+  @@index([clubId, documentId])
 }
 
 // ----------------------------------------------------------------------------
@@ -1072,4 +1696,979 @@ model AuditLog {
   @@index([clubId, createdAt])
   @@index([clubId, entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+/// Topf (Etappe 19, docs/adr/0020-toepfe.md): Plan für die Ausgaben einer Abteilung in einem Geschäftsjahr oder einer
+/// Veranstaltung. Verbraucht wird er durch Buchungen mit dieser Abteilung (im Jahr) bzw. Veranstaltung; auf Wunsch füllen
+/// Einnahmen mit ihr den Topf wieder auf. Eine Planzahl – änderbar und löschbar (protokolliert), keine Buchung, keine Sperre.
+model FinanceBudget {
+  id            String   @id @default(uuid(7))
+  clubId        String
+  /// Abteilung: das Geschäftsjahr. Veranstaltung: leer – der Topf gehört zur Veranstaltung.
+  year          Int?
+  departmentId  String?
+  eventId       String?
+  amountCents   Int
+  /// Einnahmen mit dieser Abteilung bzw. Veranstaltung füllen den Topf auf (z. B. Startgelder, Zuschüsse).
+  includeIncome Boolean  @default(false)
+  note          String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  createdById   String
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  updatedById   String?
+
+  club       Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Cascade)
+  event      Event?      @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@unique([clubId, departmentId, year])
+  @@unique([clubId, eventId])
+}
+
+/// Bereinigung nach Ablauf der Aufbewahrungsfrist (Etappe 22, docs/adr/0022-aufbewahrung.md): Jeder Lauf der
+/// Aufbewahrungsroutine, der in einem Jahr etwas bereinigt hat, hinterlässt hier einen Eintrag – nur Anzahlen, keine Inhalte.
+/// `counts.ledger` sagt, ob dabei das Kassenbuch des Jahres bereinigt wurde. Nur hinzufügen (Trigger).
+model FinancePurge {
+  id       String   @id @default(uuid(7))
+  clubId   String
+  year     Int
+  purgedAt DateTime @default(now()) @db.Timestamptz(3)
+  counts   Json
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, year])
+}
+
+/// Monatsabschluss: bis `closedThrough` festgeschrieben. Kontostände, Zahl der Buchungen und Prüfsumme setzt die
+/// Datenbank (Migration finance_closing); die Prüfsumme ist mit der des Vormonats verkettet. Unveränderlich.
+model FinancePeriodClose {
+  id            String          @id @default(uuid(7))
+  clubId        String
+  closedThrough DateTime        @db.Date
+  kind          PeriodCloseKind
+  /// Kontostand je Konto am Ende des Zeitraums: { "<kontoId>": Cent }.
+  balances      Json
+  /// Buchungen in diesem Zeitraum.
+  entryCount    Int
+  /// Höchste Buchungsnummer bis dahin („2026-0042“).
+  lastNumber    String?
+  contentHash   String
+  previousHash  String?
+  note          String?
+  closedAt      DateTime        @default(now()) @db.Timestamptz(3)
+  closedById    String?
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@unique([clubId, closedThrough])
+}
+
+/// Kassensturz: Bargeld gezählt und mit dem Kassenbuch verglichen. Eine Differenz ist als Buchung „Kassendifferenz“
+/// festgehalten (`entryId`) und begründet (`note`). Unveränderlich.
+model CashCount {
+  id              String   @id @default(uuid(7))
+  clubId          String
+  accountId       String
+  countedOn       DateTime @db.Date
+  countedCents    Int
+  /// Stand laut Kassenbuch beim Zählen.
+  bookCents       Int
+  differenceCents Int
+  /// Zählhilfe: Anzahl je Schein/Münze in Cent, z. B. { "5000": 2, "200": 7 }.
+  denominations   Json?
+  note            String?
+  entryId         String?
+  countedAt       DateTime @default(now()) @db.Timestamptz(3)
+  countedById     String?
+
+  club    Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account FinanceAccount @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  entry   LedgerEntry?   @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: Restrict)
+
+  @@unique([clubId, id])
+  @@unique([clubId, entryId])
+  @@index([clubId, accountId, countedOn])
+}
+
+/// Status-Verlauf eines Mitglieds (für Beiträge tageweise richtig). Schreibt die Datenbank selbst bei jeder Anlage und
+/// Statusänderung (Trigger Member_status_history); Einträge werden nicht geändert.
+model MemberStatusChange {
+  id        String       @id @default(uuid(7))
+  clubId    String
+  memberId  String
+  status    MemberStatus
+  validFrom DateTime     @db.Date
+  /// Zeitpunkt der Erfassung auf die Mikrosekunde (legt die Reihenfolge fest; JavaScript sieht nur Millisekunden).
+  createdAt DateTime     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, memberId, validFrom])
+}
+
+/// Beitragsart mit ihren Regeln; die Beträge stehen als Sätze mit „gilt ab“ in FeeRate.
+model FeeType {
+  id               String         @id @default(uuid(7))
+  clubId           String
+  name             String
+  kind             FeeTypeKind
+  /// Kategorie im Kassenbuch für Zahlungen (leer = „Mitgliedsbeiträge“).
+  categoryId       String?
+  /// Grundbeitrag: nur für Mitglieder dieser Abteilung; Zusatzbeitrag: Beitrag der Abteilung.
+  departmentId     String?
+  /// Für welche Status (leer = aktiv, passiv, gesperrt).
+  statuses         MemberStatus[] @default([])
+  minAge           Int?
+  maxAge           Int?
+  familyMinMembers Int?
+  /// Grundbeiträge werden in dieser Reihenfolge geprüft (eindeutig, kleiner zuerst).
+  priority         Int            @default(100)
+  description      String?
+  archivedAt       DateTime?      @db.Timestamptz(3)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+
+  club        Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  category    FinanceCategory?      @relation(fields: [clubId, categoryId], references: [clubId, id], onDelete: Restrict)
+  department  Department?           @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Restrict)
+  rates       FeeRate[]
+  assignments MemberFeeAssignment[]
+  families    FeeFamily[]
+  chargeLines ChargeLine[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, name])
+}
+
+/// Beitragssatz ab einem Tag. Nicht änderbar; löschen nur, solange er noch nicht gilt.
+model FeeRate {
+  id          String      @id @default(uuid(7))
+  clubId      String
+  feeTypeId   String
+  validFrom   DateTime    @db.Date
+  amountCents Int
+  interval    FeeInterval
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  createdById String?
+
+  club    Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  feeType FeeType @relation(fields: [clubId, feeTypeId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@unique([clubId, feeTypeId, validFrom])
+}
+
+/// Beitragsangaben eines Mitglieds: wer zahlt (z. B. ein Elternteil) und wie.
+model MemberFinance {
+  id            String        @id @default(uuid(7))
+  clubId        String
+  memberId      String
+  payerMemberId String?
+  paymentMethod PaymentMethod @default(TRANSFER)
+  note          String?
+  updatedById   String?
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  club   Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member Member  @relation("MemberFinanceOf", fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+  payer  Member? @relation("MemberFinancePayer", fields: [clubId, payerMemberId], references: [clubId, id], onDelete: Restrict)
+
+  @@unique([clubId, id])
+  @@unique([clubId, memberId])
+  @@index([clubId, payerMemberId])
+}
+
+/// Feste Beitragsart, Befreiung, Ermäßigung oder fester Betrag – mit Zeitraum und Grund. Je Tag höchstens eine feste
+/// Beitragsart und eine andere Regel (Ausschlussbedingung in der Datenbank).
+/// Familie für den Familienbeitrag (Etappe 6): feste Gruppe, die der Kassenwart pflegt. Statt der Grundbeiträge ihrer
+/// Mitglieder zahlt sie den Familienbeitrag (`feeTypeId`, Art FAMILY) – an den Zahler. Aufgelöst: `archivedAt`.
+model FeeFamily {
+  id            String    @id @default(uuid(7))
+  clubId        String
+  name          String
+  feeTypeId     String
+  payerMemberId String
+  archivedAt    DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  createdById   String?
+
+  club    Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  feeType FeeType           @relation(fields: [clubId, feeTypeId], references: [clubId, id], onDelete: NoAction)
+  payer   Member            @relation("FeeFamilyPayer", fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
+  members FeeFamilyMember[]
+  charges Charge[]
+
+  @@unique([clubId, id])
+  @@index([clubId, payerMemberId])
+}
+
+/// Mitglied einer Familie von … bis … (einschließlich; offen = noch dabei). Je Mitglied und Tag höchstens eine Familie.
+model FeeFamilyMember {
+  id          String    @id @default(uuid(7))
+  clubId      String
+  familyId    String
+  memberId    String
+  validFrom   DateTime  @db.Date
+  validTo     DateTime? @db.Date
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  createdById String?
+  endedById   String?
+
+  club   Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  family FeeFamily @relation(fields: [clubId, familyId], references: [clubId, id], onDelete: NoAction)
+  member Member    @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, familyId])
+  @@index([clubId, memberId, validFrom])
+}
+
+model MemberFeeAssignment {
+  id          String            @id @default(uuid(7))
+  clubId      String
+  memberId    String
+  kind        FeeAssignmentKind
+  feeTypeId   String?
+  /// Ermäßigung in Basispunkten (5000 = 50 %).
+  percentBp   Int?
+  /// Fester Betrag je Monat in Cent.
+  amountCents Int?
+  validFrom   DateTime          @db.Date
+  validTo     DateTime?         @db.Date
+  reason      String?
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  createdById String?
+  endedById   String?
+
+  club    Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member  Member   @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+  feeType FeeType? @relation(fields: [clubId, feeTypeId], references: [clubId, id], onDelete: Restrict)
+
+  @@unique([clubId, id])
+  @@index([clubId, memberId, validFrom])
+}
+
+enum FeeRunStatus {
+  CREATED
+  REVERTED
+}
+
+enum ChargeKind {
+  FEE
+  MANUAL
+}
+
+enum ChargeStatus {
+  OPEN
+  PAID
+  VOID
+  WRITTEN_OFF
+}
+
+/// Beitragslauf (Etappe 7): erstellt aus der Vorschau die Beiträge eines Zeitraums. `inputHash` sichert, dass genau das
+/// erstellt wird, was zu sehen war; `idempotencyKey` (Zeitraum + Hash), dass ein doppelter Klick nichts doppelt anlegt.
+/// Unveränderlich bis auf „rückgängig“ (Trigger fee_run_guard).
+model FeeRun {
+  id             String       @id @default(uuid(7))
+  clubId         String
+  year           Int
+  number         Int
+  /// „4. Quartal 2026“
+  label          String
+  periodStart    DateTime     @db.Date
+  periodEnd      DateTime     @db.Date
+  dueDate        DateTime     @db.Date
+  status         FeeRunStatus @default(CREATED)
+  idempotencyKey String
+  inputHash      String
+  chargeCount    Int
+  totalCents     Int
+  /// Hinweise der Prüfung beim Erstellen (Texte).
+  warnings       Json         @default("[]")
+  numberFrom     Int?
+  numberTo       Int?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  createdById    String?
+  revertedAt     DateTime?    @db.Timestamptz(3)
+  revertedById   String?
+  revertReason   String?
+
+  club    Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  charges Charge[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, idempotencyKey])
+  @@unique([clubId, year, number])
+  @@index([clubId, periodStart])
+}
+
+/// Beitrag (Forderung) an ein Mitglied bzw. eine Familie, Nummer „B-2026-0412“. Betrag, Zeilen und Erklärung bleiben, wie
+/// sie erstellt wurden; Zahlungen ändern nur `paidCents`/`status` (ab Etappe 8). Gestrichen = `VOID` (Trigger charge_guard).
+model Charge {
+  id               String        @id @default(uuid(7))
+  clubId           String
+  year             Int
+  number           Int
+  kind             ChargeKind    @default(FEE)
+  /// „Mitgliedsbeitrag 4. Quartal 2026“
+  title            String
+  /// Mitglied – beim Familienbeitrag der Zahler der Familie.
+  memberId         String
+  familyId         String?
+  payerMemberId    String
+  feeRunId         String?
+  periodStart      DateTime?     @db.Date
+  periodEnd        DateTime?     @db.Date
+  dueDate          DateTime      @db.Date
+  amountCents      Int
+  paidCents        Int           @default(0)
+  writtenOffCents  Int           @default(0)
+  status           ChargeStatus  @default(OPEN)
+  /// Zahlweg beim Erstellen.
+  paymentMethod    PaymentMethod
+  /// Nachvollziehbare Rechnung (Zeilen mit genauen Werten als Bruch).
+  calculation      Json
+  explanation      String
+  /// Namen beim Erstellen (Mitglied bzw. Familie, Zahler).
+  debtorName       String
+  payerName        String
+  collectionHold   Boolean       @default(false)
+  reminderLevel    Int           @default(0)
+  lastReminderAt   DateTime?     @db.Timestamptz(3)
+  voidedAt         DateTime?     @db.Timestamptz(3)
+  voidReason       String?
+  voidedById       String?
+  writtenOffAt     DateTime?     @db.Timestamptz(3)
+  writtenOffReason String?
+  writtenOffById   String?
+  replacesChargeId String?       @unique
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  createdById      String?
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  club         Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member       Member             @relation("ChargeMember", fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  payer        Member             @relation("ChargePayer", fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
+  family       FeeFamily?         @relation(fields: [clubId, familyId], references: [clubId, id], onDelete: NoAction)
+  feeRun       FeeRun?            @relation(fields: [clubId, feeRunId], references: [clubId, id], onDelete: NoAction)
+  replaces     Charge?            @relation("ChargeReplaces", fields: [replacesChargeId], references: [id], onDelete: NoAction)
+  replacedBy   Charge?            @relation("ChargeReplaces")
+  lines        ChargeLine[]
+  /// Zahlungen, die diesem Beitrag zugeordnet sind bzw. waren (Etappe 8).
+  allocations  ChargeAllocation[]
+  /// Lastschriften zu diesem Beitrag (Etappe 12).
+  directDebits DirectDebitItem[]
+  /// Erinnerungen und Mahnungen zu diesem Beitrag (Etappe 14).
+  reminders    ChargeReminder[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, year, number])
+  @@index([clubId, status, dueDate])
+  @@index([clubId, payerMemberId, status])
+  @@index([clubId, memberId, periodStart])
+  @@index([clubId, feeRunId])
+  @@index([clubId, familyId])
+  /// Liste „alle“ nach Fälligkeit.
+  @@index([clubId, dueDate])
+}
+
+/// Zeile eines Beitrags (negativ = Ermäßigung). Unveränderlich; Summe = Betrag des Beitrags (am Ende der Transaktion geprüft).
+model ChargeLine {
+  id           String    @id @default(uuid(7))
+  clubId       String
+  chargeId     String
+  position     Int
+  feeTypeId    String?
+  /// Satz bzw. Regel, auf der die Zeile beruht (zum Nachvollziehen; ohne Fremdschlüssel – die Zeile bleibt, wie sie war).
+  feeRateId    String?
+  assignmentId String?
+  fromDate     DateTime? @db.Date
+  toDate       DateTime? @db.Date
+  amountCents  Int
+  categoryId   String
+  departmentId String?
+  text         String
+
+  club       Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  charge     Charge           @relation(fields: [clubId, chargeId], references: [clubId, id], onDelete: NoAction)
+  feeType    FeeType?         @relation(fields: [clubId, feeTypeId], references: [clubId, id], onDelete: NoAction)
+  category   FinanceCategory  @relation(fields: [clubId, categoryId], references: [clubId, id], onDelete: NoAction)
+  department Department?      @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: NoAction)
+  coverage   ChargeCoverage[]
+
+  @@unique([clubId, id])
+  @@unique([chargeId, position])
+  @@index([clubId, chargeId])
+  @@index([clubId, feeRateId])
+  @@index([clubId, assignmentId])
+}
+
+/// Welche Tage eine Zeile für wen abdeckt: Gruppe „BASE“ (Grund- und Familienbeitrag) bzw. die Beitragsart. Je Mitglied,
+/// Gruppe und Tag höchstens eine geltende Abdeckung (Ausschlussbedingung) – kein Tag wird zweimal berechnet.
+model ChargeCoverage {
+  id           String   @id @default(uuid(7))
+  clubId       String
+  chargeLineId String
+  memberId     String
+  feeGroup     String
+  coversFrom   DateTime @db.Date
+  coversTo     DateTime @db.Date
+  /// Nach dem Streichen des Beitrags nicht mehr (die Tage sind wieder frei).
+  active       Boolean  @default(true)
+
+  club   Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  line   ChargeLine @relation(fields: [clubId, chargeLineId], references: [clubId, id], onDelete: NoAction)
+  member Member     @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@index([clubId, memberId])
+  @@index([clubId, chargeLineId])
+  /// Abdeckungen, die einen Zeitraum berühren (Beitragslauf für den ganzen Verein).
+  @@index([clubId, coversTo])
+}
+
+/// Zahlung auf Beiträge (Etappe 8, docs/adr/0014-zahlungen.md): Geld eines Zahlers, das als Einnahme im Kassenbuch steht
+/// (`entryId`) und Beiträgen zugeordnet wird. Was davon nicht zugeordnet ist, ist **Guthaben** des Zahlers und wird mit
+/// späteren Beiträgen verrechnet. Unveränderlich; das Storno der Buchung hebt die Zahlung auf (`reversedAt`, alle
+/// Zuordnungen gelöst – setzt die Datenbank).
+model FeePayment {
+  id            String    @id @default(uuid(7))
+  clubId        String
+  entryId       String
+  payerMemberId String
+  /// Name des Zahlers beim Erfassen.
+  payerName     String
+  /// Teil der Buchung, der Beitragszahlung ist (höchstens ihr Betrag).
+  amountCents   Int
+  /// Tag des Geldeingangs = Buchungstag (setzt die Datenbank).
+  receivedOn    DateTime  @db.Date
+  /// Buchung storniert: Zahlung aufgehoben (setzt die Datenbank).
+  reversedAt    DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  createdById   String?
+
+  club         Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  entry        LedgerEntry        @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: NoAction)
+  payer        Member             @relation(fields: [clubId, payerMemberId], references: [clubId, id], onDelete: NoAction)
+  allocations  ChargeAllocation[]
+  /// Lastschrift, aus der diese Zahlung stammt (Etappe 12).
+  directDebits DirectDebitItem[]
+
+  @@unique([clubId, id])
+  @@index([clubId, entryId])
+  @@index([clubId, payerMemberId, receivedOn])
+}
+
+/// Zuordnung (eines Teils) einer Zahlung zu einem Beitrag desselben Zahlers. Gilt, bis sie gelöst wird: von Hand mit Grund
+/// (das Geld wird Guthaben) oder durch das Storno der Buchung. Zahlungsstand und Status des Beitrags folgen allein den
+/// geltenden Zuordnungen (Trigger) – nie von Hand.
+model ChargeAllocation {
+  id            String    @id @default(uuid(7))
+  clubId        String
+  paymentId     String
+  chargeId      String
+  amountCents   Int
+  /// Später aus Guthaben verrechnet (nicht beim Erfassen der Zahlung zugeordnet).
+  fromCredit    Boolean   @default(false)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  createdById   String?
+  releasedAt    DateTime? @db.Timestamptz(3)
+  releasedById  String?
+  releaseReason String?
+
+  club    Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  payment FeePayment @relation(fields: [clubId, paymentId], references: [clubId, id], onDelete: NoAction)
+  charge  Charge     @relation(fields: [clubId, chargeId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@index([clubId, chargeId])
+  @@index([clubId, paymentId])
+}
+
+/// Eingelesener Kontoauszug (Etappe 9, docs/adr/0015-kontoauszug.md): eine oder mehrere Dateien (camt.053, auch als ZIP,
+/// oder CSV der Bank) für ein Konto des Kassenbuchs. Unveränderlich; „rückgängig“ (löschen) nur, solange keiner seiner
+/// Umsätze gebucht ist.
+model BankImport {
+  id             String           @id @default(uuid(7))
+  clubId         String
+  accountId      String
+  format         BankImportFormat
+  /// Dateiname (bei mehreren Dateien „12 Dateien“).
+  fileName       String
+  /// SHA-256 über den Inhalt aller Dateien.
+  fileHash       String
+  /// IBAN des Kontos laut Datei: nur maskiert und als HMAC (Vergleich mit früheren Auszügen desselben Kontos).
+  ibanMasked     String?
+  ibanHash       String?
+  fromDate       DateTime?        @db.Date
+  toDate         DateTime?        @db.Date
+  /// Kontostand laut Bank (Schlusssaldo bzw. „Saldo nach Buchung“ des letzten Umsatzes) und sein Tag.
+  balanceCents   Int?
+  balanceDate    DateTime?        @db.Date
+  rowCount       Int
+  newCount       Int
+  duplicateCount Int
+  /// Umsätze vor dem Beginn des Kassenbuchs (nicht übernommen).
+  skippedCount   Int
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  createdById    String?
+
+  club         Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account      FinanceAccount    @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  transactions BankTransaction[]
+
+  @@unique([clubId, id])
+  @@index([clubId, accountId, createdAt])
+}
+
+/// Umsatz vom Kontoauszug. Was die Bank meldet, bleibt unverändert (Trigger); geändert wird nur der Stand: gebucht (mit der
+/// Buchung im Kassenbuch – neu gebucht oder mit einer vorhandenen verknüpft), ignoriert (mit Grund) oder wieder zu prüfen.
+/// Das Storno der Buchung macht ihn wieder „zu prüfen“. Die IBAN des Gegenübers steht nur maskiert und als HMAC hier.
+model BankTransaction {
+  id                     String                @id @default(uuid(7))
+  clubId                 String
+  accountId              String
+  importId               String
+  /// Schlüssel gegen doppeltes Einlesen: Prüfsumme aus Tag, Betrag, IBAN, Name und Zweck samt laufender Nummer.
+  dedupeKey              String
+  bookingDate            DateTime              @db.Date
+  valueDate              DateTime?             @db.Date
+  amountCents            Int
+  counterpartyName       String?
+  counterpartyIbanMasked String?
+  counterpartyIbanHash   String?
+  purpose                String?
+  /// Buchungstext der Bank („GUTSCHRIFT“, „LASTSCHRIFT“, „ENTGELT“ …).
+  bankText               String?
+  endToEndId             String?
+  mandateReference       String?
+  creditorId             String?
+  /// Rückbuchung (z. B. Rücklastschrift): Grund laut Bank, etwa „MD06“.
+  returnReason           String?
+  status                 BankTransactionStatus @default(OPEN)
+  entryId                String?
+  ignoredReason          String?
+  decidedAt              DateTime?             @db.Timestamptz(3)
+  decidedById            String?
+  createdAt              DateTime              @default(now()) @db.Timestamptz(3)
+
+  club    Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account FinanceAccount @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  import  BankImport     @relation(fields: [clubId, importId], references: [clubId, id], onDelete: Cascade)
+  entry   LedgerEntry?   @relation(fields: [clubId, entryId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@unique([clubId, accountId, dedupeKey])
+  @@unique([clubId, entryId])
+  @@index([clubId, status, bookingDate])
+  @@index([clubId, accountId, bookingDate])
+  @@index([clubId, counterpartyIbanHash])
+  @@index([clubId, importId])
+}
+
+/// Lastschriftmandat (Etappe 11, docs/adr/0016-lastschrift.md): ein Zahler erlaubt dem Verein, Beiträge per SEPA-
+/// Basislastschrift von seinem Konto einzuziehen. Referenz, Konto und Unterschrift bleiben, wie sie sind (ein neues Konto =
+/// neues Mandat); änderbar ist nur „widerrufen“ und wann zuletzt eingezogen wurde. Die IBAN steht nur verschlüsselt hier
+/// (dazu maskiert und als HMAC zum Wiedererkennen auf dem Kontoauszug). Höchstens ein geltendes Mandat je Mitglied.
+model SepaMandate {
+  id               String            @id @default(uuid(7))
+  clubId           String
+  memberId         String
+  /// Mandatsreferenz (eindeutig im Verein, höchstens 35 Zeichen, SEPA-Zeichensatz): „M-2026-0012“.
+  reference        String
+  signedOn         DateTime          @db.Date
+  /// Kontoinhaber, wie auf dem Mandat.
+  accountHolder    String
+  ibanEncrypted    String
+  ibanMasked       String
+  ibanHash         String
+  bic              String?
+  bankName         String?
+  status           SepaMandateStatus @default(ACTIVE)
+  /// Erster bzw. letzter Einzug (erster: danach Folgelastschrift; letzter: nach 36 Monaten ohne Einzug verfällt es).
+  firstCollectedOn DateTime?         @db.Date
+  lastCollectedOn  DateTime?         @db.Date
+  revokedAt        DateTime?         @db.Timestamptz(3)
+  revokedReason    String?
+  revokedById      String?
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  createdById      String?
+
+  club         Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member       Member            @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  directDebits DirectDebitItem[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, reference])
+  @@index([clubId, memberId])
+  @@index([clubId, ibanHash])
+}
+
+/// Lastschrift-Einzug (Etappe 12, docs/adr/0016-lastschrift.md): Lastschriften offener Beiträge an einem Tag, als SEPA-
+/// Datei (pain.008.001.08) für die Bank. Die Angaben des Vereins stehen als Momentaufnahme hier; die Datei entsteht bei
+/// jedem Herunterladen gleich neu (IBANs aus den Mandaten, nie im Klartext gespeichert) – `fileHash` sichert das.
+model DirectDebitBatch {
+  id                 String                 @id @default(uuid(7))
+  clubId             String
+  year               Int
+  number             Int
+  accountId          String
+  collectionDate     DateTime               @db.Date
+  status             DirectDebitBatchStatus @default(CREATED)
+  /// Kennung der Datei (MsgId), eindeutig je Verein.
+  messageId          String
+  creditorId         String
+  creditorName       String
+  creditorIbanMasked String
+  creditorBic        String?
+  itemCount          Int
+  totalCents         Int
+  fileHash           String?
+  /// Vorabankündigung per E-Mail verschickt (an wie viele; die übrigen informiert der Verein selbst).
+  prenotifiedAt      DateTime?              @db.Timestamptz(3)
+  prenotifiedCount   Int                    @default(0)
+  submittedAt        DateTime?              @db.Timestamptz(3)
+  submittedById      String?
+  cancelledAt        DateTime?              @db.Timestamptz(3)
+  cancelReason       String?
+  cancelledById      String?
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  createdById        String?
+
+  club    Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  account FinanceAccount    @relation(fields: [clubId, accountId], references: [clubId, id], onDelete: Restrict)
+  items   DirectDebitItem[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, year, number])
+  @@unique([clubId, messageId])
+  @@index([clubId, status, collectionDate])
+}
+
+/// Eine Lastschrift: Beitrag, Mandat, Betrag, Erst-/Folgelastschrift, Kennung (EndToEndId = Beitragsnummer). Eingegangen mit
+/// der Zahlung, zurückgegeben mit der Buchung der Rücklastschrift und dem Grund der Bank.
+model DirectDebitItem {
+  id            String                @id @default(uuid(7))
+  clubId        String
+  batchId       String
+  chargeId      String
+  mandateId     String
+  memberId      String
+  amountCents   Int
+  sequence      SepaSequence
+  endToEndId    String
+  /// Kontoinhaber und Verwendungszweck wie in der Datei.
+  debtorName    String
+  remittance    String
+  status        DirectDebitItemStatus @default(PENDING)
+  paymentId     String?
+  returnedAt    DateTime?             @db.Timestamptz(3)
+  returnReason  String?
+  returnEntryId String?
+
+  club        Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  batch       DirectDebitBatch @relation(fields: [clubId, batchId], references: [clubId, id], onDelete: NoAction)
+  charge      Charge           @relation(fields: [clubId, chargeId], references: [clubId, id], onDelete: NoAction)
+  mandate     SepaMandate      @relation(fields: [clubId, mandateId], references: [clubId, id], onDelete: NoAction)
+  member      Member           @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  payment     FeePayment?      @relation(fields: [clubId, paymentId], references: [clubId, id], onDelete: NoAction)
+  returnEntry LedgerEntry?     @relation("DirectDebitReturn", fields: [clubId, returnEntryId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@unique([clubId, batchId, chargeId])
+  @@index([clubId, chargeId])
+  @@index([clubId, endToEndId])
+  @@index([clubId, mandateId])
+}
+
+/// Erinnerung bzw. Mahnung zu einem Beitrag (Etappe 14): Stufe (1 Zahlungserinnerung, 2 Mahnung, 3 letzte Mahnung),
+/// Weg (E-Mail, Brief), Frist, ggf. die berechnete Mahngebühr. Unveränderlich – die Geschichte bleibt nachvollziehbar.
+model ChargeReminder {
+  id            String          @id @default(uuid(7))
+  clubId        String
+  chargeId      String
+  payerMemberId String
+  level         Int
+  channel       ReminderChannel
+  deadline      DateTime        @db.Date
+  feeChargeId   String?
+  sentAt        DateTime        @default(now()) @db.Timestamptz(3)
+  sentById      String?
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  charge Charge @relation(fields: [clubId, chargeId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@index([clubId, chargeId])
+  @@index([clubId, payerMemberId, sentAt])
+}
+
+// ----------------------------------------------------------------------------
+// Finanzen: Spenden (Etappe 15, docs/adr/0013) – Aufzeichnungen nach § 50 Abs. 7 EStDV neben dem Kassenbuch
+// ----------------------------------------------------------------------------
+
+/// Art der Spende: Geld (immer mit Buchung), Sachspende, Verzicht auf Aufwandsersatz (beide ohne Buchung).
+enum DonationKind {
+  MONEY
+  IN_KIND
+  EXPENSE_WAIVER
+}
+
+/// Spender: Person (auch jedes Mitglied), Firma, Stiftung oder anderer Verein.
+enum DonorKind {
+  PERSON
+  COMPANY
+  ORGANIZATION
+}
+
+/// Wunsch des Spenders zur Zuwendungsbestätigung. AUTO = wie üblich (nötig ab 300 €, bar, Sach, Aufwand).
+enum DonationReceiptWish {
+  AUTO
+  WANTED
+  NOT_WANTED
+}
+
+/// Wie der Spender gezahlt hat (nur Geld) – entscheidet über den vereinfachten Nachweis bis 300 € (§ 50 Abs. 4 EStDV),
+/// nicht das Konto der Buchung. Vorgabe aus der Kontoart (Bank → TRANSFER, Barkasse → CASH, sonst OTHER), änderbar.
+enum DonationPaymentMethod {
+  /// Überweisung, Lastschrift oder Bareinzahlung des Spenders bei einer Bank (Spender hat einen Bankbeleg)
+  TRANSFER
+  /// bar übergeben (auch wenn der Verein das Geld danach selbst zur Bank bringt)
+  CASH
+  /// PayPal und Ähnliches – vorsichtshalber nie „nicht nötig“
+  OTHER
+}
+
+/// Herkunft einer Sachspende (Muster 034123 – nach Angabe des Spenders).
+enum InKindOrigin {
+  /// Betriebsvermögen (Entnahmewert + USt)
+  BUSINESS
+  /// Privatvermögen (gemeiner Wert, Unterlagen nötig)
+  PRIVATE
+  /// keine Angaben trotz Aufforderung
+  UNKNOWN
+}
+
+/// Grundlage des Erstattungsanspruchs bei einer Aufwandsspende (BMF 25.11.2014 Nr. 2).
+enum WaiverBasis {
+  /// Satzung bzw. Vereinsordnung auf Grundlage der Satzung (z. B. Reisekostenordnung)
+  STATUTE
+  /// Vorstandsbeschluss, zu dem die Satzung ermächtigt
+  BOARD_DECISION
+  /// schriftlicher Vertrag vor der Tätigkeit
+  CONTRACT
+}
+
+/// Art des Bescheids für Zuwendungsbestätigungen (§ 63 Abs. 5 AO).
+enum ExemptionKind {
+  /// Freistellungsbescheid (5 Jahre)
+  EXEMPTION_NOTICE
+  /// Anlage zum Körperschaftsteuerbescheid (5 Jahre)
+  KST_ANNEX
+  /// Feststellung nach § 60a AO (3 Jahre, nur solange es keinen der beiden anderen gibt)
+  FINDING_60A
+}
+
+/// Spender: ein Mitglied (Name und Anschrift kommen aus dem Mitglied – eine Quelle) oder eine andere Person, Firma,
+/// Stiftung mit eigener Anschrift. Änderbar und protokolliert; Bestätigungen speichern Name und Anschrift als Momentaufnahme.
+/// Gesperrt (Art. 18 DSGVO): keine neuen Spenden und Bestätigungen, die Aufzeichnungen bleiben bis zum Fristende. Beim
+/// Anonymisieren eines Mitglieds behält der gesperrte Spender Name und Anschrift als Momentaufnahme (§ 50 Abs. 7 EStDV).
+model Donor {
+  id               String    @id @default(uuid(7))
+  clubId           String
+  kind             DonorKind @default(PERSON)
+  memberId         String?
+  /// Nur ohne Mitglied (oder gesperrt): „Autohaus Brinkmann GmbH“, „Erika Muster“ – so, wie es auf der Bestätigung steht.
+  name             String?
+  street           String?
+  postalCode       String?
+  city             String?
+  /// ISO-Ländercode, leer = Deutschland.
+  country          String?
+  restrictedAt     DateTime? @db.Timestamptz(3)
+  restrictedReason String?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  createdById      String?
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+  updatedById      String?
+
+  club      Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member    Member?           @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  donations Donation[]
+  receipts  DonationReceipt[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, memberId])
+  @@index([clubId, name])
+}
+
+/// Spende (Aufzeichnung nach § 50 Abs. 7 EStDV). Geld: genau eine Zeile im Kassenbuch (Kategorie Spenden); Betrag, Tag,
+/// Abteilung und Veranstaltung setzt die Datenbank aus der Zeile und hält sie fest. Sach- und Aufwandsspende: ohne Buchung,
+/// mit Nachweisen. Ohne Spender = Spendendose. Storniert: Geld über das Storno der Buchung (berechnet), sonst `voidedAt`.
+/// Gesperrt, solange eine geltende Zuwendungsbestätigung sie enthält (Etappe 16, Trigger `donation_receipt_lock`).
+model Donation {
+  id                 String                 @id @default(uuid(7))
+  clubId             String
+  kind               DonationKind
+  /// Leer = ohne Namen (Spendendose, Sammlung) – dann ist `anonymousLabel` Pflicht.
+  donorId            String?
+  anonymousLabel     String?
+  /// Nur Geld: die Zeile im Kassenbuch.
+  ledgerLineId       String?
+  /// Tag der Zuwendung (Geld: Buchungstag = Gutschrift bzw. Übergabe der Barspende; Sach: Übergabe; Aufwand: Zugang
+  /// der Verzichtserklärung).
+  receivedOn         DateTime               @db.Date
+  amountCents        Int
+  /// Nur Geld: Wie der Spender gezahlt hat (Pflicht bei Geld, sonst leer) – Grundlage für „nicht nötig“.
+  paymentMethod      DonationPaymentMethod?
+  /// Zweck: Abteilung ODER Veranstaltung, dazu optional ein Text; nur Text = anderer fester Zweck („Vereinsheim“);
+  /// alles leer = frei verwendbar. Bei Geld setzt die Datenbank Abteilung/Veranstaltung aus der Zeile und hält sie fest.
+  departmentId       String?
+  eventId            String?
+  purposeText        String?
+  receiptWish        DonationReceiptWish    @default(AUTO)
+  // --- Sachspende ---------------------------------------------------------------------------------
+  /// Genaue Bezeichnung mit Alter, Zustand, Kaufpreis (steht so auf der Bestätigung).
+  itemDescription    String?
+  inKindOrigin       InKindOrigin?
+  /// „Geeignete Unterlagen, die zur Wertermittlung gedient haben, … liegen vor.“
+  valuationDocs      Boolean                @default(false)
+  // --- Aufwandsspende -----------------------------------------------------------------------------
+  /// Wofür der Aufwand entstand („Fahrten zum Auswärtsspiel am 12.06., 180 km × 0,30 €“).
+  activityText       String?
+  waiverBasis        WaiverBasis?
+  /// Anspruch eingeräumt am (vor Beginn der Tätigkeit).
+  claimGrantedOn     DateTime?              @db.Date
+  /// Tätigkeit von/bis: Der Anspruch muss VOR Beginn der Tätigkeit eingeräumt sein, der Verzicht kommt NACH ihr.
+  activityFrom       DateTime?              @db.Date
+  activityTo         DateTime?              @db.Date
+  claimDueOn         DateTime?              @db.Date
+  /// Regelmäßige (monatliche) Tätigkeit – dann darf der Verzicht bis zu einem Jahr nach Fälligkeit kommen.
+  regularActivity    Boolean                @default(false)
+  /// Bestätigt: Anspruch stand vorher fest, war nicht an den Verzicht gebunden, Verein hätte zahlen können – Grundlage
+  /// des bestätigten Werts (§ 50 Abs. 7 Satz 3 EStDV).
+  claimConfirmedAt   DateTime?              @db.Timestamptz(3)
+  claimConfirmedById String?
+  // ------------------------------------------------------------------------------------------------
+  note               String?
+  voidedAt           DateTime?              @db.Timestamptz(3)
+  voidedById         String?
+  voidReason         String?
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  createdById        String
+  updatedAt          DateTime               @updatedAt @db.Timestamptz(3)
+  updatedById        String?
+
+  club         Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  donor        Donor?                @relation(fields: [clubId, donorId], references: [clubId, id], onDelete: NoAction)
+  line         LedgerLine?           @relation(fields: [clubId, ledgerLineId], references: [clubId, id], onDelete: NoAction)
+  department   Department?           @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: NoAction)
+  event        Event?                @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: NoAction)
+  attachments  DonationAttachment[]
+  receiptItems DonationReceiptItem[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, ledgerLineId])
+  @@index([clubId, receivedOn])
+  @@index([clubId, donorId, receivedOn])
+  @@index([clubId, departmentId])
+  @@index([clubId, eventId])
+}
+
+/// Art der Zuwendungsbestätigung nach den amtlichen Mustern (BMF 07.11.2013): Geld- bzw. Aufwandsspende einzeln
+/// (Anlage 3, Vordruck 034122), Sachspende (Anlage 4, 034123), Sammelbestätigung über Geld- und Aufwandsspenden
+/// (Anlage 14, 034132).
+enum DonationReceiptKind {
+  MONEY
+  IN_KIND
+  COLLECTIVE
+}
+
+/// Zuwendungsbestätigung (Etappe 16, docs/adr/0018-zuwendungsbestaetigungen.md). Nummer „ZB-2026-0007“ lückenlos je
+/// Ausstellungsjahr, ausgestellt am Tag der Erstellung, an einen Spender. Das Doppel (§ 50 Abs. 7 EStDV) ist der gedruckte
+/// Inhalt als HTML mit SHA-256 – unveränderlich. Storniert mit Grund (die Spenden sind danach wieder frei), nie gelöscht –
+/// außer mit dem Verein oder nach Ablauf der Frist (Ende des Ausstellungsjahres + 10).
+model DonationReceipt {
+  id         String              @id @default(uuid(7))
+  clubId     String
+  /// Ausstellungsjahr und laufende Nummer darin.
+  year       Int
+  number     Int
+  kind       DonationReceiptKind
+  donorId    String
+  issuedOn   DateTime            @db.Date
+  /// Zeitraum der Spenden (einzeln: Tag der Zuwendung; Sammelbestätigung: Zeitraum der Sammelbestätigung).
+  periodFrom DateTime            @db.Date
+  periodTo   DateTime            @db.Date
+  totalCents Int
+  /// Name des Zuwendenden wie gedruckt (für Listen und Suche) – Anschrift steht im Doppel.
+  donorName  String
+  /// Das Doppel: gedruckter Inhalt und Prüfsumme (hex).
+  html       String
+  sha256     String
+  issuedById String
+  createdAt  DateTime            @default(now()) @db.Timestamptz(3)
+  voidedAt   DateTime?           @db.Timestamptz(3)
+  voidedById String?
+  voidReason String?
+
+  club  Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  donor Donor                 @relation(fields: [clubId, donorId], references: [clubId, id], onDelete: NoAction)
+  items DonationReceiptItem[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, year, number])
+  @@index([clubId, donorId])
+  @@index([clubId, periodFrom])
+}
+
+/// Spende auf einer Zuwendungsbestätigung – Betrag, Tag und Verzicht wie gedruckt. `active` = die Bestätigung gilt (das
+/// Storno setzt es zurück); je Spende höchstens eine aktive Position (Index `DonationReceiptItem_active_donation_key`).
+model DonationReceiptItem {
+  id          String   @id @default(uuid(7))
+  clubId      String
+  receiptId   String
+  donationId  String
+  receivedOn  DateTime @db.Date
+  amountCents Int
+  /// Verzicht auf die Erstattung von Aufwendungen (Aufwandsspende).
+  waiver      Boolean
+  active      Boolean  @default(true)
+
+  club     Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  receipt  DonationReceipt @relation(fields: [clubId, receiptId], references: [clubId, id], onDelete: NoAction)
+  donation Donation        @relation(fields: [clubId, donationId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@index([clubId, receiptId])
+  @@index([clubId, donationId])
+}
+
+/// Nachweis einer Spende (Rechnung/Gutachten zur Bewertung, Abrechnung und Verzichtserklärung, Beschluss) – Datei
+/// (Dokument „Nur Finanzen“) oder kurzer Vermerk. Dateien werden 10 Jahre aufbewahrt (§ 50 Abs. 7 EStDV, § 147 AO).
+model DonationAttachment {
+  id           String   @id @default(uuid(7))
+  clubId       String
+  donationId   String
+  documentId   String?
+  /// Vermerk statt Datei („Eigenbeleg: Fahrtenbuch liegt beim Kassenwart“).
+  note         String?
+  attachedAt   DateTime @default(now()) @db.Timestamptz(3)
+  attachedById String?
+
+  club     Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  donation Donation  @relation(fields: [clubId, donationId], references: [clubId, id], onDelete: NoAction)
+  document Document? @relation(fields: [clubId, documentId], references: [clubId, id], onDelete: NoAction)
+
+  @@unique([clubId, id])
+  @@unique([clubId, donationId, documentId])
+  @@index([clubId, documentId])
 }

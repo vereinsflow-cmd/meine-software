@@ -9,6 +9,7 @@ import { ACCENT } from "@/components/shared/accent";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { cn } from "@/lib/utils";
 import type { AnalyticsData } from "@/lib/charts/types";
+import type { BlockSize } from "../layout-prefs";
 import { AnalyticsPanel } from "./analytics-panel";
 
 /**
@@ -19,22 +20,34 @@ import { AnalyticsPanel } from "./analytics-panel";
 export function AnalyticsSection({
   data,
   description,
+  size = "m",
 }: {
   data: AnalyticsData;
   /** Untertitel der Karte – nennt, worum es im jeweiligen Dashboard-Reiter geht. */
   description: string;
+  /** Eigene Größe („Anpassen“): Innenabstand wie die übrigen Karten, Diagramme flacher oder höher. */
+  size?: BlockSize;
 }) {
   const [open, setOpen] = useState(true);
   return (
     <section aria-labelledby="w-auswertungen">
-      <Card>
+      {/* Schlichte Karte wie die übrigen Karten des Dashboards (seit 17.10.2026 ohne Tönung). */}
+      <Card
+        className={cn(
+          size === "s"
+            ? "[--card-spacing:--spacing(4)]"
+            : size === "l"
+              ? "[--card-spacing:--spacing(6)]"
+              : "[--card-spacing:--spacing(5)]",
+        )}
+      >
         <Collapsible open={open} onOpenChange={setOpen} className="grid gap-5">
           <CardHeader>
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <span
                   className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5",
+                    "flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4",
                     ACCENT.blue.tile,
                   )}
                   aria-hidden="true"
@@ -65,7 +78,7 @@ export function AnalyticsSection({
           </CardHeader>
           <CollapsibleContent>
             <CardContent>
-              <AnalyticsPanel data={data} />
+              <AnalyticsPanel data={data} size={size} />
             </CardContent>
           </CollapsibleContent>
         </Collapsible>

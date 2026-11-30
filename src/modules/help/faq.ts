@@ -29,6 +29,11 @@ export interface FaqSection {
   description: string;
   /** Nur sichtbar, wenn der Benutzer diese Berechtigung hat (irgendeine Reichweite). */
   requires?: PermissionKey;
+  /**
+   * Nur mit Reichweite „ganzer Verein“ für `requires` – z. B. Beitrittsanträge: Die entscheiden Vereinsadministrator und
+   * Vorstand, nicht die Abteilungsleitung (die Mitglieder nur für ihre Abteilung anlegen darf).
+   */
+  clubWide?: boolean;
   items: FaqItem[];
 }
 
@@ -64,12 +69,30 @@ export const FAQ: readonly FaqSection[] = [
         id: "passwort-aendern",
         question: "Wie ändere ich mein Passwort?",
         steps: [
-          "Öffne im Menü unter „Persönlich“ den Punkt „Mein Profil“.",
+          "Klicke links unten in der Seitenleiste auf dein Kürzel (in der breiten Seitenleiste und im Menü am Smartphone: unter „Persönlich“) und wähle „Mein Profil“ – oder oben rechts auf deinen Namen.",
           "Gib im Abschnitt „Passwort ändern“ dein aktuelles Passwort und zweimal das neue ein.",
         ],
         tip: "Dabei wirst du auf allen anderen Geräten abgemeldet.",
         link: { href: "/profil", label: "Zu „Mein Profil“" },
         keywords: "kennwort sicherheit",
+      },
+      {
+        id: "zwei-faktor",
+        question: "Wie schütze ich mein Konto zusätzlich (Zwei-Faktor-Anmeldung)?",
+        answer: [
+          "Mit der Zwei-Faktor-Anmeldung fragt VereinsFlow beim Anmelden nach dem Passwort zusätzlich nach einem 6-stelligen Code. Den Code zeigt eine App auf deinem Handy an, er wechselt alle 30 Sekunden. Wer nur dein Passwort kennt, kommt so nicht in dein Konto.",
+        ],
+        steps: [
+          "Installiere eine Authenticator-App auf deinem Handy, zum Beispiel Google Authenticator, Microsoft Authenticator oder 2FAS.",
+          "Öffne „Mein Profil“ und klicke im Abschnitt „Zwei-Faktor-Anmeldung“ auf „Zwei-Faktor-Anmeldung einrichten“.",
+          "Scanne den QR-Code mit der App (oder tippe den Schlüssel darunter ab).",
+          "Gib dein Passwort und den Code ein, den die App anzeigt, und klicke auf „Einschalten“.",
+          "Speichere die 10 Wiederherstellungscodes (ausdrucken oder kopieren) und klicke auf „Ich habe sie gespeichert“.",
+        ],
+        tip: "Handy verloren? Wähle bei der Anmeldung „Kein Zugriff auf die App? Wiederherstellungscode verwenden“ – jeder Code gilt einmal. Hast du auch die Codes nicht mehr, kann der Vereinsadministrator die Zwei-Faktor-Anmeldung zurücksetzen.",
+        link: { href: "/profil", label: "Zu „Mein Profil“" },
+        keywords:
+          "2fa zwei faktor authenticator app code handy sicherheit wiederherstellungscode totp",
       },
       {
         id: "profil-aendern",
@@ -170,17 +193,17 @@ export const FAQ: readonly FaqSection[] = [
         id: "als-helfer-eintragen",
         question: "Wie trage ich mich als Helfer in eine Schicht ein?",
         steps: [
-          "Öffne „Helferplanung“ und wähle die Veranstaltung.",
-          "Klicke bei der gewünschten Schicht auf „Eintragen“.",
+          "Öffne „Helferplanung“. Unter jeder Veranstaltung stehen die Schichten mit freien Plätzen.",
+          "Klicke bei der gewünschten Schicht auf „Eintragen“ – dort oder im Helferplan der Veranstaltung.",
         ],
-        tip: "Du siehst sofort eine Bestätigung, und die Schicht erscheint im Dashboard unter „Meine Einsätze“. Vor der Schicht bekommst du eine Erinnerung.",
+        tip: "Du siehst sofort eine Bestätigung, und die Schicht erscheint unter „Meine Einsätze“ (in der Helferplanung und auf dem Dashboard). Vor der Schicht bekommst du eine Erinnerung.",
         link: { href: "/helferplanung", label: "Zur Helferplanung" },
         keywords: "helfen einsatz schicht anmelden",
       },
       {
         id: "eintragen-nicht-moeglich",
         question: "Warum kann ich mich nicht in eine Schicht eintragen?",
-        answer: ["Unter der Schicht steht der Grund. Häufig ist es einer dieser:"],
+        answer: ["Bei der Schicht steht der Grund. Häufig ist es einer dieser:"],
         steps: [
           "Die Schicht ist bereits voll besetzt.",
           "Die Anmeldung ist geschlossen – dann teilt der Veranstalter die Helfer selbst zu.",
@@ -193,7 +216,10 @@ export const FAQ: readonly FaqSection[] = [
       {
         id: "aus-schicht-austragen",
         question: "Wie trage ich mich wieder aus einer Schicht aus?",
-        steps: ["Öffne die Schicht in der Helferplanung.", "Klicke auf „Austragen“."],
+        steps: [
+          "Öffne „Helferplanung“ – unter „Meine Einsätze“ stehen deine Schichten.",
+          "Klicke bei der Schicht auf „Austragen“.",
+        ],
         tip: "Nach Beginn der Schicht ist das nicht mehr möglich – wende dich dann an die verantwortliche Person, die in der Schicht steht.",
         keywords: "abmelden absagen krank verhindert",
       },
@@ -294,7 +320,7 @@ export const FAQ: readonly FaqSection[] = [
         id: "dokument-herunterladen",
         question: "Wie lade ich ein Dokument herunter?",
         answer: [
-          "Öffne „Dokumente“ und klicke auf den Namen des Dokuments. Mit der Suche und dem Kategorie-Filter findest du es schneller. Du siehst nur Dokumente, für die du freigegeben bist.",
+          "Öffne „Dokumente“ und klicke auf den Namen des Dokuments (oder im Menü „…“ der Zeile auf „Herunterladen“). Mit der Suche und den Knöpfen über der Liste („Alle“, „Protokolle“ …) findest du es schneller. Du siehst nur Dokumente, für die du freigegeben bist – ein Schloss neben dem Namen zeigt, dass nicht alle Mitglieder es sehen.",
         ],
         link: { href: "/dokumente", label: "Zu den Dokumenten" },
         keywords: "pdf satzung formular datei download",
@@ -310,7 +336,7 @@ export const FAQ: readonly FaqSection[] = [
         id: "daten-herunterladen",
         question: "Welche Daten sind über mich gespeichert – kann ich sie herunterladen?",
         steps: [
-          "Öffne im Menü unter „Persönlich“ den Punkt „Datenschutz“.",
+          "Klicke links unten in der Seitenleiste auf dein Kürzel (in der breiten Seitenleiste und im Menü am Smartphone: unter „Persönlich“) und wähle „Datenschutz“.",
           "Klicke im Abschnitt „Meine Daten herunterladen“ auf „Daten herunterladen (JSON)“.",
         ],
         tip: "Du bekommst eine Datei mit allen Angaben, die zu dir gespeichert sind (Auskunft und Datenübertragbarkeit).",
@@ -379,11 +405,12 @@ export const FAQ: readonly FaqSection[] = [
         question: "Wie importiere ich viele Mitglieder auf einmal (z. B. aus Excel)?",
         steps: [
           "Speichere deine Tabelle als CSV-Datei.",
-          "Öffne „Mitglieder“ und klicke auf „Import“. Über „Vorlage herunterladen“ bekommst du eine Beispieldatei mit den richtigen Spalten.",
+          "Öffne „Mitglieder“ und klicke auf „Import“ (am Handy unter „Weitere Aktionen“). Über „Vorlage herunterladen“ bekommst du eine Beispieldatei mit den richtigen Spalten.",
           "Lade die Datei hoch. Du siehst zuerst eine Vorschau – erst danach wird etwas gespeichert.",
         ],
+        tip: "Mehrere Abteilungen trennst du in der Spalte „Abteilungen“ mit „|“, „;“, „/“ oder Komma (z. B. „Fußball | Handball“). Enthält ein Abteilungsname selbst eines dieser Zeichen, wie „Ski/Snowboard“, wird er trotzdem als eine Abteilung erkannt. Die Abteilungen müssen schon angelegt sein.",
         link: { href: "/mitglieder/import", label: "Zum Import" },
-        keywords: "csv excel tabelle liste hochladen übernehmen",
+        keywords: "csv excel tabelle liste hochladen übernehmen abteilungen sparten",
       },
       {
         id: "mitglied-austritt",
@@ -393,6 +420,56 @@ export const FAQ: readonly FaqSection[] = [
           "Aus dem Papierkorb werden Datensätze nach der eingestellten Frist (Standard 30 Tage) endgültig anonymisiert; Daten ausgetretener Mitglieder nach der dort festgelegten Frist (Standard 24 Monate). Beides stellst du unter „Vereinseinstellungen“ ein.",
         ],
         keywords: "archivieren papierkorb kündigen austritt anonymisieren",
+      },
+      {
+        id: "ehrungen",
+        question: "Wer hat in diesem Jahr ein rundes Mitgliedsjubiläum (Ehrungen)?",
+        steps: [
+          "Öffne „Mitglieder“ und klicke oben auf „Ehrungen“ (am Handy unter „Weitere Aktionen“).",
+          "Wähle bei „Jahr“ das gewünschte Jahr und klicke auf „Anzeigen“. Du siehst je Stufe (10, 25, 40, 50, 60, 70 und 75 Jahre) eine eigene Liste.",
+          "Mit „Liste drucken“ bekommst du eine saubere Druckansicht. Mit „Export“ lädst du die Liste als CSV-Datei herunter – das geht mit dem Recht, Mitglieder zu exportieren.",
+        ],
+        tip: "Gezählt wird ab dem Eintrittsdatum. Fehlt es bei einem Mitglied, kann es nicht erscheinen – die Seite sagt dir, bei wie vielen das so ist. Wer am 29. Februar eingetreten ist, hat das Jubiläum in Jahren ohne Schalttag am 28. Februar. Die Jubiläen der nächsten Wochen zeigt auch das Dashboard unter „Mitglieder“.",
+        link: { href: "/mitglieder/ehrungen", label: "Zu den Ehrungen" },
+        keywords: "jubiläum jubilare ehrung ehrennadel mitgliedsjahre treue jahreshauptversammlung",
+      },
+      {
+        id: "qualifikationen",
+        question: "Wo trage ich Lizenzen und Qualifikationen ein (Übungsleiter, Erste Hilfe …)?",
+        steps: [
+          "Öffne „Mitglieder“, wähle die Person und klicke auf „Profil öffnen“.",
+          "Klicke im Abschnitt „Qualifikationen“ auf „Qualifikation hinzufügen“ und wähle die Art – etwa Übungsleiterlizenz, Erste Hilfe oder Schiedsrichter; bei „Sonstige“ gibst du die Bezeichnung selbst ein.",
+          "Trage ein, was du weißt: Nummer, Aussteller, „Ausgestellt am“ und „Gültig bis“. Mit „Bearbeiten“ und „Entfernen“ neben einem Eintrag änderst bzw. löschst du ihn.",
+        ],
+        tip: "Läuft eine Qualifikation in den nächsten 90 Tagen ab, steht „läuft in … Tagen ab“ daneben, danach „abgelaufen“. Die Person sieht ihre Qualifikationen auf ihrer eigenen Seite. Gesundheitsangaben und Führungszeugnisse gehören nicht hierher.",
+        keywords:
+          "lizenz übungsleiter trainer erste hilfe juleica jugendleiter rettungsschwimmer schiedsrichter schein nachweis zertifikat ablauf",
+      },
+    ],
+  },
+  {
+    id: "verwaltung-beitritt",
+    title: "Für Vorstand: Beitritt per QR-Code",
+    description: "Neue Mitglieder über einen Aushang gewinnen – mit Antrag und Bestätigung.",
+    requires: "members:create",
+    clubWide: true,
+    items: [
+      {
+        id: "beitritt-qr-code",
+        question: "Wie können neue Mitglieder per QR-Code beitreten?",
+        answer: [
+          "Mit einem QR-Code – zum Beispiel auf einem Aushang im Vereinsheim – stellen Interessierte am Handy einen Antrag. Du entscheidest, wer Mitglied wird.",
+        ],
+        steps: [
+          "Öffne „Mitglieder“ und klicke auf „Anträge“ (am Handy unter „Weitere Aktionen“).",
+          "Klicke in der Karte „QR-Code zum Beitritt“ auf „QR-Code einrichten“ und gib ein, wie viele neue Mitglieder sich darüber anmelden können (z. B. 50). Klicke danach auf „Aushang drucken“. Häng das Blatt im Verein auf oder teile den Link („Kopieren“).",
+          "Wer den Code scannt, füllt am Handy einen kurzen Antrag aus. Du bekommst dazu eine Benachrichtigung.",
+          "Prüfe den Antrag unter „Offene Anträge“ und klicke auf „Annehmen“ oder „Ablehnen“.",
+        ],
+        tip: "Erst beim Annehmen wird die Person als Mitglied angelegt und bekommt eine Einladung per E-Mail (Rolle „Mitglied“) – vorher hat sie keinen Zugang, Chats, Termine und Dokumente bleiben geschützt. Beim Ablehnen bekommt sie keine E-Mail. Ist die Einladung abgelaufen, schick sie unter „Zuletzt entschieden“ mit „Einladung erneut senden“ noch einmal. Sind alle Plätze vergeben, nimmt der QR-Code keine Anträge mehr an – mit „Anzahl ändern“ lässt du weitere zu; abgelehnte Anträge geben ihren Platz zurück. „Neuen Code erzeugen“ macht den alten QR-Code ungültig (gedruckte Aushänge ersetzen) und beginnt wieder bei 0, „Beitritt schließen“ stoppt neue Anträge. Entschiedene Anträge werden nach 30 Tagen gelöscht, offene nach 180 Tagen.",
+        link: { href: "/mitglieder/antraege", label: "Zu den Beitrittsanträgen" },
+        keywords:
+          "qr code aushang beitritt antrag mitgliedsantrag aufnahme neu werben scannen einladung erneut",
       },
     ],
   },
@@ -413,6 +490,18 @@ export const FAQ: readonly FaqSection[] = [
         tip: "Die Person bekommt einen Link, legt ein Passwort fest und ist danach im Verein. Nicht angenommene Einladungen kannst du in derselben Liste erneut senden oder zurückziehen.",
         link: { href: "/benutzer", label: "Zu „Benutzer und Rollen“" },
         keywords: "zugang konto anlegen einladung",
+      },
+      {
+        id: "zwei-faktor-zuruecksetzen",
+        question: "Jemand hat sein Handy verloren und kommt nicht mehr ins Konto – was tun?",
+        steps: [
+          "Kläre zuerst persönlich oder am Telefon, dass die Bitte wirklich von dieser Person kommt.",
+          "Öffne „Benutzer und Rollen“, klicke bei der Person auf „⋯“ und wähle „Zwei-Faktor-Anmeldung zurücksetzen“.",
+          "Bestätige mit „Zurücksetzen“. Die Person meldet sich danach nur mit ihrem Passwort an und richtet die Zwei-Faktor-Anmeldung im Profil neu ein.",
+        ],
+        tip: "Das geht mit dem Recht, Benutzer zu verwalten, und nur bei Personen, deren Rechte du selbst hast. Ist die Person auch in einem anderen Verein angemeldet, kann nur der Betreiber von VereinsFlow zurücksetzen.",
+        link: { href: "/benutzer", label: "Zu „Benutzer und Rollen“" },
+        keywords: "2fa zwei faktor handy verloren code zurücksetzen gesperrt authenticator",
       },
       {
         id: "rollen",
@@ -455,6 +544,20 @@ export const FAQ: readonly FaqSection[] = [
         link: { href: "/kalender", label: "Zum Kalender" },
         keywords: "doppelklick schnell eintragen termin anlegen neuer termin datum",
       },
+      {
+        id: "anwesenheit-erfassen",
+        question: "Wie halte ich fest, wer beim Training da war?",
+        steps: [
+          "Öffne die Veranstaltung. Ab einer Stunde vor Beginn steht dort „Anwesenheit erfassen“.",
+          "Wer zu- oder abgesagt hat, steht schon auf der Liste – wer abgesagt hat, gleich mit „Entschuldigt“. Mit „Gruppe laden“ holst du eine ganze Gruppe dazu, mit „Person“ einzelne Mitglieder.",
+          "Tippe bei jeder Person auf „Anwesend“, „Entschuldigt“ oder „Fehlt“ – oder auf „Alle anwesend“ und ändere danach nur die Ausnahmen.",
+          "Klicke unten auf „Speichern“ – das speichert auch die vorausgefüllten Absagen.",
+        ],
+        tip: "Wer wie oft da war, siehst du unter „Veranstaltungen“ → „Anwesenheit“ – auch als CSV-Datei. Anwesenheiten werden 24 Monate nach dem Termin automatisch gelöscht.",
+        link: { href: "/veranstaltungen/anwesenheit", label: "Zur Auswertung der Anwesenheit" },
+        keywords:
+          "anwesenheit anwesenheitsliste training trainer da gewesen gefehlt entschuldigt quote",
+      },
     ],
   },
   {
@@ -467,19 +570,20 @@ export const FAQ: readonly FaqSection[] = [
         id: "schichten-planen",
         question: "Wie plane ich Helferschichten?",
         steps: [
-          "Öffne „Helferplanung“, wähle die Veranstaltung und klicke auf „Neue Schicht“.",
+          "Klicke in der Helferplanung oben auf „Neue Schicht“ und wähle die Veranstaltung – der Helferplan öffnet sich gleich mit dem Fenster „Neue Schicht“. Zur Auswahl stehen kommende Veranstaltungen (auch Entwürfe), für die du Schichten anlegen darfst – als Abteilungsleitung die deiner Abteilung. Gibt es noch keine, lege zuerst die Veranstaltung an.",
+          "Oder von der Veranstaltung aus: Klicke im Kasten „Helfer“ auf „Helferplanung öffnen“ (hat sie schon Schichten, geht es auch über „Helferplanung“ und „Helferplan“) und dann auf „Neue Schicht“.",
           "Gib Bezeichnung, Datum, Beginn, Ende und die Zahl der benötigten Helfer an (optional Mindestalter, Treffpunkt, Verantwortliche).",
           "Klicke auf „Schicht anlegen“.",
         ],
-        tip: "Endet die Schicht nach Mitternacht, wähle eine Endzeit vor dem Beginn (z. B. 22:00 – 02:00 Uhr). Überbuchung und Doppelbelegung schließt das System aus – auch wenn sich mehrere gleichzeitig eintragen. Farben und Hinweise zeigen, wo noch Helfer fehlen.",
+        tip: "Endet die Schicht nach Mitternacht, wähle eine Endzeit vor dem Beginn (z. B. 22:00 – 02:00 Uhr). Überbuchung und Doppelbelegung schließt das System aus – auch wenn sich mehrere gleichzeitig eintragen. Auf größeren Bildschirmen zeigt der „Tagesablauf“ oben im Helferplan die Schichten auf einer Zeitachse – vorbeie Schichten blass, am Tag der Veranstaltung mit einer Linie für „jetzt“; rot heißt dringend (Beginn in weniger als 48 Stunden), orange beginnt bald oder noch niemand eingetragen. Am Handy und wenn die Schichten an verschiedenen Tagen beginnen (z. B. Aufbau am Vortag), gibt es nur die Liste – dann mit dem Tag bei jeder Schicht.",
         link: { href: "/helferplanung", label: "Zur Helferplanung" },
-        keywords: "schicht einteilen dienstplan helferplan erstellen",
+        keywords: "schicht einteilen dienstplan helferplan erstellen neue schicht anlegen",
       },
       {
         id: "helfer-zuweisen",
         question: "Wie weise ich einen Helfer selbst zu?",
         steps: [
-          "Klicke bei der Schicht auf „Zuweisen“.",
+          "Öffne im Helferplan bei der Schicht das Menü „⋯“ und wähle „Helfer zuweisen“ (oder klicke bei den freien Plätzen einer aufgeklappten Schicht auf „Zuweisen“ – in der Übersicht steht „Zuweisen“ dort, wo du dich nicht selbst eintragen kannst).",
           "Suche die Person und wähle sie aus. Nicht wählbare Personen sind mit dem Grund gekennzeichnet (z. B. Überschneidung oder Mindestalter).",
           "Bestätige mit „… zuweisen“. Die Person wird benachrichtigt.",
         ],
@@ -489,10 +593,10 @@ export const FAQ: readonly FaqSection[] = [
         id: "stunden-erfassen",
         question: "Wie erfasse ich die geleisteten Stunden und drucke den Plan?",
         steps: [
-          "Nach Beginn der Schicht erscheint bei jedem Helfer die Schaltfläche „Stunden“.",
+          "Nach Beginn der Schicht wähle im Menü „⋯“ der Schicht „Stunden erfassen“ – bei jedem Helfer erscheint die Schaltfläche „Stunden“.",
           "Trage die tatsächlich geleistete Zeit ein (z. B. 2,5) und speichere.",
         ],
-        tip: "Der Helferplan lässt sich mit „Drucken“ ausdrucken und mit „CSV-Export“ in eine Tabelle übernehmen. Die Auswertung aller Stunden erreichst du über „Helferstunden“ oben auf der Seite Helferplanung.",
+        tip: "Der Helferplan lässt sich mit „Drucken“ ausdrucken und mit „CSV-Export“ in eine Tabelle übernehmen. Die Auswertung aller Stunden erreichst du über „Helferstunden“ oben auf der Seite Helferplanung. Eine Schicht, die schon begonnen hat und Helfer hat, lässt sich nicht mehr löschen – sonst gingen ihre Stunden verloren.",
         keywords: "arbeitsstunden nachweis auswertung export drucken csv",
       },
     ],
@@ -511,29 +615,151 @@ export const FAQ: readonly FaqSection[] = [
           "Öffne „Dokumente“ und ziehe die Dateien einfach auf die Seite – oder klicke auf „Dokument hochladen“ und wähle sie aus. Mehrere auf einmal gehen auch.",
           "Wähle ggf. eine Kategorie und lege fest, wer die Dokumente sehen darf.",
           "Klicke auf „Hochladen“. Klappt eine Datei nicht, bleibt sie mit dem Grund in der Liste stehen.",
+          "Umbenennen, Kategorie oder Zugriff ändern und löschen kannst du später im Menü „…“ rechts in der Zeile des Dokuments.",
         ],
         tip: "Erlaubt sind PDF, Bilder, Word-, Excel- und PowerPoint-Dateien, OpenDocument, TXT und CSV bis zur eingestellten Größe (Standard 10 MB). Ausführbare Dateien werden abgelehnt. Abteilungsleiter laden Dokumente zu einer Veranstaltung ihrer Abteilung hoch.",
         link: { href: "/dokumente", label: "Zu den Dokumenten" },
-        keywords: "upload datei pdf satzung freigeben zugriff ziehen ablegen drag drop mehrere",
+        keywords:
+          "upload datei pdf satzung freigeben zugriff ziehen ablegen drag drop mehrere bearbeiten umbenennen löschen menü",
       },
     ],
   },
   {
     id: "verwaltung-finanzen",
-    title: "Für Vorstand: Rechnungen und offene Zahlungen",
-    description: "Rechnungen ablegen, offene Beträge im Blick behalten, als bezahlt markieren.",
+    title: "Für Vorstand: Finanzen",
+    description: "Kassenbuch führen, Rechnungen ablegen und bezahlen, Zahlen im Blick behalten.",
     requires: "finance:read",
     items: [
+      {
+        id: "kassenbuch-einrichten",
+        question: "Wie fange ich mit dem Kassenbuch an?",
+        steps: [
+          "Öffne „Finanzen“ und dort „Kassenbuch“.",
+          "Gib an, ab wann du in VereinsFlow buchst (meist der 1. Januar), den Namen des Girokontos und seinen Anfangsbestand. Hat der Verein eine Barkasse, trage auch ihren Anfangsbestand ein.",
+          "Klicke auf „Kassenbuch einrichten“. Kategorien in Alltagssprache (Mitgliedsbeiträge, Hallenmiete, Spenden …) kommen als Vorschlag dazu.",
+        ],
+        tip: "Den Anfangsbestand findest du auf dem Kontoauszug vom Vortag bzw. durch Zählen der Kasse. Vertippt? In der Zeile des Anfangsbestands im Kassenbuch kannst du ihn über den Stift korrigieren.",
+        link: { href: "/finanzen/kassenbuch", label: "Zum Kassenbuch" },
+        keywords: "kasse konto anfangsbestand einrichten kassenwart girokonto barkasse",
+      },
+      {
+        id: "buchen",
+        question: "Wie buche ich eine Einnahme oder Ausgabe – und was, wenn ich mich vertan habe?",
+        steps: [
+          "Klicke im Kassenbuch auf „Neue Buchung“, wähle „Einnahme“ oder „Ausgabe“ und trage Betrag, Datum, Konto, Beschreibung und Kategorie ein. Auf Wunsch ordnest du sie einer Abteilung oder Veranstaltung zu oder teilst sie auf mehrere Kategorien auf.",
+          "Vertippt? Öffne bei der Buchung das Menü „⋯“ und wähle „Korrigieren“ (die alte Buchung wird storniert, die richtige neu angelegt) oder „Stornieren“ (mit Grund).",
+        ],
+        tip: "Buchungen werden nie geändert oder gelöscht, sondern storniert – so bleibt alles nachvollziehbar, wie es die Regeln für eine ordentliche Buchführung verlangen. Die Barkasse kann nicht ins Minus rutschen; Bargeld zur Bank bringen ist eine „Umbuchung“.",
+        link: { href: "/finanzen/kassenbuch", label: "Zum Kassenbuch" },
+        keywords: "buchung einnahme ausgabe storno korrektur fehler umbuchung kasse bank",
+      },
+      {
+        id: "belege",
+        question: "Wohin mit Quittungen und Rechnungen zu einer Buchung?",
+        steps: [
+          "Beim Buchen wählst du unter „Beleg“ ein Foto der Quittung oder ein PDF aus – es hängt dann an der Buchung.",
+          "Später geht es über „⋯“ → „Beleg anhängen“. Gibt es keinen Beleg (z. B. Parkautomat), schreibst du dort einen Eigenbeleg: was bezahlt wurde und warum es keinen Beleg gibt.",
+          "Bezahlte Rechnungen übernimmst du unter „Finanzen“ → „Rechnungen“ → „Bezahlt“ mit „Ins Kassenbuch“ – die Rechnung ist dann gleich der Beleg.",
+        ],
+        tip: "Belege werden 8 Jahre aufbewahrt und lassen sich bis dahin nicht löschen. Der Filter „Ohne Beleg“ im Kassenbuch zeigt, was noch fehlt.",
+        link: { href: "/finanzen/kassenbuch", label: "Zum Kassenbuch" },
+        keywords: "beleg quittung kassenbon rechnung foto eigenbeleg aufbewahrung nachreichen",
+      },
+      {
+        id: "beitraege-einrichten",
+        question: "Wie lege ich unsere Beitragsordnung an?",
+        steps: [
+          "Öffne „Finanzen“ → „Beiträge“ → „Beitragsarten“ und klicke auf „Beitragsart anlegen“.",
+          "Gib Name, für wen sie gilt (Status, Alter, auf Wunsch eine Abteilung) und den Betrag mit „gilt ab“ an – zum Beispiel „Jugend bis 17 Jahre“, 6,00 € im Monat.",
+          "Grundbeiträge werden von oben nach unten geprüft; die erste passende gilt. Die Reihenfolge änderst du über „⋯“ → „Früher prüfen“.",
+        ],
+        tip: "Wird ein Beitrag teurer, lege über „⋯“ → „Neuer Betrag ab …“ den neuen Betrag an – frühere Zeiträume bleiben, wie sie waren. Ehrenmitglieder ohne eigene Beitragsart sind beitragsfrei.",
+        link: { href: "/finanzen/beitraege/arten", label: "Zu den Beitragsarten" },
+        keywords:
+          "beitrag beitragsordnung beitragsart jugend erwachsene passiv aufnahmegebühr betrag",
+      },
+      {
+        id: "beitrag-mitglied",
+        question:
+          "Ein Mitglied zahlt weniger, gar nichts oder die Eltern zahlen – wo stelle ich das ein?",
+        steps: [
+          "Öffne das Mitglied. Die Karte „Beitrag“ zeigt den Betrag im laufenden Zeitraum und warum.",
+          "„Ermäßigung oder Befreiung“: z. B. 50 % für Übungsleiter, beitragsfrei bei Härtefall, ein fester Betrag oder eine feste Beitragsart – jeweils ab einem Tag und mit Grund.",
+          "„Zahler und Zahlweg“: wer bezahlt (z. B. ein Elternteil, das selbst Mitglied ist) und ob per Überweisung, Lastschrift oder bar.",
+        ],
+        tip: "Unter „Beiträge“ → „Wer zahlt was“ siehst du alle Mitglieder mit Betrag und Hinweisen, etwa wenn ein Geburtsdatum fehlt.",
+        link: { href: "/finanzen/beitraege", label: "Wer zahlt was" },
+        keywords:
+          "ermäßigung befreiung beitragsfrei übungsleiter eltern zahler lastschrift überweisung",
+      },
+      {
+        id: "beitragslauf",
+        question: "Wie erstelle ich die Beiträge für ein Quartal?",
+        steps: [
+          "Unter „Finanzen“ → „Beiträge“ → „Beitragslauf“ den Zeitraum wählen. Schritt 1 zeigt Hinweise, etwa ein fehlendes Geburtsdatum – am besten vorher beheben.",
+          "Schritt 2 zeigt die Vorschau: Summen und jede Zeile mit ihrer Rechnung. Das Fälligkeitsdatum lässt sich oben ändern.",
+          "„Beiträge erstellen“ legt genau diese Beiträge mit Nummer an. Sie stehen danach unter „Offene Beiträge“.",
+        ],
+        tip: "Solange noch nichts bezahlt ist, lässt sich der ganze Lauf rückgängig machen. Ein zweiter Lauf für denselben Zeitraum (Nachlauf) erstellt nur, was noch fehlt – etwa für neu erfasste Mitglieder. Kein Tag wird doppelt berechnet.",
+        link: { href: "/finanzen/beitraege/lauf", label: "Beitragslauf" },
+        keywords: "beitragslauf beiträge erstellen quartal abrechnung nachlauf rückgängig",
+      },
+      {
+        id: "familienbeitrag",
+        question: "Wie richte ich einen Familienbeitrag ein?",
+        steps: [
+          "Unter „Finanzen“ → „Beiträge“ → „Beitragsarten“ eine Beitragsart der Art „Familienbeitrag“ anlegen – mit Betrag und ab wie vielen Mitgliedern er gilt (z. B. ab 3).",
+          "Unter „Familien“ → „Familie anlegen“ die Mitglieder auswählen und festlegen, wer zahlt.",
+          "Ab dann steht die Familie unter „Wer zahlt was“ als eine Zeile. Wer die Familie verlässt, wird ausgetragen – frühere Zeiträume bleiben, wie sie waren.",
+        ],
+        tip: "Der Familienbeitrag gilt an jedem Tag, an dem genug Familienmitglieder einen Grundbeitrag zahlen würden; sonst zahlt jedes einzeln. Zusatzbeiträge der Abteilungen bleiben beim Mitglied – sie zahlt der Zahler der Familie mit.",
+        link: { href: "/finanzen/beitraege/familien", label: "Familien" },
+        keywords: "familie familienbeitrag geschwister eltern kinder zahler",
+      },
+      {
+        id: "monatsabschluss",
+        question: "Was ist der Monatsabschluss und wann mache ich ihn?",
+        steps: [
+          "Ist ein Monat vorbei, öffne „Finanzen“ → „Abschluss“. Dort steht der nächste offene Monat mit einer kurzen Checkliste: Fehlen Belege, wurde die Barkasse gezählt, sind bezahlte Rechnungen gebucht?",
+          "Klicke auf „… abschließen“ und bestätige. Danach ist der Monat festgeschrieben: Neue Buchungen und das Entfernen von Belegen gehen dort nicht mehr; ein Storno landet automatisch im nächsten offenen Monat.",
+        ],
+        tip: "Monate werden der Reihe nach abgeschlossen, am besten bis zum 10. des Folgemonats – die Übersicht erinnert daran. Jeder Abschluss bekommt eine Prüfsumme, mit der sich später zeigen lässt, dass nichts verändert wurde.",
+        link: { href: "/finanzen/abschluss", label: "Zum Monatsabschluss" },
+        keywords: "abschluss monat jahresabschluss festschreiben prüfsumme",
+      },
+      {
+        id: "kassensturz",
+        question: "Wie mache ich einen Kassensturz?",
+        steps: [
+          "Im Kassenbuch: „Weitere Aktionen“ → „Kassensturz“.",
+          "Zähl das Bargeld und trag den Betrag ein – oder nutze die Zählhilfe und tipp nur die Anzahl je Schein und Münze ein.",
+          "Weicht der Betrag vom Kassenbuch ab, schreib kurz, woran es liegen könnte. Die Differenz wird als Buchung „Kassendifferenz“ festgehalten.",
+        ],
+        tip: "Einmal im Monat zählen genügt – vor dem Monatsabschluss ist ein guter Zeitpunkt.",
+        link: { href: "/finanzen/kassenbuch", label: "Zum Kassenbuch" },
+        keywords: "kassensturz barkasse zählen bargeld differenz kassendifferenz",
+      },
+      {
+        id: "konten-kategorien",
+        question: "Wie lege ich ein weiteres Konto oder eine eigene Kategorie an?",
+        steps: [
+          "Öffne im Kassenbuch „Weitere Aktionen“ → „Konten und Kategorien“.",
+          "„Konto hinzufügen“ für z. B. ein Tagesgeldkonto oder eine zweite Kasse; „Kategorie hinzufügen“ für eigene Einnahmen oder Ausgaben mit ihrem Bereich.",
+        ],
+        tip: "Konten lassen sich archivieren, sobald ihr Kontostand 0,00 € ist. Ändert sich der Bereich einer Kategorie, gilt das für neue Buchungen – frühere behalten ihren.",
+        link: { href: "/finanzen/einstellungen", label: "Zu Konten und Kategorien" },
+        keywords: "konto kategorie anlegen bereich zweckbetrieb ideeller bereich archivieren",
+      },
       {
         id: "rechnung-erfassen",
         question: "Wie lege ich eine Rechnung ab, die noch bezahlt werden muss?",
         steps: [
-          "Öffne „Dokumente“ und ziehe die Rechnung auf die Seite – oder klicke auf „Dokument hochladen“ und wähle sie aus.",
-          "Hake „Das ist eine Rechnung“ an. Sie heißt dann automatisch nach dem heutigen Tag, z. B. „Rechnung vom 27.09.2026“.",
+          "Öffne „Finanzen“ › „Rechnungen“ und klicke auf „Rechnung hochladen“ (oder bei „Dokumente“ hochladen und „Das ist eine Rechnung“ anhaken).",
+          "Sie heißt automatisch nach dem heutigen Tag, z. B. „Rechnung vom 27.09.2026“.",
           "„Muss noch bezahlt werden“ ist schon ausgewählt: Trage den Betrag ein (z. B. 149,90) und, wenn bekannt, das Fälligkeitsdatum. Klicke auf „Hochladen“.",
         ],
         tip: "Rechnungen sind zunächst „Nur Vorstand“. Ist eine Rechnung schon bezahlt, wähle „Ist schon bezahlt“ – dann wird sie nur abgelegt. Rechnungen lädst du einzeln hoch, damit jede ihren eigenen Betrag bekommt.",
-        link: { href: "/dokumente", label: "Zu den Dokumenten" },
+        link: { href: "/finanzen/rechnungen", label: "Zu den Rechnungen" },
         keywords: "rechnung beleg quittung kosten betrag zahlung kassenwart",
       },
       {
@@ -541,9 +767,9 @@ export const FAQ: readonly FaqSection[] = [
         question: "Wo sehe ich, wie viel Geld noch offen ist?",
         answer: [
           "Auf dem Dashboard unter „Finanzen“: Die Karte „Offene Zahlungen“ zeigt die Summe aller offenen Rechnungen und die dringendsten einzeln – überfällige rot, bald fällige gelb. Ist eine Rechnung bezahlt, klicke daneben auf „Bezahlt“; ein Klick auf „Rückgängig“ in der Meldung macht das rückgängig.",
-          "Alle Rechnungen findest du unter „Dokumente“ mit dem Filter „Nur Rechnungen“, die noch zu bezahlenden mit „Nur offene Rechnungen“. Betrag, Fälligkeit und Zahlungsstand änderst du dort mit dem Stift („Dokument bearbeiten“).",
+          "In „Finanzen“ siehst du Kontostand, offene Rechnungen, Überschuss und Spenden des Jahres auf einen Blick, dazu „Das steht an“. Alle Rechnungen stehen unter „Finanzen“ › „Rechnungen“ (offen, bezahlt, alle). Betrag, Fälligkeit und Zahlungsstand änderst du bei „Dokumente“ im Menü „…“ der Rechnung › „Bearbeiten“.",
         ],
-        link: { href: "/dashboard", label: "Zum Dashboard" },
+        link: { href: "/finanzen", label: "Zu den Finanzen" },
         keywords: "offene posten schulden ausgaben kasse finanzen überfällig bezahlt",
       },
     ],
@@ -554,6 +780,19 @@ export const FAQ: readonly FaqSection[] = [
     description: "Einstellungen, Ansprechpartner und Änderungsprotokoll.",
     requires: "club:update",
     items: [
+      {
+        id: "verein-einrichten",
+        question: "Wie richte ich unseren Verein Schritt für Schritt ein?",
+        steps: [
+          "Bei einem neuen Verein öffnet sich der Assistent „Verein einrichten“ nach der Anmeldung von selbst. Die übrigen Bereiche von VereinsFlow sind bis zum Abschluss noch gesperrt.",
+          "Zuerst die Pflichtangaben: Vereinsname, Kontakt-E-Mail und Anschrift – dann „Speichern und weiter“.",
+          "Danach Logo, Abteilungen, Mitglieder sowie Vorstand & Zugänge. Diese Schritte kannst du überspringen; erledigte bekommen einen Haken.",
+          "Zum Schluss klickst du auf „Einrichtung abschließen“ – jetzt öffnet sich VereinsFlow mit allen Bereichen.",
+        ],
+        tip: "Später findest du den Assistenten unter „Vereinseinstellungen“ → „Einrichtungs-Assistent“. Was du auf den normalen Seiten anlegst (z. B. einen Mitglieder-Import), zählt im Assistenten genauso.",
+        link: { href: "/einrichtung", label: "Zum Assistenten" },
+        keywords: "assistent einrichtung neu start anfang schritt wizard",
+      },
       {
         id: "einstellungen",
         question: "Wo ändere ich Vereinsdaten und Aufbewahrungsfristen?",
@@ -608,7 +847,12 @@ export const FAQ: readonly FaqSection[] = [
   },
 ];
 
-/** Die Abschnitte, die für den Benutzer passen (nach Berechtigung), ohne leere. */
-export function visibleFaq(can: (key: PermissionKey) => boolean): FaqSection[] {
-  return FAQ.filter((section) => !section.requires || can(section.requires));
+/**
+ * Die Abschnitte, die für den Benutzer passen (nach Berechtigung), ohne leere. `can(key, clubWide)` beantwortet, ob der
+ * Benutzer das Recht hat – mit `clubWide` nur in der Reichweite „ganzer Verein“.
+ */
+export function visibleFaq(can: (key: PermissionKey, clubWide: boolean) => boolean): FaqSection[] {
+  return FAQ.filter(
+    (section) => !section.requires || can(section.requires, section.clubWide === true),
+  );
 }

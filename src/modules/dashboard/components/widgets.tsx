@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRightIcon,
+  AwardIcon,
   BellOffIcon,
   CakeIcon,
   CircleCheckBigIcon,
@@ -12,17 +13,13 @@ import {
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SOFT_CARD_SURFACE } from "@/components/ui/surface";
 import { ACCENT, type Accent } from "@/components/shared/accent";
 import { AREA_ICON } from "@/components/shared/area-icons";
-import { Sparkline } from "@/components/charts/sparkline";
-import { CompactEmpty as Empty } from "@/components/shared/compact-empty";
+import { CountUp } from "@/components/shared/count-up";
 import { ExpandableList } from "@/components/shared/expandable-list";
-import {
-  TaskPriorityBadge,
-  TaskStatusBadge,
-  ToneBadge,
-  type Tone,
-} from "@/components/shared/status-badge";
+import { TaskPriorityBadge, TaskStatusBadge, ToneBadge } from "@/components/shared/status-badge";
+import { yearsLabel } from "@/lib/anniversaries";
 import { auditActionLabel } from "@/lib/audit-labels";
 import {
   MONTH_NAMES,
@@ -41,7 +38,7 @@ import { MarkPaidButton } from "@/modules/finance/components/mark-paid-button";
 import { dueText } from "@/modules/finance/invoice-format";
 import { QuickSignUpButton } from "@/modules/shifts/components/quick-actions";
 import { FillBar, UrgencyBadge } from "@/modules/shifts/components/shift-status";
-import { hoursCompare, memberCompare, nextEventCompare, staffingCompare } from "../compare";
+import { DEFAULT_BLOCK_SIZE, initialRows, type BlockSize } from "../layout-prefs";
 import type { DashboardData } from "../service";
 import { sortByImportance, taskRank } from "../task-order";
 
@@ -51,138 +48,37 @@ import { sortByImportance, taskRank } from "../task-order";
  * die Zeile bis an den Kartenrand; die Karte selbst schneidet das (`overflow-hidden`) wieder passend zur Rundung ab.
  */
 const LIST_ROW =
-  "-mx-(--card-spacing) rounded-lg px-(--card-spacing) transition-colors motion-reduce:transition-none hover:bg-muted/50";
+  "-mx-(--card-spacing) px-(--card-spacing) transition-colors motion-reduce:transition-none hover:bg-muted/50";
 
-/** Stufe einer Besetzung: voll (gut), teilweise (Aufmerksamkeit), leer (dringend) – dieselben drei Stufen wie bei Schichten. */
-function staffingTone(ratio: number): Tone {
-  if (ratio >= 1) return "success";
-  if (ratio > 0) return "warning";
-  return "danger";
-}
-
-const PROGRESS_BAR_COLOR: Partial<Record<Tone, string>> = {
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
-  danger: "bg-red-500",
+/**
+ * Maße der Inhaltskarten je eigener Größe („Anpassen“). „Mittel“ (Standard) ist seit 02.10.2026 etwas enger als zuerst
+ * (Innenabstand 20 statt 24 px, auf Wunsch „ein bisschen zu groß“); „Groß“ hat die ursprüngliche Luft.
+ */
+const WIDGET_SIZE: Record<
+  BlockSize,
+  { card: string; chip: string; title: string; content: string }
+> = {
+  s: {
+    card: "[--card-spacing:--spacing(4)]",
+    chip: "size-7 rounded-md [&_svg]:size-4",
+    title: "text-base",
+    content: "gap-3",
+  },
+  m: {
+    card: "[--card-spacing:--spacing(5)]",
+    chip: "size-8 rounded-lg [&_svg]:size-4",
+    title: "",
+    content: "gap-4",
+  },
+  l: {
+    card: "[--card-spacing:--spacing(6)]",
+    chip: "size-9 rounded-lg [&_svg]:size-5",
+    title: "",
+    content: "gap-4",
+  },
 };
 
-/** Textfarbe der Vergleichsinformation – dieselbe Bedeutung wie bei Abzeichen (`ToneBadge`), nur ohne Füllfläche. */
-const COMPARE_TEXT_COLOR: Record<Tone, string> = {
-  neutral: "text-muted-foreground",
-  ended: "text-muted-foreground",
-  success: "text-emerald-600 dark:text-emerald-400",
-  info: "text-primary",
-  // amber-600 fällt bei normaler Schriftstärke auf hellem Grund knapp unter 4,5:1 (WCAG AA) – amber-700 besteht sicher.
-  warning: "text-amber-700 dark:text-amber-400",
-  // `text-destructive` statt Tailwind-Rot: derselbe eigens auf 4,5:1 nachgeschärfte Ton wie überall sonst im Verein.
-  danger: "text-destructive",
-};
-
-export function StatCard({
-  label,
-  value,
-  hint,
-  compare,
-  href,
-  icon,
-  trend,
-  trendVariant = "line",
-  progress,
-}: {
-  label: string;
-  value: React.ReactNode;
-  hint?: React.ReactNode;
-  /** Kurzer Vergleich zum Vormonat/zur letzten Woche o. Ä. („+3 gegenüber dem Vormonat“); farbig nach `tone`. */
-  compare?: { text: string; tone?: Tone };
-  href?: string;
-  icon: React.ReactNode;
-  /** Letzte Werte für eine kleine Trendgrafik (älteste zuerst, mind. zwei Werte); ohne Angabe entfällt sie. */
-  trend?: readonly number[];
-  trendVariant?: "line" | "bar";
-  /** Anteil an einem Bestand (z. B. besetzte von benötigten Plätzen) als schmale Statusleiste; ohne Angabe entfällt sie. */
-  progress?: { value: number; total: number };
-}) {
-  const ratio =
-    progress && progress.total > 0 ? Math.min(1, progress.value / progress.total) : null;
-  const tone = ratio !== null ? staffingTone(ratio) : null;
-  const body = (
-    <Card
-      className={cn(
-        "h-full gap-0 py-0",
-        href &&
-          "transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:ring-foreground/20 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-      )}
-    >
-      {/* Spalte über die volle Kartenhöhe: Die Mini-Grafik rückt an den unteren Rand (`mt-auto`), damit sie bei allen
-          vier Karten auf einer Linie liegt – auch wenn eine Beschriftung oder ein Vergleich umbricht. */}
-      <CardContent className="flex flex-1 flex-col gap-1.5 py-5">
-        <div className="flex items-start justify-between gap-3">
-          <p className="pt-0.5 text-sm font-medium text-muted-foreground">{label}</p>
-          <div
-            className={cn(
-              // Alle Kennzahlenkarten teilen sich denselben, zurückhaltenden Symbolstil (kein Regenbogen aus
-              // Blau/Lila/Grün/Gelb) – die Markenfarbe bleibt Aktionen vorbehalten und erscheint hier nur beim
-              // Überfahren, als Zugabe zum Anheben der ganzen Karte.
-              "flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-5",
-              href &&
-                "transition-[transform,background-color,color] duration-200 group-hover/card:scale-110 group-hover/card:bg-primary/10 group-hover/card:text-primary motion-reduce:transition-none",
-            )}
-            aria-hidden="true"
-          >
-            {icon}
-          </div>
-        </div>
-        <p className="text-4xl leading-tight font-bold tabular-nums">{value}</p>
-        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
-        {compare && (
-          <p className={cn("text-sm font-medium", COMPARE_TEXT_COLOR[compare.tone ?? "neutral"])}>
-            {compare.text}
-          </p>
-        )}
-        {/* Immer derselbe Platz (32 px), egal ob Trendgrafik oder Statusleiste – „gleiche Höhen“ über alle vier Karten
-            hinweg. Rein schmückend (`aria-hidden` in den Komponenten selbst): Zahl, Hinweis und Vergleich nennen die
-            Lage bereits vollständig als Text. */}
-        {(trend || ratio !== null) && (
-          <div className="mt-auto pt-1.5">
-            <div className="flex h-8 items-center motion-safe:animate-in motion-safe:duration-700 motion-safe:fade-in">
-              {trend && trend.length > 1 ? (
-                <Sparkline values={trend} variant={trendVariant} />
-              ) : ratio !== null ? (
-                <div
-                  aria-hidden="true"
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-                >
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all",
-                      PROGRESS_BAR_COLOR[tone!],
-                      "group-hover/card:brightness-110",
-                    )}
-                    style={{ width: `${ratio * 100}%` }}
-                  />
-                </div>
-              ) : null}
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-  return href ? (
-    // `h-full`: Der Link reicht bis zum Boden seiner Rasterzelle bzw. Karussellspalte, sonst endete die Karte (selbst
-    // `h-full`) mit ihrem Inhalt und die vier Karten wären ungleich hoch.
-    <Link
-      href={href}
-      className="block h-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      {body}
-    </Link>
-  ) : (
-    body
-  );
-}
-
-function Widget({
+export function Widget({
   id,
   title,
   icon,
@@ -190,7 +86,9 @@ function Widget({
   description,
   children,
   more,
+  action,
   emphasis = false,
+  size = DEFAULT_BLOCK_SIZE,
 }: {
   id: string;
   title: string;
@@ -199,33 +97,42 @@ function Widget({
   description?: string;
   children: React.ReactNode;
   more?: { href: string; label: string };
-  /** Hebt die Karte als „hier ist etwas zu tun“ hervor (kräftiger Rahmen, gefüllte Symbolfläche). */
+  /** Kleine Aktion rechts im Kopf der Karte (z. B. „Ausblenden“). */
+  action?: React.ReactNode;
+  /** Hebt die Karte als „hier ist etwas zu tun“ hervor (Symbolfläche in der Markenfarbe). */
   emphasis?: boolean;
+  /** Eigene Größe („Anpassen“): Klein enger und mit kleinerem Kopf, Groß mit mehr Luft (und über die volle Breite, `CardGrid`). */
+  size?: BlockSize;
 }) {
+  const dims = WIDGET_SIZE[size];
   return (
     <section aria-labelledby={id} className="h-full">
-      <Card className={cn("h-full", emphasis && "ring-2 ring-primary/50 dark:ring-primary/60")}>
+      {/* Weiße Karte im Stil der Vorlage „Analytics“ (seit 17.10.2026): große Rundung, weicher Schatten statt Rand. Farbe tragen
+          nur die Kennzahlen oben und, was etwas bedeutet (überfällig, ungelesen). */}
+      <Card className={cn("h-full", SOFT_CARD_SURFACE, dims.card)}>
         <CardHeader>
           <div className="flex items-center gap-3">
             <span
               className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5",
+                "flex shrink-0 items-center justify-center",
+                dims.chip,
                 emphasis ? "bg-primary text-primary-foreground" : ACCENT[accent].tile,
               )}
               aria-hidden="true"
             >
               {icon}
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               {/* Ebene 3: Die Gruppen des Dashboards („Für dich“, „Anstehend“ …) tragen die Ebene-2-Überschriften. */}
-              <CardTitle id={id} role="heading" aria-level={3}>
+              <CardTitle id={id} role="heading" aria-level={3} className={dims.title}>
                 {title}
               </CardTitle>
               {description && <CardDescription className="mt-0.5">{description}</CardDescription>}
             </div>
+            {action && <div className="shrink-0 self-start">{action}</div>}
           </div>
         </CardHeader>
-        <CardContent className="flex flex-1 flex-col gap-4">
+        <CardContent className={cn("flex flex-1 flex-col", dims.content)}>
           {children}
           {more && (
             <Link
@@ -246,13 +153,22 @@ function Widget({
 }
 
 /** Datumsfläche (Monat über Tag) zum schnellen Überfliegen von Terminlisten; der Text daneben nennt das Datum ausgeschrieben. */
-function DateTile({ value, accent }: { value: Date | string; accent: Accent }) {
+function DateTile({
+  value,
+  accent,
+  className,
+}: {
+  value: Date | string;
+  accent: Accent;
+  className?: string;
+}) {
   const { day, month } = berlinParts(value);
   return (
     <div
       className={cn(
-        "flex size-12 shrink-0 flex-col items-center justify-center rounded-lg leading-none",
+        "flex size-12 shrink-0 flex-col items-center justify-center rounded-xl leading-none",
         ACCENT[accent].tile,
+        className,
       )}
       aria-hidden="true"
     >
@@ -264,6 +180,39 @@ function DateTile({ value, accent }: { value: Date | string; accent: Accent }) {
   );
 }
 
+/**
+ * Leerer Inhalt einer Dashboard-Karte als eine ruhige Zeile (seit 17.10.2026): kleines Symbol, kurzer fetter Satz, Erklärung dahinter
+ * – statt eines grauen Kastens, der die Karte hoch und leer wirken ließ. Meist ist „nichts da“ eine gute Nachricht.
+ */
+function Empty({
+  icon,
+  accent,
+  title,
+  children,
+}: {
+  icon: React.ReactNode;
+  accent: Accent;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5",
+          ACCENT[accent].tile,
+        )}
+      >
+        {icon}
+      </span>
+      <p className="min-w-0 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">{title}.</span> {children}
+      </p>
+    </div>
+  );
+}
+
 export function StaffingWarnings({
   warnings,
 }: {
@@ -271,38 +220,64 @@ export function StaffingWarnings({
 }) {
   if (warnings.length === 0) return null;
   return (
-    <Alert variant="warning" className="mb-5">
-      <TriangleAlertIcon />
-      <AlertTitle className="text-base font-semibold">
-        Helferschichten sind noch nicht besetzt
-      </AlertTitle>
-      <AlertDescription>
-        <div className="mt-1">
-          <ExpandableList className="grid gap-1" initial={2} itemNoun="weitere Termine">
-            {warnings.map((event) => (
-              <li key={event.eventId}>
-                <Link
-                  href={`/helferplanung/${event.eventId}`}
-                  className="font-semibold underline underline-offset-4"
-                >
-                  {event.title}
-                </Link>{" "}
-                ({formatDateShort(event.startsAt)}): {event.openShifts}{" "}
-                {event.openShifts === 1 ? "Schicht" : "Schichten"} nicht voll besetzt –{" "}
-                {URGENCY_LABEL[event.worstUrgency].toLowerCase()}
-              </li>
-            ))}
-          </ExpandableList>
-        </div>
-      </AlertDescription>
+    // Bernsteinfarbener Hinweis mit Warnsymbol und Pfeil zur Helferplanung – seit 17.10.2026 ohne Streifen und Schein, in der
+    // Rundung der übrigen Karten. Die Rolle `alert` (Screenreader) und der Text bleiben wie bisher.
+    <Alert
+      variant="warning"
+      className="relative grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-xl border border-amber-300/70 bg-amber-50 px-5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] dark:border-amber-400/25 dark:bg-amber-500/10"
+    >
+      <span
+        aria-hidden="true"
+        className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950 [&_svg]:size-5"
+      >
+        <TriangleAlertIcon />
+      </span>
+      <div className="relative min-w-0">
+        <AlertTitle className="text-base font-semibold">
+          Helferschichten sind noch nicht besetzt
+        </AlertTitle>
+        <AlertDescription className="text-foreground/80">
+          <div className="mt-1">
+            <ExpandableList className="grid gap-1" initial={2} itemNoun="weitere Termine">
+              {warnings.map((event) => (
+                <li key={event.eventId}>
+                  <Link
+                    href={`/helferplanung/${event.eventId}`}
+                    className="font-semibold underline underline-offset-4"
+                  >
+                    {event.title}
+                  </Link>{" "}
+                  ({formatDateShort(event.startsAt)}): {event.openShifts}{" "}
+                  {event.openShifts === 1 ? "Schicht" : "Schichten"} nicht voll besetzt –{" "}
+                  {URGENCY_LABEL[event.worstUrgency].toLowerCase()}
+                </li>
+              ))}
+            </ExpandableList>
+          </div>
+        </AlertDescription>
+      </div>
+      <Link
+        href="/helferplanung"
+        aria-label="Zur Helferplanung"
+        className="relative hidden size-10 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-amber-950 transition-colors hover:bg-amber-300 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none motion-reduce:transition-none sm:flex"
+      >
+        <ArrowRightIcon className="size-5" aria-hidden="true" />
+      </Link>
     </Alert>
   );
 }
 
-export function UpcomingEvents({ events }: { events: NonNullable<DashboardData["events"]> }) {
+export function UpcomingEvents({
+  events,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  events: NonNullable<DashboardData["events"]>;
+  size?: BlockSize;
+}) {
   return (
     <Widget
       id="w-termine"
+      size={size}
       title="Kommende Veranstaltungen"
       icon={<AREA_ICON.veranstaltungen />}
       accent="violet"
@@ -313,7 +288,11 @@ export function UpcomingEvents({ events }: { events: NonNullable<DashboardData["
           Keine kommenden Veranstaltungen – neue erscheinen hier, sobald sie geplant sind.
         </Empty>
       ) : (
-        <ExpandableList className="divide-y" initial={3} itemNoun="weitere Termine">
+        <ExpandableList
+          className="divide-y"
+          initial={initialRows(size, 3)}
+          itemNoun="weitere Termine"
+        >
           {events.upcoming.map((event) => (
             <li
               key={event.id}
@@ -347,10 +326,17 @@ export function UpcomingEvents({ events }: { events: NonNullable<DashboardData["
   );
 }
 
-export function MyShifts({ shifts }: { shifts: NonNullable<DashboardData["shifts"]> }) {
+export function MyShifts({
+  shifts,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  shifts: NonNullable<DashboardData["shifts"]>;
+  size?: BlockSize;
+}) {
   return (
     <Widget
       id="w-meine-schichten"
+      size={size}
       title="Meine Einsätze"
       icon={<AREA_ICON.einsaetze />}
       accent="emerald"
@@ -361,7 +347,11 @@ export function MyShifts({ shifts }: { shifts: NonNullable<DashboardData["shifts
           Du bist aktuell für keine Schicht eingetragen.
         </Empty>
       ) : (
-        <ExpandableList className="divide-y" initial={3} itemNoun="weitere Einsätze">
+        <ExpandableList
+          className="divide-y"
+          initial={initialRows(size, 3)}
+          itemNoun="weitere Einsätze"
+        >
           {shifts.mine.map((assignment) => (
             <li
               key={assignment.assignmentId}
@@ -369,7 +359,7 @@ export function MyShifts({ shifts }: { shifts: NonNullable<DashboardData["shifts
             >
               <DateTile value={assignment.startsAt} accent="emerald" />
               <Link
-                href={`/helferplanung/${assignment.event.id}`}
+                href={`/helferplanung/${assignment.event.id}?schicht=${assignment.shiftId}`}
                 className="grid min-w-0 flex-1 gap-0.5 underline-offset-4 hover:underline"
               >
                 <span className="text-base font-semibold">{assignment.title}</span>
@@ -386,32 +376,46 @@ export function MyShifts({ shifts }: { shifts: NonNullable<DashboardData["shifts
   );
 }
 
-export function OpenShifts({ shifts }: { shifts: NonNullable<DashboardData["shifts"]> }) {
+export function OpenShifts({
+  shifts,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  shifts: NonNullable<DashboardData["shifts"]>;
+  size?: BlockSize;
+}) {
   return (
     <Widget
       id="w-offene-schichten"
+      size={size}
       title="Hier werden Helfer gesucht"
       icon={<AREA_ICON.helferplanung />}
       accent="amber"
-      more={{ href: "/helferplanung", label: "Alle offenen Schichten" }}
+      more={{ href: "/helferplanung", label: "Alle Schichten in der Helferplanung" }}
     >
       {shifts.open.length === 0 ? (
         <Empty icon={<PartyPopperIcon />} accent="emerald" title="Alle Schichten besetzt">
-          Im Moment sind alle Schichten besetzt. Danke!
+          Im Moment sind alle Schichten besetzt. Danke.
         </Empty>
       ) : (
-        <ExpandableList className="divide-y" initial={3} itemNoun="weitere Schichten">
+        <ExpandableList
+          className="divide-y"
+          initial={initialRows(size, 3)}
+          itemNoun="weitere Schichten"
+        >
           {shifts.open.map((shift) => (
             <li
               key={shift.shiftId}
-              className={cn("grid gap-2 py-3 first:pt-0 last:pb-0", LIST_ROW)}
+              className={cn(
+                "grid gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-x-4",
+                LIST_ROW,
+              )}
             >
-              <div className="min-w-0">
+              <div className="min-w-0 sm:col-span-2">
                 {/* Abzeichen („Beginnt bald“) in der Zeile des Schichtnamens – so steht „Eintragen“ unten immer an
                     derselben Stelle, mit oder ohne Abzeichen. */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Link
-                    href={`/helferplanung/${shift.event.id}`}
+                    href={`/helferplanung/${shift.event.id}?schicht=${shift.shiftId}`}
                     className="text-base font-semibold underline-offset-4 hover:underline"
                   >
                     {shift.title}
@@ -424,14 +428,14 @@ export function OpenShifts({ shifts }: { shifts: NonNullable<DashboardData["shif
                 </p>
               </div>
               <FillBar filled={shift.filled} required={shift.requiredCount} health={shift.health} />
-              {/* Wie auf der Helferplan-Seite: unter dem Besetzungsbalken, am Handy so breit wie die Karte (gut
-                  treffbar), ab 640 px schmal am rechten Rand. */}
+              {/* Am Handy unter dem Besetzungsbalken so breit wie die Karte (gut treffbar), ab 640 px rechts daneben – die Zeile
+                  wird kürzer, und die Karte steht nicht mehr viel höher als ihre Nachbarin. */}
               {shift.signup.allowed && (
                 <QuickSignUpButton
                   shiftId={shift.shiftId}
                   eventId={shift.event.id}
                   size="default"
-                  className="w-full sm:w-auto sm:justify-self-end"
+                  className="w-full sm:w-auto"
                 />
               )}
             </li>
@@ -443,116 +447,155 @@ export function OpenShifts({ shifts }: { shifts: NonNullable<DashboardData["shif
 }
 
 type OpenInvoiceRow = NonNullable<DashboardData["payments"]>["items"][number];
+type Payments = NonNullable<DashboardData["payments"]>;
+
+const dueSoon = (invoice: OpenInvoiceRow) =>
+  !invoice.overdue && invoice.dueInDays !== null && invoice.dueInDays <= 1;
 
 /**
- * Offene Zahlungen (nur für Rollen mit `finance:read`): oben die Summe, darunter die offenen Rechnungen – überfällige
- * rötlich, heute/morgen fällige bernsteinfarben, der Grund steht immer auch als Text da. „Bezahlt“ (nur mit
- * `finance:manage`) markiert eine Rechnung als bezahlt; die Meldung bietet „Rückgängig“ an.
+ * Die offenen Rechnungen als Liste (dringendste zuerst) – überfällige rötlich, heute/morgen fällige bernsteinfarben, der Grund
+ * steht immer auch als Text da. „Bezahlt“ (nur mit `finance:manage`) markiert eine Rechnung als bezahlt; die Meldung bietet
+ * „Rückgängig“ an. `initial`: so viele stehen zuerst da, der Rest hinter „weitere anzeigen“.
  */
-export function OpenPayments({ payments }: { payments: NonNullable<DashboardData["payments"]> }) {
-  const soon = (invoice: OpenInvoiceRow) =>
-    !invoice.overdue && invoice.dueInDays !== null && invoice.dueInDays <= 1;
+function InvoiceList({
+  payments,
+  initial,
+  compact = false,
+}: {
+  payments: Payments;
+  initial: number;
+  /** In der schmalen Karte der Kennzahlen-Spalte: Knopf unter dem Namen statt daneben. */
+  compact?: boolean;
+}) {
+  return (
+    <ExpandableList
+      className="grid gap-2.5"
+      initial={initial}
+      itemNoun={payments.items.length === initial + 1 ? "weitere Rechnung" : "weitere Rechnungen"}
+    >
+      {payments.items.map((invoice) => {
+        const due = dueText(invoice.dueInDays);
+        return (
+          <li
+            key={invoice.id}
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border p-3",
+              invoice.overdue
+                ? "border-red-300 bg-red-50 dark:border-red-400/30 dark:bg-red-400/10"
+                : dueSoon(invoice)
+                  ? "border-amber-300 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-400/10"
+                  : "bg-muted/40",
+            )}
+          >
+            <div className="min-w-0">
+              {invoice.canOpen ? (
+                <a
+                  href={`/api/dokumente/${invoice.documentId}/download`}
+                  className="font-semibold break-words underline-offset-4 hover:underline"
+                >
+                  {invoice.name}
+                </a>
+              ) : (
+                <span className="font-semibold break-words">{invoice.name}</span>
+              )}
+              <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground tabular-nums">
+                  {invoice.amountCents !== null
+                    ? formatEuroFromCents(invoice.amountCents)
+                    : "Betrag fehlt"}
+                </span>
+                {invoice.dueDate && (
+                  <span
+                    className={cn(
+                      invoice.overdue && "font-semibold text-red-700 dark:text-red-300",
+                      dueSoon(invoice) && "font-semibold text-amber-700 dark:text-amber-400",
+                    )}
+                  >
+                    {" "}
+                    · Fällig: {formatCalendarDate(invoice.dueDate)}
+                    {due ? ` – ${due}` : ""}
+                  </span>
+                )}
+              </p>
+            </div>
+            {payments.canManage && (
+              <MarkPaidButton
+                invoiceId={invoice.id}
+                name={invoice.name}
+                className={compact ? "w-full" : "w-full sm:w-auto"}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ExpandableList>
+  );
+}
+
+/** Summe der offenen Rechnungen – groß wie eine Kennzahl, mit Anzahl und Überfälligem darunter. */
+function PaymentsSum({ payments, className }: { payments: Payments; className?: string }) {
+  return (
+    <p className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}>
+      <span className="text-3xl leading-tight font-bold tracking-tight tabular-nums">
+        <CountUp value={payments.totalCents} kind="euro" />
+      </span>
+      <span className="text-sm text-muted-foreground">
+        offen in {payments.count} {payments.count === 1 ? "Rechnung" : "Rechnungen"}
+      </span>
+      {payments.overdueCount > 0 && (
+        <span className="text-sm font-semibold text-red-700 dark:text-red-300">
+          {payments.overdueCount} überfällig
+        </span>
+      )}
+    </p>
+  );
+}
+
+const ALL_INVOICES = { href: "/finanzen/rechnungen?stand=offen", label: "Alle offenen Rechnungen" };
+
+/**
+ * Offene Zahlungen (nur für Rollen mit `finance:read`): oben die Summe, darunter die offenen Rechnungen. Als eigene Karte
+ * unter den Kennzahlen; in der großen Fassung (Stil „Vertix“) steht die Summe zusätzlich als blaue Kachel bei den Kennzahlen.
+ */
+export function OpenPayments({
+  payments,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  payments: Payments;
+  size?: BlockSize;
+}) {
   return (
     <Widget
       id="w-offene-zahlungen"
+      size={size}
       title="Offene Zahlungen"
       icon={<AREA_ICON.finanzen />}
       accent="teal"
       emphasis={payments.overdueCount > 0}
       description="Rechnungen, die der Verein noch bezahlen muss"
-      more={
-        payments.count > 0
-          ? { href: "/dokumente?rechnungen=offen", label: "Alle offenen Rechnungen" }
-          : undefined
-      }
+      more={payments.count > 0 ? ALL_INVOICES : undefined}
     >
       {payments.count === 0 ? (
         <Empty icon={<CircleCheckBigIcon />} accent="teal" title="Alles bezahlt">
           Es gibt keine offenen Rechnungen.
         </Empty>
       ) : (
-        <>
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl leading-tight font-bold tabular-nums">
-              {formatEuroFromCents(payments.totalCents)}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              offen in {payments.count} {payments.count === 1 ? "Rechnung" : "Rechnungen"}
-            </span>
-            {payments.overdueCount > 0 && (
-              <span className="text-sm font-semibold text-red-700 dark:text-red-300">
-                {payments.overdueCount} überfällig
-              </span>
+        // Ab 1024 px: links die Summe als große Zahl (wie bei den Kennzahlen), rechts die Rechnungen.
+        <div className="grid gap-4 lg:grid-cols-[minmax(13rem,1fr)_minmax(0,2.2fr)] lg:items-start lg:gap-8">
+          <PaymentsSum
+            payments={payments}
+            className="lg:flex-col lg:items-start lg:gap-y-1 lg:self-stretch lg:border-r lg:pr-8"
+          />
+          <div className="grid min-w-0 gap-3">
+            <InvoiceList payments={payments} initial={initialRows(size, 3)} />
+            {payments.count > payments.items.length && (
+              <p className="text-sm text-muted-foreground">
+                Hier stehen die {payments.items.length} dringendsten von {payments.count} – die
+                übrigen findest du unter „Alle offenen Rechnungen“.
+              </p>
             )}
-          </p>
-          <ExpandableList
-            className="grid gap-2.5"
-            initial={3}
-            itemNoun={payments.items.length === 4 ? "weitere Rechnung" : "weitere Rechnungen"}
-          >
-            {payments.items.map((invoice) => {
-              const due = dueText(invoice.dueInDays);
-              return (
-                <li
-                  key={invoice.id}
-                  className={cn(
-                    "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border p-3",
-                    invoice.overdue
-                      ? "border-red-300 bg-red-50 dark:border-red-400/30 dark:bg-red-400/10"
-                      : soon(invoice)
-                        ? "border-amber-300 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-400/10"
-                        : "bg-muted/40",
-                  )}
-                >
-                  <div className="min-w-0">
-                    {invoice.canOpen ? (
-                      <a
-                        href={`/api/dokumente/${invoice.documentId}/download`}
-                        className="font-semibold break-words underline-offset-4 hover:underline"
-                      >
-                        {invoice.name}
-                      </a>
-                    ) : (
-                      <span className="font-semibold break-words">{invoice.name}</span>
-                    )}
-                    <p className="text-sm text-muted-foreground">
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {invoice.amountCents !== null
-                          ? formatEuroFromCents(invoice.amountCents)
-                          : "Betrag fehlt"}
-                      </span>
-                      {invoice.dueDate && (
-                        <span
-                          className={cn(
-                            invoice.overdue && "font-semibold text-red-700 dark:text-red-300",
-                            soon(invoice) && "font-semibold text-amber-700 dark:text-amber-400",
-                          )}
-                        >
-                          {" "}
-                          · Fällig: {formatCalendarDate(invoice.dueDate)}
-                          {due ? ` – ${due}` : ""}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  {payments.canManage && (
-                    <MarkPaidButton
-                      invoiceId={invoice.id}
-                      name={invoice.name}
-                      className="w-full sm:w-auto"
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ExpandableList>
-          {payments.count > payments.items.length && (
-            <p className="text-sm text-muted-foreground">
-              Hier stehen die {payments.items.length} dringendsten von {payments.count} – die
-              übrigen findest du unter „Alle offenen Rechnungen“.
-            </p>
-          )}
-        </>
+          </div>
+        </div>
       )}
     </Widget>
   );
@@ -560,21 +603,45 @@ export function OpenPayments({ payments }: { payments: NonNullable<DashboardData
 
 type MyTask = NonNullable<DashboardData["tasks"]>["mine"][number];
 
-/** Zeilenfarbe: Überfällig = rötlich, hohe Priorität = bernsteinfarben. Der Grund steht immer auch als Text in der Zeile. */
-function taskRowTone(task: MyTask): string {
-  if (task.overdue) return "border-red-300 bg-red-50 dark:border-red-400/30 dark:bg-red-400/10";
-  if (task.priority === "URGENT" || task.priority === "HIGH") {
-    return "border-amber-300 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-400/10";
+/**
+ * Fläche vor einer Aufgabe (wie die Bilder vor den Zeilen der Vorlage): die Frist als Monat über Tag – rot, wenn überfällig,
+ * bernsteinfarben bei hoher Priorität, sonst blau; ohne Frist grau „ohne“. Der Grund steht immer auch als Text in der Zeile.
+ */
+function TaskTile({ task }: { task: MyTask }) {
+  if (!task.dueDate) {
+    return (
+      <div
+        aria-hidden="true"
+        className={cn(
+          "flex size-12 shrink-0 flex-col items-center justify-center rounded-xl leading-none",
+          ACCENT.slate.tile,
+        )}
+      >
+        <span className="text-xs font-semibold">ohne</span>
+        <span className="mt-0.5 text-lg font-bold">–</span>
+      </div>
+    );
   }
-  return "bg-muted/40";
+  const high = task.priority === "URGENT" || task.priority === "HIGH";
+  return (
+    <DateTile
+      value={task.dueDate}
+      accent={task.overdue ? "rose" : high ? "amber" : "blue"}
+      className={
+        task.overdue ? "bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-300" : undefined
+      }
+    />
+  );
 }
 
 export function MyTasks({
   tasks,
   organizer,
+  size = DEFAULT_BLOCK_SIZE,
 }: {
   tasks: NonNullable<DashboardData["tasks"]>;
   organizer: boolean;
+  size?: BlockSize;
 }) {
   const sorted = sortByImportance(tasks.mine);
   // Hervorhebung nur, wenn wirklich etwas drängt (überfällig/dringend/hoch) – sonst verliert sie ihre Bedeutung.
@@ -582,6 +649,7 @@ export function MyTasks({
   return (
     <Widget
       id="w-aufgaben"
+      size={size}
       title="Meine Aufgaben"
       icon={<AREA_ICON.aufgaben />}
       accent="blue"
@@ -598,37 +666,48 @@ export function MyTasks({
           Dir sind keine offenen Aufgaben zugewiesen.
         </Empty>
       ) : (
-        <ExpandableList className="grid gap-2.5" initial={3} itemNoun="weitere Aufgaben">
+        // Zeilen wie die Liste der Vorlage: Fläche mit der Frist, Titel und Satz, rechts Priorität und Stand. Überfällige Zeilen
+        // sind leicht rot hinterlegt. Ob Priorität und Stand neben dem Text Platz haben, entscheidet die Breite der Karte
+        // (`@container`), nicht die des Fensters – auch eine halbe Karte am großen Bildschirm ist schmal.
+        <ExpandableList
+          className="@container divide-y"
+          initial={initialRows(size, 3)}
+          itemNoun="weitere Aufgaben"
+        >
           {sorted.map((task) => (
             <li
               key={task.id}
               className={cn(
-                "flex flex-wrap items-start justify-between gap-2 rounded-lg border p-3 transition-shadow hover:shadow-sm motion-reduce:transition-none",
-                taskRowTone(task),
+                "flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0 @md:flex-nowrap",
+                LIST_ROW,
+                // Hinterlegte Zeilen behalten oben und unten Luft (sonst säße die Fläche bündig am Rand der Farbe).
+                task.overdue &&
+                  "bg-red-50/70 first:pt-3 last:pb-3 hover:bg-red-50 dark:bg-red-400/[0.06] dark:hover:bg-red-400/10",
               )}
             >
-              <div className="min-w-0">
+              <TaskTile task={task} />
+              {/* In schmalen Karten füllt der Text die Zeile neben der Fläche, Priorität und Stand rutschen darunter. */}
+              <div className="min-w-0 flex-1 @max-md:basis-[calc(100%-3.75rem)]">
                 <Link
                   href="/aufgaben"
                   className="text-base font-semibold underline-offset-4 hover:underline"
                 >
                   {task.title}
                 </Link>
-                {task.dueDate && (
-                  <p
-                    className={cn(
-                      "text-sm",
-                      task.overdue
-                        ? "font-semibold text-red-700 dark:text-red-300"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    Fällig: {formatCalendarDate(task.dueDate)}
-                    {task.overdue ? " – überfällig" : ""}
-                  </p>
-                )}
+                <p
+                  className={cn(
+                    "text-sm",
+                    task.overdue
+                      ? "font-semibold text-red-700 dark:text-red-300"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {task.dueDate
+                    ? `Fällig: ${formatCalendarDate(task.dueDate)}${task.overdue ? " – überfällig" : ""}`
+                    : "Ohne Frist"}
+                </p>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5 @max-md:pl-15">
                 <TaskPriorityBadge priority={task.priority} />
                 <TaskStatusBadge status={task.status} />
               </div>
@@ -642,12 +721,15 @@ export function MyTasks({
 
 export function LatestNotifications({
   notifications,
+  size = DEFAULT_BLOCK_SIZE,
 }: {
   notifications: DashboardData["notifications"];
+  size?: BlockSize;
 }) {
   return (
     <Widget
       id="w-benachrichtigungen"
+      size={size}
       title="Benachrichtigungen"
       icon={<AREA_ICON.benachrichtigungen />}
       accent="amber"
@@ -658,13 +740,13 @@ export function LatestNotifications({
           Neue Benachrichtigungen erscheinen hier.
         </Empty>
       ) : (
-        <ExpandableList className="grid gap-2" initial={3} itemNoun="weitere">
+        <ExpandableList className="grid gap-2" initial={initialRows(size, 3)} itemNoun="weitere">
           {notifications.latest.map((n) => (
             <li key={n.id}>
               <Link
                 href={n.linkUrl ?? "/benachrichtigungen"}
                 className={cn(
-                  "grid gap-0.5 rounded-lg px-3 py-2.5 underline-offset-4 hover:underline",
+                  "grid gap-0.5 rounded-xl px-3 py-2.5 underline-offset-4 hover:underline",
                   n.readAt ? "hover:bg-muted" : "bg-primary/10 hover:bg-primary/15",
                 )}
               >
@@ -690,10 +772,17 @@ export function LatestNotifications({
   );
 }
 
-export function Birthdays({ birthdays }: { birthdays: NonNullable<DashboardData["birthdays"]> }) {
+export function Birthdays({
+  birthdays,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  birthdays: NonNullable<DashboardData["birthdays"]>;
+  size?: BlockSize;
+}) {
   return (
     <Widget
       id="w-geburtstage"
+      size={size}
       title="Geburtstage"
       icon={<CakeIcon />}
       accent="rose"
@@ -704,24 +793,82 @@ export function Birthdays({ birthdays }: { birthdays: NonNullable<DashboardData[
           Niemand feiert in diesem Zeitraum.
         </Empty>
       ) : (
-        <ExpandableList className="divide-y" initial={3} itemNoun="weitere">
+        <ExpandableList className="divide-y" initial={initialRows(size, 3)} itemNoun="weitere">
           {birthdays.map((b) => (
             <li
               key={b.memberId}
-              className={cn(
-                "flex flex-wrap items-baseline justify-between gap-x-3 py-2.5 first:pt-0 last:pb-0",
-                LIST_ROW,
-              )}
+              className={cn("flex items-center gap-3 py-2.5 first:pt-0 last:pb-0", LIST_ROW)}
             >
-              <Link
-                href={`/mitglieder/${b.memberId}`}
-                className="text-base font-semibold underline-offset-4 hover:underline"
-              >
-                {b.name}
-              </Link>
-              <span className="text-sm text-muted-foreground">
-                wird {b.turns} · {formatDateShort(b.date)} ({inDaysLabel(b.inDays)})
-              </span>
+              <DateTile value={b.date} accent="rose" />
+              <div className="grid min-w-0 gap-0.5">
+                <Link
+                  href={`/mitglieder/${b.memberId}`}
+                  className="text-base font-semibold underline-offset-4 hover:underline"
+                >
+                  {b.name}
+                </Link>
+                <span className="text-sm text-muted-foreground">
+                  wird {b.turns} ·{" "}
+                  <span className="whitespace-nowrap">
+                    {formatDateShort(b.date)} ({inDaysLabel(b.inDays)})
+                  </span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ExpandableList>
+      )}
+    </Widget>
+  );
+}
+
+/**
+ * Runde Mitgliedsjubiläen der nächsten 60 Tage (höchstens fünf) – aufgebaut wie „Geburtstage“: Datumsfläche, Name, Stufe und
+ * Tag. Die vollständige Liste eines Jahres (zum Drucken und Exportieren) steht unter „Ehrungen“.
+ */
+export function Anniversaries({
+  anniversaries,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  anniversaries: NonNullable<DashboardData["anniversaries"]>;
+  size?: BlockSize;
+}) {
+  return (
+    <Widget
+      id="w-jubilaeen"
+      size={size}
+      title="Jubiläen"
+      icon={<AwardIcon />}
+      accent="blue"
+      description="Runde Mitgliedsjubiläen in den nächsten 60 Tagen"
+      more={{ href: "/mitglieder/ehrungen", label: "Alle Ehrungen" }}
+    >
+      {anniversaries.length === 0 ? (
+        <Empty icon={<AwardIcon />} accent="blue" title="Keine Jubiläen">
+          In den nächsten 60 Tagen hat niemand ein rundes Mitgliedsjubiläum.
+        </Empty>
+      ) : (
+        <ExpandableList className="divide-y" initial={initialRows(size, 3)} itemNoun="weitere">
+          {anniversaries.map((a) => (
+            <li
+              key={a.memberId}
+              className={cn("flex items-center gap-3 py-2.5 first:pt-0 last:pb-0", LIST_ROW)}
+            >
+              <DateTile value={a.date} accent="blue" />
+              <div className="grid min-w-0 gap-0.5">
+                <Link
+                  href={`/mitglieder/${a.memberId}`}
+                  className="text-base font-semibold underline-offset-4 hover:underline"
+                >
+                  {a.name}
+                </Link>
+                <span className="text-sm text-muted-foreground">
+                  {yearsLabel(a.years)} Mitglied ·{" "}
+                  <span className="whitespace-nowrap">
+                    {formatDateShort(a.date)} ({inDaysLabel(a.inDays)})
+                  </span>
+                </span>
+              </div>
             </li>
           ))}
         </ExpandableList>
@@ -734,10 +881,17 @@ const actorName = (actor: NonNullable<DashboardData["activity"]>[number]["actor"
   actor.kind === "USER" ? actor.name : actor.kind === "SYSTEM" ? "System" : "Unbekannt";
 
 /** Die letzten Ereignisse im Verein – nur für Rollen mit Zugriff auf das Änderungsprotokoll (Anmeldungen zählen nicht). */
-export function RecentActivity({ entries }: { entries: NonNullable<DashboardData["activity"]> }) {
+export function RecentActivity({
+  entries,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  entries: NonNullable<DashboardData["activity"]>;
+  size?: BlockSize;
+}) {
   return (
     <Widget
       id="w-aktivitaeten"
+      size={size}
       title="Letzte Aktivitäten"
       icon={<AREA_ICON.protokoll />}
       accent="slate"
@@ -748,7 +902,7 @@ export function RecentActivity({ entries }: { entries: NonNullable<DashboardData
           Änderungen im Verein erscheinen hier.
         </Empty>
       ) : (
-        <ExpandableList className="divide-y" initial={4} itemNoun="weitere">
+        <ExpandableList className="divide-y" initial={initialRows(size, 4)} itemNoun="weitere">
           {entries.map((entry) => {
             const label = auditActionLabel(entry.action);
             // Der Text dahinter nennt Näheres (z. B. den Namen); wiederholt er nur die Überschrift, entfällt er.
@@ -768,73 +922,6 @@ export function RecentActivity({ entries }: { entries: NonNullable<DashboardData
         </ExpandableList>
       )}
     </Widget>
-  );
-}
-
-export function MembersStat({ members }: { members: NonNullable<DashboardData["members"]> }) {
-  return (
-    <StatCard
-      label={members.scope === "CLUB" ? "Mitglieder" : "Mitglieder (deine Abteilung)"}
-      value={members.total}
-      compare={memberCompare(members.trend) ?? undefined}
-      href="/mitglieder"
-      icon={<AREA_ICON.mitglieder />}
-      trend={members.trend}
-    />
-  );
-}
-
-export function NextEventsStat({ events }: { events: NonNullable<DashboardData["events"]> }) {
-  return (
-    <StatCard
-      label="Termine in 30 Tagen"
-      value={events.countNext30Days}
-      compare={
-        nextEventCompare(events.nextInDays) ?? {
-          text: "Keine kommenden Termine",
-          tone: "neutral",
-        }
-      }
-      href="/veranstaltungen"
-      icon={<AREA_ICON.veranstaltungen />}
-      // events.weeklyTrend blickt nach vorn (diese Woche zuerst); für die Grafik gedreht, damit wie bei den anderen
-      // Karten die JÜNGSTE (= hier: diese) Woche zuletzt steht und in der Markenfarbe hervorgehoben wird.
-      trend={[...events.weeklyTrend].reverse()}
-      trendVariant="bar"
-    />
-  );
-}
-
-export function FreeShiftsStat({ shifts }: { shifts: NonNullable<DashboardData["shifts"]> }) {
-  return (
-    <StatCard
-      label="Freie Helferplätze"
-      value={shifts.freeSpots}
-      compare={staffingCompare(shifts.staffing.filled, shifts.staffing.required)}
-      href="/helferplanung"
-      icon={<AREA_ICON.helferplanung />}
-      progress={{ value: shifts.staffing.filled, total: shifts.staffing.required }}
-    />
-  );
-}
-
-/** Kompakt für die Kennzahlenkarte: "4,5 Std." statt "4 Std. 30 Min." (die genaue Dauer steht im Hinweis). */
-const compactHours = (minutes: number) =>
-  `${(minutes / 60).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Std.`;
-
-export function HelperHours({ hours }: { hours: NonNullable<DashboardData["shifts"]>["hours"] }) {
-  return (
-    <StatCard
-      label={
-        hours.scope === "ALL" ? `Helferstunden ${hours.year}` : `Meine Helferstunden ${hours.year}`
-      }
-      value={compactHours(hours.minutes)}
-      compare={hoursCompare(hours.trend) ?? undefined}
-      href="/helferplanung/stunden"
-      icon={<AREA_ICON.helferstunden />}
-      trend={hours.trend}
-      trendVariant="bar"
-    />
   );
 }
 

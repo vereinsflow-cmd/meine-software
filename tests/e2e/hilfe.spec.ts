@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { USERS, login, open } from "./helpers";
+import { USERS, login, loginSettled, open, openNavGroup } from "./helpers";
 
 const unique = (prefix: string) => `${prefix} ${Date.now() % 1_000_000}`;
 
@@ -16,12 +16,22 @@ async function as<T>(browser: Browser, email: string, run: (page: Page) => Promi
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Hauptnavigation" }).first();
 
+/**
+ * Klickt „Hilfe & Support“ in der Seitenleiste. In der schmalen Symbolleiste (Standard ab 1024 px) steht der Link im Menü
+ * „Persönlich“ am Kürzel der Person (Knopf z. B. „Persönlich (MM)“) – das Menü erst öffnen.
+ */
+async function openHelpFromNav(page: Page): Promise<void> {
+  await openNavGroup(nav(page), /^Persönlich/);
+  await nav(page).getByRole("link", { name: "Hilfe & Support" }).click();
+}
+
 test.describe("Hilfe & Support – Mitglied", () => {
   test("Menüpunkt, Ansprechpartner und Anleitung sind da; Verwaltungsfunktionen nicht", async ({
     page,
   }) => {
-    await login(page, USERS.mitglied);
-    await nav(page).getByRole("link", { name: "Hilfe & Support" }).click();
+    // Fertig geladen abwarten: Das Menü „Persönlich“ öffnet erst, wenn die Seite hydratisiert ist.
+    await loginSettled(page, USERS.mitglied);
+    await openHelpFromNav(page);
     await expect(page).toHaveURL(/\/hilfe\?von=%2Fdashboard$/); // merkt sich die Seite, von der man kam
     await expect(page.getByRole("heading", { level: 1, name: "Hilfe & Support" })).toBeVisible();
 
@@ -105,9 +115,9 @@ test.describe("Hilfe & Support – Mitglied", () => {
   }) => {
     await login(page, USERS.mitglied);
 
-    // Über die Seitenleiste von einer anderen Seite aus
+    // Über „Persönlich“ in der Seitenleiste von einer anderen Seite aus
     await open(page, "/kalender");
-    await nav(page).getByRole("link", { name: "Hilfe & Support" }).click();
+    await openHelpFromNav(page);
     await expect(page).toHaveURL(/von=%2Fkalender/);
     await page.getByRole("button", { name: "Problem melden" }).click();
     await expect(page.getByRole("dialog").getByText("/kalender")).toBeVisible();
@@ -127,6 +137,9 @@ test.describe("Hilfe & Support – Problem melden und bearbeiten", () => {
     page,
     browser,
   }) => {
+    // Drei Anmeldungen (jede lädt danach das Dashboard) und viele Seitenaufrufe: Auf einem ausgelasteten Rechner reichen die
+    // üblichen 45 s nicht – wie bei den Beitritts-Tests mehr Zeit.
+    test.setTimeout(90_000);
     const subject = unique("E2E Problem");
     const answer = "Wir kümmern uns darum – danke für den Hinweis!";
     const dialogs: string[] = [];
@@ -157,7 +170,7 @@ test.describe("Hilfe & Support – Problem melden und bearbeiten", () => {
       .fill("Ich komme nicht weiter.\n<img src=x onerror=alert(1)> Das Bild fehlt.");
     await dialog.getByRole("button", { name: "Meldung senden" }).click();
     await expect(
-      page.getByText("Danke! Deine Meldung wurde an die Vereinsverwaltung gesendet."),
+      page.getByText("Danke, deine Meldung wurde an die Vereinsverwaltung gesendet."),
     ).toBeVisible();
     await expect(dialog).toHaveCount(0);
 
@@ -229,6 +242,7 @@ test.describe("Hilfe & Support – Problem melden und bearbeiten", () => {
     page,
     browser,
   }) => {
+    test.setTimeout(90_000); // vier Anmeldungen nacheinander (siehe oben)
     for (const email of [USERS.mitglied, USERS.helfer, USERS.vorstand]) {
       await login(page, email);
       await open(page, "/hilfe/meldungen");

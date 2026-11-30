@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { USERS, login } from "./helpers";
+import { USERS, animationsDone, login, open } from "./helpers";
 
 /**
  * Helferplan-Druckansicht auf Smartphone (Pixel 7, 412 px) und Tablet-Breite (820 px): Der Button ist gut
@@ -14,9 +14,12 @@ test.describe("Helferplan drucken – mobil", () => {
     page,
   }) => {
     await login(page, USERS.admin);
-    await page.goto("/helferplanung");
-    const button = page.getByRole("link", { name: "Helferplan drucken" });
+    await open(page, "/helferplanung");
+    // Neben „Neue Schicht“ steckt „Helferplan drucken“ am Handy im Menü „Weitere Aktionen“.
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    const button = page.getByRole("menuitem", { name: "Helferplan drucken" });
     await expect(button).toBeVisible();
+    await animationsDone(page); // das Menü zoomt beim Öffnen von 95 % auf – mitten darin wäre der Eintrag knapp unter 36 px
     const box = (await button.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(36); // gut treffbar (Button-Standardgröße)
 
@@ -26,7 +29,22 @@ test.describe("Helferplan drucken – mobil", () => {
 
     await page.getByRole("checkbox", { name: /Arbeitseinsatz Vereinsheim/ }).check();
     await page.getByRole("button", { name: "Auswahl anwenden" }).click();
-    await expect(page.getByRole("heading", { name: "Arbeitseinsatz Vereinsheim" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Helferplan Arbeitseinsatz Vereinsheim", exact: true }),
+    ).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  test("schmales Smartphone (390 px): Aushang und Anwesenheitsliste laufen nicht über den Bildschirm", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, USERS.admin);
+    await page.goto("/helferplanung/drucken");
+    await expect(
+      page.getByRole("heading", { name: "Helferplan Sommerfest 2026", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("table", { name: /Grillstand/ })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
   });
 
@@ -36,8 +54,10 @@ test.describe("Helferplan drucken – mobil", () => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await login(page, USERS.admin);
     await page.goto("/helferplanung/drucken");
-    await expect(page.getByRole("heading", { name: "TSV Musterstadt 1898 e.V." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sommerfest 2026" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Helferplan Sommerfest 2026", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("article", { name: /Grillstand/ })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
 
     // Von dort lässt sich auch drucken – der Knopf bleibt erreichbar, ohne zu scrollen.

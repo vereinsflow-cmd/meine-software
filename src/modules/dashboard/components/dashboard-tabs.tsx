@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowLeftIcon, ArrowRightIcon, type LucideIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AREA_ICON } from "@/components/shared/area-icons";
 import { cn } from "@/lib/utils";
 import { resolveSwipe, type DashboardTabId } from "../tabs";
 
@@ -14,14 +13,6 @@ export interface DashboardTab {
   /** Vom Server gerenderter Inhalt des Reiters. */
   content: React.ReactNode;
 }
-
-/** Symbole der Reiter: die des Bereichs, dem der Reiter entspricht (wie in der Seitenleiste). */
-const ICON: Record<DashboardTabId, LucideIcon> = {
-  uebersicht: AREA_ICON.dashboard,
-  termine: AREA_ICON.veranstaltungen,
-  mitglieder: AREA_ICON.mitglieder,
-  aktivitaet: AREA_ICON.aufgaben,
-};
 
 interface Fade {
   start: boolean;
@@ -69,7 +60,8 @@ function ownsGesture(target: Element, boundary: Element): boolean {
  * erscheint er sofort. Die Adresse wird per `replaceState` nachgeführt (`?tab=mitglieder`): verlinkbar, Neuladen bleibt darauf,
  * „Zurück“ verlässt das Dashboard statt durch alle Bereiche zu laufen. Wischen ist nur eine Zugabe – jede Funktion geht auch ohne.
  *
- * Die Leiste bleibt beim Scrollen unter der Kopfzeile stehen; ein Strich gleitet unter den aktiven Reiter. Auf schmalen
+ * Die Leiste bleibt beim Scrollen unter der Kopfzeile stehen. Seit 17.10.2026 (Stil der Vorlage „Analytics“) eine runde, helle
+ * Schiene ohne Symbole; eine weiße, runde Fläche gleitet hinter den aktiven Reiter. Auf schmalen
  * Bildschirmen lässt sie sich seitlich wischen (ein Verlauf am Rand zeigt, dass es weitergeht), der gewählte Reiter wird
  * ins Bild geholt. Hat eine Rolle nur einen Bereich,
  * gibt es keine Leiste – nur den Inhalt.
@@ -95,7 +87,7 @@ export function DashboardTabs({
   const previous = tabs[index - 1];
   const next = tabs[index + 1];
 
-  /** Setzt den Strich unter den aktiven Reiter (ohne Zustand: direkt am Element, damit nichts neu gezeichnet werden muss). */
+  /** Setzt die Fläche hinter den aktiven Reiter (ohne Zustand: direkt am Element, damit nichts neu gezeichnet werden muss). */
   const placeLine = useCallback(() => {
     const trigger = list.current?.querySelector<HTMLElement>('[data-state="active"]');
     const marker = line.current;
@@ -105,7 +97,7 @@ export function DashboardTabs({
     marker.style.opacity = "1";
   }, []);
 
-  // Nach jedem Wechsel: Strich verschieben und den Reiter ins Bild holen (schmale Leiste).
+  // Nach jedem Wechsel: Fläche verschieben und den Reiter ins Bild holen (schmale Leiste).
   useEffect(() => {
     placeLine();
     bar.current
@@ -113,7 +105,7 @@ export function DashboardTabs({
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active, placeLine]);
 
-  // Erste Platzierung ohne Übergang (der Strich soll nicht von links „hereinfahren“), danach gleitet er.
+  // Erste Platzierung ohne Übergang (die Fläche soll nicht von links „hereinfahren“), danach gleitet sie.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       if (line.current) line.current.style.transition = "";
@@ -132,7 +124,7 @@ export function DashboardTabs({
     );
   }, []);
 
-  // Ändert sich die Breite (Fenster, Schrift), stimmen die Lage des Strichs und der Verlauf am Rand sonst nicht mehr.
+  // Ändert sich die Breite (Fenster, Schrift), stimmen die Lage der Fläche und der Verlauf am Rand sonst nicht mehr.
   useEffect(() => {
     const element = list.current;
     const scroller = bar.current;
@@ -187,8 +179,8 @@ export function DashboardTabs({
     direction === null
       ? undefined
       : direction === "next"
-        ? "motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in motion-safe:slide-in-from-right-6"
-        : "motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in motion-safe:slide-in-from-left-6";
+        ? "motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-right-2"
+        : "motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-left-2";
 
   return (
     <Tabs
@@ -197,49 +189,50 @@ export function DashboardTabs({
       onValueChange={(value) => select(value as DashboardTabId)}
       className="scroll-mt-[calc(4rem+var(--safe-top))] gap-6"
     >
-      {/* Leiste: bleibt beim Scrollen unter der Kopfzeile stehen (`sticky`), leicht durchscheinend. Auf kleinen Bildschirmen
-          reicht sie bis an den Rand (negativer Rand = Seitenrand) und lässt sich wischen, ab `lg` passt sie in den Inhalt.
-          Läuft sie seitlich weiter, blendet die innere, scrollende Fläche zum Rand hin aus (Hinweis „hier geht es weiter“) –
-          Grund, Rahmen und Schatten sitzen außen und bleiben davon unberührt. `scroll-px-12` hält den gewählten Reiter beim
-          Hereinholen aus dem Verlauf heraus. */}
-      <div className="sticky top-(--app-header-offset) z-20 -mx-4 border-b bg-background/95 shadow-[0_1px_3px_-1px_rgb(0_0_0/0.08)] backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:-mx-6 lg:mx-0 dark:shadow-none">
+      {/* Leiste: bleibt beim Scrollen unter der Kopfzeile stehen (`sticky`) und schwebt dann als Leiste über dem Inhalt
+          (hell deckend, damit die gedämpfte Schrift auch über den farbigen Kennzahlen lesbar bleibt). Auf kleinen Bildschirmen
+          reicht der Bereich bis an den Rand (negativer Rand = Seitenrand) und lässt sich wischen; ab `lg` ist er nur so breit wie
+          die Schiene – daneben bleibt der Inhalt anklickbar. Läuft die Schiene seitlich weiter, blendet die scrollende Fläche zum
+          Rand hin aus (Hinweis „hier geht es weiter“). `scroll-px-12` hält den gewählten Reiter beim Hereinholen aus dem Verlauf
+          heraus; der kleine Innenabstand der scrollenden Fläche lässt Rand und Schatten der Schiene sichtbar. Am Handy und auf
+          Touchgeräten ist die Schiene etwas höher – jeder Reiter mindestens 44 px, gut mit dem Finger zu treffen. */}
+      <div className="sticky top-(--app-header-offset) z-20 -mx-4 sm:-mx-6 lg:mx-0 lg:w-fit">
         <div
           ref={bar}
           onScroll={updateFade}
           data-fade={
             fade.start && fade.end ? "both" : fade.start ? "start" : fade.end ? "end" : undefined
           }
-          className="scroll-px-12 overflow-x-auto px-4 sm:px-6 lg:px-0"
+          className="scroll-px-12 overflow-x-auto px-4 py-1 sm:px-6 lg:-mx-1 lg:px-1"
           style={{ maskImage: fadeMask(fade) }}
         >
           <TabsList
             ref={list}
             variant="line"
             aria-label="Bereiche des Dashboards"
-            className="relative w-max gap-1 p-0 group-data-horizontal/tabs:h-12"
+            className="relative isolate w-max gap-1 bg-muted/90 p-1 shadow-sm ring-1 ring-foreground/5 backdrop-blur-md group-data-horizontal/tabs:h-12 data-[variant=line]:rounded-full max-sm:group-data-horizontal/tabs:h-13 dark:bg-muted/90 dark:ring-foreground/10 pointer-coarse:group-data-horizontal/tabs:h-13"
           >
             {/* `transition-colors` statt `transition-all`: Die fette Schrift des gewählten Reiters darf nicht einblenden. Sonst wächst
                 der Reiter erst nach dem Hereinholen – die Leiste bliebe ein paar Pixel vor dem Ende stehen, und der Verlauf am
                 rechten Rand bliebe sichtbar (besonders bei Schriften mit festen Schnitten, z. B. unter Linux). */}
             {tabs.map((tab) => {
-              const Icon = ICON[tab.id];
               return (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="h-full flex-none gap-2 rounded-none px-3.5 text-base font-medium text-muted-foreground transition-colors after:hidden hover:text-foreground dark:text-muted-foreground data-active:font-semibold data-active:text-primary dark:data-active:text-primary"
+                  className="h-full flex-none gap-2 rounded-full px-4 text-[0.95rem] font-medium text-muted-foreground transition-colors after:hidden hover:text-foreground dark:text-muted-foreground data-active:font-semibold data-active:text-foreground dark:data-active:text-foreground"
                 >
-                  <Icon className="hidden xl:block" aria-hidden="true" />
                   {tab.label}
                 </TabsTrigger>
               );
             })}
-            {/* Der gleitende Strich unter dem aktiven Reiter (rein optisch). Bis zur ersten Messung unsichtbar und ohne Übergang. */}
+            {/* Die gleitende Fläche hinter dem aktiven Reiter (rein optisch; wie der gewählte Eintrag der Umschaltleisten: hell eine
+                Kachel in Kartenfarbe, dunkel eine hellere Kachel mit feinem Rand). Bis zur ersten Messung unsichtbar und ohne Übergang. */}
             <span
               ref={line}
               data-slot="tab-indicator"
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-primary opacity-0 transition-[transform,width] duration-300 ease-out motion-reduce:transition-none"
+              className="pointer-events-none absolute inset-y-1 left-0 -z-10 rounded-full bg-card opacity-0 shadow-sm transition-[transform,width] duration-200 ease-out motion-reduce:transition-none dark:bg-foreground/15 dark:shadow-none dark:inset-ring-1 dark:inset-ring-foreground/20"
               style={{ transition: "none" }}
             />
           </TabsList>
@@ -247,9 +240,11 @@ export function DashboardTabs({
       </div>
 
       {/* Bereich mit Wischgeste: senkrechtes Scrollen und Zoomen bleiben dem Browser, waagerechtes Wischen blättert.
-          `overflow-x-clip` (mit ausgleichendem Rand) verhindert, dass der hereingleitende Bereich einen seitlichen Balken erzeugt. */}
+          `overflow-x-clip` (mit ausgleichendem Rand) verhindert, dass der hereingleitende Bereich einen seitlichen Balken erzeugt.
+          Unter `lg` reicht der Rand bis an den Bildschirm (Seitenrand), damit das Kennzahlen-Karussell und der Schein unter seinen
+          Karten nicht vorher abgeschnitten werden. */}
       <div
-        className="-mx-1.5 touch-pan-y touch-pinch-zoom overflow-x-clip px-1.5"
+        className="-mx-4 touch-pan-y touch-pinch-zoom overflow-x-clip px-4 sm:-mx-6 sm:px-6 lg:-mx-1.5 lg:px-1.5"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {

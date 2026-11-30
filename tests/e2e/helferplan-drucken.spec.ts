@@ -1,13 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { violations } from "./axe";
+import { seedDay } from "./dates";
 import { USERS, login } from "./helpers";
 
 /**
  * Druckansicht des Helferplans (`/helferplanung/drucken`): erreichbar über einen gut sichtbaren Button, mit
- * Veranstaltungen-/Zeitraum-/Schichten-Filtern, und beim Drucken selbst ohne Menü/Formular. Nutzt die Seed-Daten der
- * E2E-Datenbank (Sommerfest 2026 mit mehreren Schichten, Arbeitseinsatz Vereinsheim mit einer noch unbesetzten
- * Schicht „Malerarbeiten“) – verändert nichts, daher keine Aufräumschritte nötig.
+ * Veranstaltungen-/Zeitraum-/Schichten-Filtern, und beim Drucken selbst ohne Menü/Formular. Je Veranstaltung ein Aushang
+ * („Helferplan …“, Liste mit Schreiblinien) und eine Anwesenheitsliste (seit 03.10.2026). Nutzt die Seed-Daten der
+ * E2E-Datenbank (Sommerfest 2026 mit mehreren Schichten, Arbeitseinsatz Vereinsheim mit einer noch unbesetzten Schicht
+ * „Malerarbeiten“) – verändert nichts, daher keine Aufräumschritte nötig.
  */
+
+/** Überschrift des Aushangs bzw. der Anwesenheitsliste einer Veranstaltung (genau, sonst träfe „Sommerfest 2026“ beide). */
+const notice = (page: Page, title: string) =>
+  page.getByRole("heading", { name: `Helferplan ${title}`, exact: true });
+const attendance = (page: Page, title: string) =>
+  page.getByRole("heading", { name: `Anwesenheitsliste ${title}`, exact: true });
 
 test.describe("Helferplan drucken", () => {
   test("gut sichtbarer Button auf der Helferplanungs-Übersicht führt zur Druckansicht", async ({
@@ -22,33 +30,87 @@ test.describe("Helferplan drucken", () => {
     await expect(page).toHaveURL(/\/helferplanung\/drucken$/);
   });
 
-  test("zeigt ohne Auswahl alle kommenden Veranstaltungen mit Helferbedarf, samt Vereinsname und Ort", async ({
+  test("zeigt ohne Auswahl alle kommenden Veranstaltungen mit Helferbedarf: je ein Aushang und eine Anwesenheitsliste", async ({
     page,
   }) => {
     await login(page, USERS.admin);
     await page.goto("/helferplanung/drucken");
-    await expect(page.getByRole("heading", { name: "TSV Musterstadt 1898 e.V." })).toBeVisible();
-    // Texte im Hauptbereich suchen (siehe unten: unsichtbare Kopie der gestreamten Seite außerhalb davon)
-    const main = page.getByRole("main");
-    await expect(main.getByText("Helferplan", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sommerfest 2026" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Arbeitseinsatz Vereinsheim" })).toBeVisible();
-    await expect(main.getByText(/Erstellt am \d{2}\.\d{2}\.\d{4}/)).toBeVisible();
+    // Im Ausdruck suchen (Solange React die gestreamte Seite noch nicht eingeblendet hat, liegt eine unsichtbare Kopie
+    // außerhalb des Hauptbereichs – die darf nicht als zweiter Treffer zählen.)
+    const printout = page.getByRole("main").locator("#helferplan-ausdruck");
+    await expect(notice(page, "Sommerfest 2026")).toBeVisible();
+    await expect(notice(page, "Arbeitseinsatz Vereinsheim")).toBeVisible();
+    await expect(attendance(page, "Sommerfest 2026")).toBeVisible();
+    // Die Vorschau deutet Kopf- und Fußzeile des Papiers an (Vereinsname, „Helferplan“, Erstellungsdatum).
+    await expect(
+      printout.getByText("TSV Musterstadt 1898 e.V.", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(printout.getByText("Helferplan", { exact: true }).first()).toBeVisible();
+    await expect(printout.getByText(/Erstellt am \d{2}\.\d{2}\.\d{4}/).first()).toBeVisible();
+
+    // Hinweis mit der Zahl freier Plätze und dem Ansprechpartner (im Seed als Mitglied gewählt); Mindestalter als Satz.
+    const sommerfest = page.getByRole("region", { name: "Helferplan Sommerfest 2026" });
+    await expect(
+      sommerfest.getByText(/Es sind noch \d+ Plätze frei\. Fragen an Bernd Vorstand\./),
+    ).toBeVisible();
+    await expect(sommerfest.getByRole("article", { name: /Grillstand/ })).toContainText(
+      "Ab 18 Jahren.",
+    );
+    await expect(
+      sommerfest.getByText(/Liste bitte nach der Veranstaltung an Bernd Vorstand/),
+    ).toBeVisible();
+    // Je Veranstaltung ein Aushang und eine Anwesenheitsliste.
+    const events = await printout.getByRole("region").count();
+    await expect(
+      page.getByRole("main").getByText(`· ${events} Aushänge und ${events} Anwesenheitslisten`),
+    ).toBeVisible();
   });
 
-  test("eine Schicht ohne Helfer zeigt deutlich „Noch nicht besetzt“, freie Plätze stehen als „— frei —“", async ({
+  test("eine Schicht ohne Helfer sagt es deutlich und hat leere Schreiblinien; die Anwesenheitsliste leere Zeilen", async ({
     page,
   }) => {
     await login(page, USERS.admin);
     await page.goto("/helferplanung/drucken");
-    // Im Hauptbereich suchen: Solange React die gestreamte Seite noch nicht eingeblendet hat, liegt eine unsichtbare
-    // Kopie außerhalb davon (`<div hidden id="S:0">`) – die darf nicht als zweiter Treffer zählen.
     const main = page.getByRole("main");
-    const malerarbeiten = main.getByText("Malerarbeiten", { exact: false });
-    await expect(malerarbeiten).toBeVisible();
-    const section = main.locator("h3", { hasText: "Malerarbeiten" }).locator("xpath=..");
-    await expect(section).toContainText("Noch nicht besetzt");
-    await expect(section.getByText("— frei —").first()).toBeVisible();
+    const block = main.getByRole("article", { name: /Malerarbeiten/ });
+    await expect(block).toBeVisible();
+    await expect(block).toContainText("Hier hat sich noch niemand eingetragen.");
+    // Schreiblinien sind für Screenreader als „frei“ beschriftet.
+    await expect(block.getByRole("listitem").first()).toHaveText("frei");
+
+    const table = main.getByRole("table", { name: /Malerarbeiten/ });
+    await expect(table.getByRole("cell", { name: "frei", exact: true }).first()).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "Anwesend" })).toHaveCount(1);
+  });
+
+  test("„Was drucken?“: nur den Aushang oder nur die Anwesenheitsliste", async ({ page }) => {
+    await login(page, USERS.admin);
+    await page.goto("/helferplanung/drucken");
+    const main = page.getByRole("main");
+    await page.getByRole("radio", { name: "Nur Aushang" }).check();
+    await page.getByRole("button", { name: "Auswahl anwenden" }).click();
+    await expect(page).toHaveURL(/inhalt=aushang/);
+    await expect(notice(page, "Sommerfest 2026")).toBeVisible();
+    await expect(main.getByRole("heading", { name: /Anwesenheitsliste/ })).toHaveCount(0);
+    const events = await page
+      .getByRole("main")
+      .locator("#helferplan-ausdruck")
+      .getByRole("region")
+      .count();
+    await expect(
+      main.getByText(`· ${events} ${events === 1 ? "Aushang" : "Aushänge"}`),
+    ).toBeVisible();
+
+    await page.getByRole("radio", { name: "Nur Anwesenheitsliste" }).check();
+    await page.getByRole("button", { name: "Auswahl anwenden" }).click();
+    await expect(page).toHaveURL(/inhalt=anwesenheit/);
+    // Ohne Aushang benennt die Liste selbst den Abschnitt der Veranstaltung.
+    await expect(
+      page.getByRole("region", { name: "Anwesenheitsliste Sommerfest 2026" }),
+    ).toBeVisible();
+    // Erst prüfen, wenn die neue Ansicht da ist – sonst wäre „nicht vorhanden“ schon vor dem Laden wahr.
+    await expect(main.getByRole("heading", { name: /^Helferplan Sommerfest/ })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: "Nur Anwesenheitsliste" })).toBeChecked();
   });
 
   test("Veranstaltungen lassen sich gezielt auswählen – nur die angehakte erscheint", async ({
@@ -58,23 +120,20 @@ test.describe("Helferplan drucken", () => {
     await page.goto("/helferplanung/drucken");
     await page.getByRole("checkbox", { name: /Arbeitseinsatz Vereinsheim/ }).check();
     await page.getByRole("button", { name: "Auswahl anwenden" }).click();
-    await expect(page.getByRole("heading", { name: "Arbeitseinsatz Vereinsheim" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sommerfest 2026" })).toHaveCount(0);
+    await expect(notice(page, "Arbeitseinsatz Vereinsheim")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Sommerfest 2026/ })).toHaveCount(0);
   });
 
   test("Zeitraum grenzt die Veranstaltungen ein", async ({ page }) => {
     await login(page, USERS.admin);
     await page.goto("/helferplanung/drucken");
-    // Seed: Arbeitseinsatz am nächsten Samstag (in 1–7 Tagen), Sommerfest eine Woche später (in 8–14 Tagen).
-    // „Bis“ in 7 Tagen (einschließlich) trennt beide an jedem Wochentag – auch samstags, wenn der Arbeitseinsatz
-    // erst in genau 7 Tagen ist. Gerechnet in Berliner Zeit wie im Seed.
-    const bis = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("sv-SE", {
-      timeZone: "Europe/Berlin",
-    });
-    await page.getByLabel("Bis").fill(bis);
+    // Seed: Arbeitseinsatz am nächsten Samstag (1–7 Tage nach dem Tag des Seeds), Sommerfest eine Woche später (8–14 Tage
+    // danach). „Bis“ 7 Tage nach dem Seed (einschließlich) trennt beide an jedem Wochentag – auch samstags, wenn der
+    // Arbeitseinsatz erst in genau 7 Tagen ist.
+    await page.getByLabel("Bis").fill(seedDay(7));
     await page.getByRole("button", { name: "Auswahl anwenden" }).click();
-    await expect(page.getByRole("heading", { name: "Arbeitseinsatz Vereinsheim" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sommerfest 2026" })).toHaveCount(0);
+    await expect(notice(page, "Arbeitseinsatz Vereinsheim")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Sommerfest 2026/ })).toHaveCount(0);
   });
 
   test("„Nur freie Plätze“ blendet voll besetzte Schichten aus", async ({ page }) => {
@@ -127,12 +186,12 @@ test.describe("Helferplan drucken", () => {
       .first()
       .click();
     await expect(
-      page.getByRole("heading", { level: 1, name: /Helferplan: Sommerfest 2026/ }),
+      page.getByRole("heading", { level: 1, name: "Sommerfest 2026", exact: true }),
     ).toBeVisible();
     await page.getByRole("link", { name: "Drucken" }).click();
     await expect(page).toHaveURL(/\/helferplanung\/drucken\?event=/);
-    await expect(page.getByRole("heading", { name: "Sommerfest 2026" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Arbeitseinsatz Vereinsheim" })).toHaveCount(0);
+    await expect(notice(page, "Sommerfest 2026")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Arbeitseinsatz Vereinsheim/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Zurück zum Helferplan" })).toBeVisible();
   });
 
@@ -146,9 +205,15 @@ test.describe("Helferplan drucken", () => {
     await expect(page.getByRole("button", { name: "Drucken" })).toBeHidden();
     await expect(page.getByRole("search", { name: "Ausdruck eingrenzen" })).toBeHidden();
     await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toBeHidden();
-    // Der eigentliche Ausdruck bleibt sichtbar.
-    await expect(page.getByRole("heading", { name: "TSV Musterstadt 1898 e.V." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sommerfest 2026" })).toBeVisible();
+    await expect(page.getByRole("main").getByText(/^Vorschau ·/)).toBeHidden();
+    // Der eigentliche Ausdruck bleibt sichtbar; die angedeutete Kopf- und Fußzeile kommt beim Drucken aus `@page`.
+    const printout = page.getByRole("main").locator("#helferplan-ausdruck");
+    await expect(notice(page, "Sommerfest 2026")).toBeVisible();
+    await expect(attendance(page, "Sommerfest 2026")).toBeVisible();
+    await expect(
+      printout.getByText("TSV Musterstadt 1898 e.V.", { exact: true }).first(),
+    ).toBeHidden();
+    await expect(printout.getByText(/Erstellt am/).first()).toBeHidden();
   });
 
   test("enthält keine Kontaktdaten der Helfer und keine Bedienelemente in den Ergebniszeilen", async ({
@@ -156,9 +221,13 @@ test.describe("Helferplan drucken", () => {
   }) => {
     await login(page, USERS.admin);
     await page.goto("/helferplanung/drucken");
-    const printout = page.locator("#helferplan-ausdruck");
+    const printout = page.getByRole("main").locator("#helferplan-ausdruck");
+    await expect(notice(page, "Sommerfest 2026")).toBeVisible();
     await expect(printout.getByRole("button")).toHaveCount(0);
     await expect(printout.getByRole("link")).toHaveCount(0);
+    // Keine E-Mail-Adressen der Helfer (Seed: …@demo-verein.local), obwohl ihre Namen draufstehen.
+    await expect(printout.getByText("Hans Helfer").first()).toBeVisible();
+    expect(await printout.textContent()).not.toContain("@demo-verein.local");
   });
 
   test("ohne kommende Schichten in der gewählten Auswahl: freundlicher Hinweis statt leerer Seite", async ({

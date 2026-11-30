@@ -11,10 +11,14 @@ import {
   getShiftForEdit,
   getStaffingOverview,
   listAssignableMembers,
+  listEventsForNewShift,
   listMyAssignments,
   listOpenShifts,
   listShiftPlanForPrint,
   listShiftsForEvent,
+  listUpcomingShiftPlans,
+  mayCreateShifts,
+  NEW_SHIFT_EVENTS_MAX,
   recordHours,
   signOut,
   signUp,
@@ -501,6 +505,36 @@ describe("Zuweisen durch Veranstalter", () => {
     expect(actions).toEqual(["shift.created", "shift.assigned", "shift.unassigned"]);
   });
 
+  it("„Rückgängig“ nach dem Austragen: wieder eingetragen, am alten Platz und ohne doppelte Nachricht", async () => {
+    const { ctx, event, people } = await setup();
+    const { id } = await createShift(ctx.board, event.id, shiftInput());
+    const maria = people.member;
+    await assignMember(ctx.board, { shiftId: id, memberId: maria.member.id });
+    await assignMember(ctx.board, { shiftId: id, memberId: people.helper.member.id });
+
+    await unassignMember(ctx.board, { shiftId: id, memberId: maria.member.id });
+    await assignMember(ctx.board, { shiftId: id, memberId: maria.member.id }, { undo: true });
+    // Die Nachricht „ausgetragen“ (noch ohne E-Mail) ist zurückgenommen, eine neue gibt es nicht.
+    expect((await notes(maria.user.id)).map((n) => n.type)).toEqual(["SHIFT_ASSIGNED"]);
+    const plan = await listShiftsForEvent(ctx.board, event.id);
+    expect(plan.shifts[0]!.assignments.map((a) => a.memberId)).toEqual([
+      maria.member.id,
+      people.helper.member.id,
+    ]);
+
+    // Hat sie die Nachricht schon gelesen, erfährt sie auch, dass sie wieder eingeteilt ist.
+    await unassignMember(ctx.board, { shiftId: id, memberId: maria.member.id });
+    await prisma.notification.updateMany({
+      where: { userId: maria.user.id, type: "SHIFT_CANCELLED" },
+      data: { readAt: new Date() },
+    });
+    await assignMember(ctx.board, { shiftId: id, memberId: maria.member.id }, { undo: true });
+    expect((await notes(maria.user.id)).map((n) => n.type)).toEqual([
+      "SHIFT_ASSIGNED",
+      "SHIFT_ASSIGNED",
+    ]);
+  });
+
   it("überschreitet die Helferzahl auch für Veranstalter nicht", async () => {
     const { ctx, event, people } = await setup();
     const { id } = await createShift(ctx.board, event.id, shiftInput({ requiredCount: 1 }));
@@ -671,6 +705,85 @@ describe("Helferstunden", () => {
   });
 });
 
+describe("Helferplan: was geht wann", () => {
+  it("kennt vorbeie Schichten; Zuweisen nur, wo es geht; Löschen nicht mehr nach Beginn mit Helfern", async () => {
+    const { ctx, club, event, people } = await setup();
+    const past = await createShiftRow(club.id, event.id, {
+      title: "Aufbau",
+      startsAt: new Date(Date.now() - 4 * H),
+      endsAt: new Date(Date.now() - H),
+      requiredCount: 3,
+    });
+    await prisma.shiftAssignment.create({
+      data: { clubId: club.id, shiftId: past.id, memberId: people.helper.member.id },
+    });
+    const emptyPast = await createShiftRow(club.id, event.id, {
+      title: "Kasse",
+      startsAt: new Date(Date.now() - 3 * H),
+      endsAt: new Date(Date.now() - 2 * H),
+    });
+    const full = await createShiftRow(club.id, event.id, { title: "Voll", requiredCount: 1 });
+    await assignMember(ctx.board, { shiftId: full.id, memberId: people.helper2.member.id });
+    await createShiftRow(club.id, event.id, {
+      title: "Offen",
+      startsAt: new Date(Date.now() + 60 * H),
+    });
+
+    const byTitle = async (c = ctx.board) =>
+      new Map((await listShiftsForEvent(c, event.id)).shifts.map((s) => [s.title, s]));
+    const plan = await byTitle();
+    expect(plan.get("Aufbau")).toMatchObject({
+      ended: true,
+      started: true,
+      can: { assign: true, assignMore: false, delete: false },
+    });
+    expect(plan.get("Voll")).toMatchObject({ ended: false, can: { assignMore: false } });
+    expect(plan.get("Offen")).toMatchObject({
+      ended: false,
+      can: { assignMore: true, delete: true },
+    });
+    expect(plan.get("Kasse")).toMatchObject({ can: { delete: true } }); // begonnen, aber ohne Helfer
+
+    await expect(deleteShift(ctx.board, past.id)).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringContaining("Helferstunden erhalten"),
+    });
+    await deleteShift(ctx.board, emptyPast.id);
+
+    // Entwurf: niemand lässt sich zuweisen (im Dialog wäre jede Person gesperrt).
+    await prisma.event.update({ where: { id: event.id }, data: { status: "DRAFT" } });
+    expect((await byTitle()).get("Offen")).toMatchObject({ can: { assignMore: false } });
+    await prisma.event.update({ where: { id: event.id }, data: { status: "PUBLISHED" } });
+
+    // Abgesagte Schicht: kein „Austragen“ mehr für die Eingetragene.
+    await prisma.eventShift.update({ where: { id: full.id }, data: { status: "CANCELLED" } });
+    expect((await byTitle(ctx.helper2)).get("Voll")).toMatchObject({ can: { signOut: false } });
+  });
+
+  it("Meine Einsätze: nur veröffentlichte und abgeschlossene Veranstaltungen; die Übersicht zählt beendete Schichten", async () => {
+    const { ctx, club, event } = await setup();
+    const { id } = await createShift(ctx.board, event.id, shiftInput());
+    await signUp(ctx.helper, id);
+    expect((await listMyAssignments(ctx.helper)).map((a) => a.title)).toEqual(["Getränkestand"]);
+    for (const status of ["DRAFT", "ARCHIVED"] as const) {
+      await prisma.event.update({ where: { id: event.id }, data: { status } });
+      expect(await listMyAssignments(ctx.helper)).toEqual([]);
+    }
+    await prisma.event.update({ where: { id: event.id }, data: { status: "PUBLISHED" } });
+
+    await createShiftRow(club.id, event.id, {
+      title: "Aufbau",
+      startsAt: new Date(Date.now() - 4 * H),
+      endsAt: new Date(Date.now() - H),
+    });
+    const plans = await listUpcomingShiftPlans(ctx.board);
+    expect(plans.find((p) => p.eventId === event.id)).toMatchObject({
+      endedShifts: 1,
+      shifts: [expect.objectContaining({ title: "Getränkestand" })],
+    });
+  });
+});
+
 describe("Übersichten und Export", () => {
   it("Besetzungsübersicht und offene Schichten zeigen Warnstufen; Abgesagte und Volle fehlen", async () => {
     const { ctx, club, event } = await setup();
@@ -715,6 +828,72 @@ describe("Übersichten und Export", () => {
       health: { fill: "EMPTY", urgency: "CRITICAL", freeSpots: 2 },
       signup: { allowed: true },
     });
+  });
+
+  it("Planungsübersicht: je Veranstaltung alle Schichten mit Besetzung, eigener Eintragung und Rechten; Summen wie die Besetzungsübersicht", async () => {
+    const { ctx, club, event, fussball } = await setup();
+    const soon = await createEventRow(club.id, {
+      title: "Morgen-Event",
+      startsAt: new Date(Date.now() + 24 * H),
+      endsAt: new Date(Date.now() + 30 * H),
+      departmentId: fussball.id,
+    });
+    const full = await createShiftRow(club.id, soon.id, {
+      title: "Voll",
+      startsAt: new Date(Date.now() + 25 * H),
+      endsAt: new Date(Date.now() + 28 * H),
+      requiredCount: 1,
+    });
+    const closed = await createShiftRow(club.id, soon.id, {
+      title: "Geschlossen",
+      startsAt: new Date(Date.now() + 26 * H),
+      endsAt: new Date(Date.now() + 28 * H),
+      requiredCount: 2,
+    });
+    await prisma.eventShift.update({ where: { id: closed.id }, data: { status: "CLOSED" } });
+    await createShift(ctx.board, event.id, shiftInput({ title: "Später", requiredCount: 2 }));
+    await signUp(ctx.helper, full.id);
+
+    const plans = await listUpcomingShiftPlans(ctx.helper);
+    expect(plans.map((p) => p.title)).toEqual(["Morgen-Event", "Sommerfest"]); // nach Datum
+    const morgen = plans[0]!;
+    expect(morgen).toMatchObject({
+      required: 3,
+      filled: 1,
+      signupFreeSpots: 0, // „Geschlossen“ zählt nicht zum Eintragen
+      canAssign: false,
+      canManage: false,
+    });
+    expect(morgen.shifts.map((s) => s.title)).toEqual(["Voll", "Geschlossen"]);
+    expect(morgen.shifts[0]).toMatchObject({
+      filled: 1,
+      mine: { assignmentId: expect.any(String) },
+      health: { fill: "FULL" },
+      signup: { allowed: false },
+    });
+    expect(morgen.shifts[1]).toMatchObject({
+      status: "CLOSED",
+      mine: null,
+      health: { fill: "EMPTY", urgency: "CRITICAL", freeSpots: 2 },
+      signup: { allowed: false, reason: expect.stringContaining("geschlossen") },
+    });
+    expect(plans[1]).toMatchObject({ signupFreeSpots: 2 });
+    expect(plans[1]!.shifts[0]).toMatchObject({ title: "Später", signup: { allowed: true } });
+
+    // Rechte je Veranstaltung: Die Abteilungsleitung (Fußball) darf beim Morgen-Event zuweisen, beim Sommerfest nicht.
+    const lead = await listUpcomingShiftPlans(ctx.lead);
+    expect(lead.find((p) => p.title === "Morgen-Event")).toMatchObject({ canAssign: true });
+    expect(lead.find((p) => p.title === "Sommerfest")).toMatchObject({ canAssign: false });
+
+    // Dieselben Summen wie die Besetzungsübersicht des Dashboards
+    const overview = await getStaffingOverview(ctx.board);
+    for (const plan of await listUpcomingShiftPlans(ctx.board)) {
+      expect(overview.find((e) => e.eventId === plan.eventId)).toMatchObject({
+        required: plan.required,
+        filled: plan.filled,
+        shifts: plan.shifts.length,
+      });
+    }
   });
 
   it("offene Schichten zeigen dem Benutzer, warum eine Eintragung nicht geht", async () => {
@@ -836,8 +1015,33 @@ describe("Ausdruck: Helferplan über mehrere Veranstaltungen", () => {
       filled: 0,
       requiredCount: 1,
       helperNames: [],
-      fillLabel: "Unbesetzt",
+      closed: false,
+      minAge: null,
     });
+  });
+
+  it("geschlossene Schichten und Mindestalter sind erkennbar; der Ansprechpartner kommt auch aus der Mitgliederliste", async () => {
+    const { ctx, event, people } = await printSetup();
+    const grill = await createShift(
+      ctx.board,
+      event.id,
+      shiftInput({ title: "Grill", requiredCount: 2 }),
+    );
+    await prisma.eventShift.update({
+      where: { id: grill.id },
+      data: { status: "CLOSED", minAge: 18 },
+    });
+    // Wie auf der Veranstaltungsseite: Das gewählte Mitglied geht vor einem frei eingetragenen Namen.
+    await prisma.event.update({
+      where: { id: event.id },
+      data: { contactMemberId: people.board.member.id, contactName: "Alter Name" },
+    });
+
+    const [plan] = await listShiftPlanForPrint(ctx.board, { eventIds: [event.id] });
+    expect(plan!.contactName).toBe(
+      `${people.board.member.firstName} ${people.board.member.lastName}`,
+    );
+    expect(plan!.shifts[0]).toMatchObject({ title: "Grill", closed: true, minAge: 18 });
   });
 
   it("ohne Auswahl: nur Kommendes – vergangene, Entwurfs- und abgesagte Veranstaltungen fehlen", async () => {
@@ -965,5 +1169,171 @@ describe("Mandantentrennung in der Helferplanung", () => {
       b.event.id,
     );
     expect((await listOpenShifts(a.ctx.helper)).map((s) => s.shiftId)).not.toContain(shift.id);
+  });
+});
+
+describe("Neue Schicht: Auswahl der Veranstaltung (Übersicht)", () => {
+  /** Kommende Veranstaltungen in allen Lagen – der Fixtures-Sommerfest (in 10 Tagen, vereinsweit) kommt dazu. */
+  async function events(club: { id: string }, fussball: { id: string }, handball: { id: string }) {
+    const at = (days: number, time: string) => parseBerlinDateTime(inDays(days), time)!;
+    const make = (title: string, days: number, extra: Parameters<typeof createEventRow>[1] = {}) =>
+      createEventRow(club.id, {
+        title,
+        startsAt: at(days, "18:00"),
+        endsAt: at(days, "20:00"),
+        ...extra,
+      });
+    const training = await make("Training", 3, { departmentId: fussball.id });
+    const trainingDraft = await make("Turnier (Entwurf)", 20, {
+      departmentId: fussball.id,
+      status: "DRAFT",
+    });
+    const handballGame = await make("Handballspiel", 5, { departmentId: handball.id });
+    const handballDraft = await make("Handball-Entwurf", 6, {
+      departmentId: handball.id,
+      status: "DRAFT",
+    });
+    const cancelled = await make("Abgesagtes Fest", 4, { status: "CANCELLED" });
+    const archived = await make("Archiviertes Fest", 7, { status: "ARCHIVED" });
+    const past = await make("Vorbei", -2, { departmentId: fussball.id });
+    const deleted = await make("Gelöscht", 8);
+    await prisma.event.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } });
+    // Läuft gerade (begann gestern, endet morgen) – zählt noch als kommend.
+    const running = await createEventRow(club.id, {
+      title: "Zeltlager",
+      startsAt: at(-1, "10:00"),
+      endsAt: at(1, "16:00"),
+      departmentId: fussball.id,
+    });
+    // Abgeschlossen, aber noch nicht vorbei (früh abgeschlossen): `createShift` erlaubt sie – die Auswahl also auch.
+    const completed = await make("Früh abgeschlossen", 2);
+    await prisma.event.update({ where: { id: completed.id }, data: { status: "COMPLETED" } });
+    return {
+      training,
+      trainingDraft,
+      handballGame,
+      handballDraft,
+      cancelled,
+      archived,
+      past,
+      deleted,
+      running,
+      completed,
+    };
+  }
+
+  it("Vorstand: alle kommenden außer abgesagten und archivierten (auch Entwürfe), nach Beginn sortiert, mit Schichtzahl", async () => {
+    const { ctx, club, event, fussball, handball } = await setup();
+    const e = await events(club, fussball, handball);
+    await createShiftRow(club.id, event.id, { title: "Aufbau" });
+    const cancelledShift = await createShiftRow(club.id, event.id, { title: "Abgesagt" });
+    await prisma.eventShift.update({
+      where: { id: cancelledShift.id },
+      data: { status: "CANCELLED" },
+    });
+
+    expect(mayCreateShifts(ctx.board)).toBe(true);
+    const { events: list, more } = await listEventsForNewShift(ctx.board);
+    expect(more).toBe(false);
+    expect(list.map((item) => item.title)).toEqual([
+      "Zeltlager",
+      "Früh abgeschlossen",
+      "Training",
+      "Handballspiel",
+      "Handball-Entwurf",
+      "Sommerfest",
+      "Turnier (Entwurf)",
+    ]);
+    const fest = list.find((item) => item.id === event.id)!;
+    expect(fest).toMatchObject({ status: "PUBLISHED", shifts: 1, departmentName: null });
+    expect(list.find((item) => item.id === e.training.id)).toMatchObject({
+      departmentName: "Fußball",
+      shifts: 0,
+    });
+
+    // Dieselbe Regel wie `createShift`: Was angeboten wird, lässt sich anlegen – was fehlt (abgesagt, archiviert), nicht.
+    for (const item of list) {
+      await expect(createShift(ctx.board, item.id, shiftInput())).resolves.toHaveProperty("id");
+    }
+    for (const missing of [e.cancelled, e.archived]) {
+      await expect(createShift(ctx.board, missing.id, shiftInput())).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      expect((await listShiftsForEvent(ctx.board, missing.id)).canCreate).toBe(false);
+    }
+    expect((await listShiftsForEvent(ctx.board, event.id)).canCreate).toBe(true);
+  });
+
+  it("Abteilungsleitung: nur Veranstaltungen ihrer Abteilung (auch deren Entwürfe); ohne geleitete Abteilung gar nichts", async () => {
+    const { ctx, club, fussball, handball } = await setup();
+    const e = await events(club, fussball, handball);
+
+    expect(mayCreateShifts(ctx.lead)).toBe(true);
+    const { events: list } = await listEventsForNewShift(ctx.lead);
+    expect(list.map((item) => item.id)).toEqual([e.running.id, e.training.id, e.trainingDraft.id]);
+    for (const item of list) {
+      await expect(createShift(ctx.lead, item.id, shiftInput())).resolves.toHaveProperty("id");
+    }
+    await expect(createShift(ctx.lead, e.handballGame.id, shiftInput())).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect((await listShiftsForEvent(ctx.lead, e.handballGame.id)).canCreate).toBe(false);
+
+    // Abteilungsleiter-Rolle, aber (noch) keine Abteilung: kein Knopf, keine Auswahl.
+    const noDepartment = await addUserToClub(club, "DEPARTMENT_LEAD");
+    const noDepartmentCtx = await contextFor(noDepartment.user.id, club.id);
+    expect(mayCreateShifts(noDepartmentCtx)).toBe(false);
+    expect(await listEventsForNewShift(noDepartmentCtx)).toEqual({ events: [], more: false });
+  });
+
+  it("Helfer und Mitglieder bekommen keine Auswahl", async () => {
+    const { ctx, club, fussball, handball } = await setup();
+    await events(club, fussball, handball);
+    for (const who of [ctx.helper, ctx.member]) {
+      expect(mayCreateShifts(who)).toBe(false);
+      expect(await listEventsForNewShift(who)).toEqual({ events: [], more: false });
+    }
+  });
+
+  it("höchstens NEW_SHIFT_EVENTS_MAX Veranstaltungen – die frühesten; `more` sagt, dass es weitere gibt", async () => {
+    const { ctx, club, event } = await setup();
+    expect(NEW_SHIFT_EVENTS_MAX).toBe(200);
+    // Mit dem Sommerfest (in 10 Tagen) genau die Obergrenze: stündlich ab morgen, alle vor dem Sommerfest.
+    const start = parseBerlinDateTime(inDays(1), "00:00")!.getTime();
+    await prisma.event.createMany({
+      data: Array.from({ length: NEW_SHIFT_EVENTS_MAX - 1 }, (_, index) => ({
+        clubId: club.id,
+        title: `Training ${index + 1}`,
+        status: "PUBLISHED" as const,
+        startsAt: new Date(start + index * H),
+        endsAt: new Date(start + index * H + H / 2),
+      })),
+    });
+    const full = await listEventsForNewShift(ctx.board);
+    expect(full.events).toHaveLength(NEW_SHIFT_EVENTS_MAX);
+    expect(full.more).toBe(false);
+    expect(full.events.at(-1)!.id).toBe(event.id);
+
+    // Eine mehr (die späteste): Sie fehlt, die übrigen bleiben – und `more` ist gesetzt.
+    const later = await createEventRow(club.id, {
+      title: "Weihnachtsfeier",
+      startsAt: parseBerlinDateTime(inDays(60), "18:00")!,
+      endsAt: parseBerlinDateTime(inDays(60), "23:00")!,
+    });
+    const capped = await listEventsForNewShift(ctx.board);
+    expect(capped.events).toHaveLength(NEW_SHIFT_EVENTS_MAX);
+    expect(capped.more).toBe(true);
+    expect(capped.events.map((item) => item.id)).toEqual(full.events.map((item) => item.id));
+    expect(capped.events.map((item) => item.id)).not.toContain(later.id);
+  });
+
+  it("Mandantentrennung: Veranstaltungen anderer Vereine stehen nie in der Auswahl", async () => {
+    const a = await setup();
+    const b = await setup();
+    const own = (await listEventsForNewShift(a.ctx.admin)).events.map((item) => item.id);
+    expect(own).toContain(a.event.id);
+    expect(own).not.toContain(b.event.id);
+    const lead = (await listEventsForNewShift(a.ctx.lead)).events.map((item) => item.id);
+    expect(lead).toEqual([]); // eigene Abteilung ohne Veranstaltung – die von B zählt nicht
   });
 });

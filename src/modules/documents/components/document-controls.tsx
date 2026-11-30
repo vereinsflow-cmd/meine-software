@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileIcon, InfoIcon, PencilIcon, TrashIcon, UploadIcon, XIcon } from "lucide-react";
+import { CheckIcon, FileIcon, InfoIcon, Loader2Icon, UploadIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ConfirmAction } from "@/components/shared/confirm-dialog";
 import { FileDropOverlay, FileDropZone, useWindowFileDrop } from "@/components/shared/file-drop";
 import { IconButton } from "@/components/shared/icon-button";
+import type { MenuDialogProps } from "@/components/shared/more-actions";
 import { FormError, SelectField, SubmitButton, TextField } from "@/components/shared/form-fields";
 import { useActionForm } from "@/hooks/use-action-form";
 import {
@@ -30,6 +31,7 @@ import {
 } from "@/lib/uploads";
 import { parseEuroToCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import type { InvoicePrefill } from "@/modules/finance/invoice-prefill";
 import { AMOUNT_HINT, INVOICE_STATUSES, INVOICE_STATUS_LABEL } from "@/modules/finance/schemas";
 import { deleteDocumentAction, updateDocumentAction } from "../actions";
 import {
@@ -41,7 +43,7 @@ import {
 
 const ACCEPT = ALLOWED_TYPES.map((type) => `.${type.ext}`).join(",");
 /** Angaben, die für alle Dateien gelten und eine eigene Fehlerzeile haben. */
-const SHARED_FIELDS = ["category", "access", "eventId", "amount", "dueDate"] as const;
+const SHARED_FIELDS = ["category", "access", "eventId", "amount", "dueDate", "title"] as const;
 /** Die beiden Antworten zum Zahlungsstand einer hochgeladenen Rechnung. */
 const PAYMENT_CHOICES = [
   { due: true, label: "Muss noch bezahlt werden" },
@@ -86,6 +88,78 @@ async function uploadOne(body: FormData): Promise<UploadOutcome> {
   }
 }
 
+/** Stand beim Auslesen einer Rechnung (nur mit `invoiceReading`). */
+type Reading =
+  | { state: "idle" }
+  | { state: "reading" }
+  | { state: "done"; note: string | null; paid: boolean }
+  | { state: "failed"; reason: string };
+
+/** Schickt eine Rechnung zum Auslesen – liefert Vorschläge oder den Grund, warum es nicht ging. Speichert nichts. */
+async function readInvoiceFile(
+  file: File,
+): Promise<{ ok: true; prefill: InvoicePrefill } | { ok: false; reason: string }> {
+  try {
+    const body = new FormData();
+    body.set("file", file);
+    const response = await fetch("/api/rechnungen/auslesen", { method: "POST", body });
+    const json = (await response.json().catch(() => null)) as {
+      ok: boolean;
+      data?: { ok: true; prefill: InvoicePrefill } | { ok: false; reason: string };
+      error?: { message: string; fieldErrors?: Record<string, string[]> };
+    } | null;
+    if (response.ok && json?.ok && json.data) return json.data;
+    return {
+      ok: false,
+      reason:
+        json?.error?.fieldErrors?.file?.join(" ") ??
+        json?.error?.message ??
+        "Die Rechnung ließ sich gerade nicht auslesen.",
+    };
+  } catch {
+    return { ok: false, reason: "Die Rechnung ließ sich gerade nicht auslesen." };
+  }
+}
+
+/** Zeile über den Rechnungsfeldern: liest gerade aus / ausgelesen, bitte prüfen / ging nicht. */
+function ReadingStatus({ reading, hasFile }: { reading: Reading; hasFile: boolean }) {
+  const base = "flex items-start gap-2 rounded-md px-3 py-2 text-sm";
+  if (reading.state === "reading")
+    return (
+      <p role="status" className={cn(base, "bg-muted text-muted-foreground")}>
+        <Loader2Icon className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden="true" />
+        Rechnung wird ausgelesen …
+      </p>
+    );
+  if (reading.state === "done")
+    return (
+      <p role="status" className={cn(base, "bg-primary/5")}>
+        <CheckIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+        <span>
+          {reading.note ??
+            (reading.paid
+              ? "Ausgelesen – laut Rechnung schon bezahlt. Bitte kurz prüfen."
+              : "Ausgelesen – bitte kurz prüfen, ob alles stimmt.")}
+        </span>
+      </p>
+    );
+  if (reading.state === "failed")
+    return (
+      <p role="status" className={cn(base, "bg-muted text-muted-foreground")}>
+        <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {reading.reason} Bitte trag die Angaben selbst ein.
+      </p>
+    );
+  // Mehrere Dateien gewählt: Rechnungen gehen nur einzeln – das sagt die Prüfung beim Hochladen.
+  if (hasFile) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      Sobald du die Rechnung auswählst, werden Betrag, Fälligkeit und Name ausgelesen (mit Claude
+      von Anthropic).
+    </p>
+  );
+}
+
 /**
  * Dokumente hochladen – über den Knopf oder indem man Dateien irgendwo auf die Seite zieht: Dann öffnet sich dieses
  * Fenster mit den Dateien. Mehrere Dateien auf einmal gehen; jede wird einzeln hochgeladen und bekommt dieselben Angaben
@@ -102,6 +176,8 @@ export function UploadDialog({
   requireEvent,
   defaultEventId,
   invoiceName = null,
+  invoiceOnly = false,
+  invoiceReading = false,
 }: {
   categories: string[];
   events: { id: string; label: string }[];
@@ -115,6 +191,13 @@ export function UploadDialog({
    * (`finance:manage`); sonst `null`, und die Rechnungs-Angaben fehlen im Fenster.
    */
   invoiceName?: string | null;
+  /** Nur Rechnungen (Seite „Finanzen › Rechnungen“): ohne Kästchen „Das ist eine Rechnung“, zunächst „Nur Vorstand“. */
+  invoiceOnly?: boolean;
+  /**
+   * Rechnungen automatisch auslesen (Claude): Sobald eine Rechnung gewählt ist, werden Name, Betrag und Fälligkeit
+   * vorausgefüllt – man prüft sie nur noch. Leer gebliebene Felder füllt das Auslesen, Eingetipptes bleibt stehen.
+   */
+  invoiceReading?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -126,11 +209,20 @@ export function UploadDialog({
   const nextKey = useRef(0);
   const categoryRef = useRef<HTMLInputElement>(null);
   // Rechnung: Der Name entsteht auf dem Server; Rechnungen sind zunächst „Nur Vorstand“ (Beträge, Kontodaten).
-  const [isInvoice, setIsInvoice] = useState(false);
+  const invoiceAccess: AccessLevel =
+    invoiceOnly && accessLevels.includes("BOARD") ? "BOARD" : "ALL_MEMBERS";
+  const [isInvoice, setIsInvoice] = useState(invoiceOnly);
   const [paymentDue, setPaymentDue] = useState(true);
-  const [access, setAccess] = useState<AccessLevel>("ALL_MEMBERS");
+  const [access, setAccess] = useState<AccessLevel>(invoiceAccess);
   // Hat das Häkchen „Rechnung“ die Zugriffsstufe angehoben? Dann nimmt es sie beim Abwählen wieder zurück.
-  const [accessRaised, setAccessRaised] = useState(false);
+  const [accessRaised, setAccessRaised] = useState(invoiceOnly && invoiceAccess === "BOARD");
+  // Rechnungsfelder (gesteuert, damit das Auslesen sie füllen kann).
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [reading, setReading] = useState<Reading>({ state: "idle" });
+  /** Für welche Datei das Auslesen zuletzt gestartet wurde – spätere Antworten für andere Dateien zählen nicht. */
+  const readKey = useRef<number | null>(null);
 
   const presetEvent = events.some((event) => event.id === defaultEventId) ? defaultEventId : "";
   const ready = files.filter((entry) => !entry.error);
@@ -140,19 +232,61 @@ export function UploadDialog({
     setFiles([]);
     setErrors({});
     setFormError(null);
-    setIsInvoice(false);
+    setIsInvoice(invoiceOnly);
     setPaymentDue(true);
-    setAccess("ALL_MEMBERS");
-    setAccessRaised(false);
+    setAccess(invoiceAccess);
+    setAccessRaised(invoiceOnly && invoiceAccess === "BOARD");
+    setTitle("");
+    setAmount("");
+    setDueDate("");
+    setReading({ state: "idle" });
+    readKey.current = null;
+  }
+
+  /** Liest die (einzige) Rechnung aus und füllt leere Felder. Nur einmal je Datei. */
+  function startReading(entries: ChosenFile[]) {
+    const valid = entries.filter((entry) => !entry.error);
+    const entry = valid.length === 1 ? valid[0]! : null;
+    if (!invoiceReading || !entry || readKey.current === entry.key) return;
+    readKey.current = entry.key;
+    setReading({ state: "reading" });
+    void readInvoiceFile(entry.file).then((result) => {
+      if (readKey.current !== entry.key) return; // inzwischen andere Datei gewählt oder Fenster zurückgesetzt
+      if (!result.ok) {
+        setReading({ state: "failed", reason: result.reason });
+        return;
+      }
+      const { prefill } = result;
+      setTitle((current) => current.trim() || prefill.title);
+      setAmount((current) => current.trim() || prefill.amount);
+      setDueDate((current) => current || prefill.dueDate);
+      if (prefill.paid) setPaymentDue(false);
+      setReading({ state: "done", note: prefill.note, paid: prefill.paid });
+    });
   }
 
   function choose(list: File[]) {
     if (pending) return;
-    setFiles(
-      list.map((file) => ({ key: nextKey.current++, file, error: clientFileError(file, maxMb) })),
-    );
+    // Rechnungen einzeln (jede hat ihren Betrag) – auch wenn mehrere auf die Seite gezogen werden.
+    const chosen = invoiceOnly ? list.slice(0, 1) : list;
+    const entries = chosen.map((file) => ({
+      key: nextKey.current++,
+      file,
+      error: clientFileError(file, maxMb),
+    }));
+    setFiles(entries);
     setErrors({});
     setFormError(null);
+    // Neue Datei: Vorschläge der alten verwerfen, dann (falls Rechnung) neu auslesen.
+    if (readKey.current !== null) {
+      readKey.current = null;
+      setTitle("");
+      setAmount("");
+      setDueDate("");
+      setPaymentDue(true);
+      setReading({ state: "idle" });
+    }
+    if (isInvoice) startReading(entries);
   }
 
   // Dateien, die irgendwo auf die Seite fallen, öffnen das Fenster (oder ersetzen die Auswahl darin).
@@ -170,9 +304,8 @@ export function UploadDialog({
     if (requireEvent && !fields.get("eventId"))
       next.eventId = "Bitte wähle eine Veranstaltung deiner Abteilung.";
     if (isInvoice && paymentDue) {
-      const amount = String(fields.get("amount") ?? "").trim();
-      const cents = amount ? parseEuroToCents(amount) : null;
-      if (!amount) next.amount = "Bitte gib den Betrag ein.";
+      const cents = amount.trim() ? parseEuroToCents(amount.trim()) : null;
+      if (!amount.trim()) next.amount = "Bitte gib den Betrag ein.";
       else if (cents === null || cents <= 0)
         next.amount = `Bitte gib einen gültigen Betrag ein (${AMOUNT_HINT}).`;
     }
@@ -247,7 +380,7 @@ export function UploadDialog({
       >
         <DialogTrigger asChild>
           <Button>
-            <UploadIcon /> Dokument hochladen
+            <UploadIcon /> {invoiceOnly ? "Rechnung hochladen" : "Dokument hochladen"}
           </Button>
         </DialogTrigger>
         <DialogContent
@@ -261,7 +394,7 @@ export function UploadDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Dokument hochladen</DialogTitle>
+            <DialogTitle>{invoiceOnly ? "Rechnung hochladen" : "Dokument hochladen"}</DialogTitle>
             <DialogDescription>
               Erlaubt: {ALLOWED_EXTENSIONS_TEXT}. Jede Datei wird auf Inhalt und Typ geprüft.
             </DialogDescription>
@@ -275,12 +408,12 @@ export function UploadDialog({
               </AlertDescription>
             </Alert>
           ) : (
-            <form onSubmit={submit} noValidate className="grid gap-4">
+            <form method="post" onSubmit={submit} noValidate className="grid gap-4">
               <FormError message={formError} />
               <div className="grid gap-1.5">
                 <Label id="upload-datei-titel" htmlFor="upload-datei">
-                  Dateien{" "}
-                  <span aria-hidden="true" className="text-destructive">
+                  {invoiceOnly ? "Datei" : "Dateien"}{" "}
+                  <span aria-hidden="true" data-slot="required-mark" className="text-destructive">
                     *
                   </span>
                 </Label>
@@ -290,7 +423,7 @@ export function UploadDialog({
                   invalid={Boolean(errors.file)}
                   disabled={pending}
                   accept={ACCEPT}
-                  multiple
+                  multiple={!invoiceOnly}
                   labelledBy="upload-datei-titel"
                   describedBy={errors.file ? "upload-datei-fehler" : "upload-datei-hinweis"}
                   onFiles={choose}
@@ -365,37 +498,76 @@ export function UploadDialog({
               {invoiceName && (
                 <fieldset className="grid gap-3 rounded-lg border p-3">
                   <legend className="sr-only">Rechnung</legend>
-                  <label className="flex items-start gap-2.5 text-sm">
-                    <input
-                      type="checkbox"
-                      name="isInvoice"
-                      checked={isInvoice}
-                      onChange={(event) => {
-                        const checked = event.target.checked;
-                        setIsInvoice(checked);
-                        // Rechnungen enthalten Beträge und oft Kontodaten: zunächst nur für den Vorstand – aber nur
-                        // statt „Alle Mitglieder“, eine engere Wahl („Nur Verwaltung“) bleibt stehen.
-                        if (checked && access === "ALL_MEMBERS" && accessLevels.includes("BOARD")) {
-                          setAccess("BOARD");
-                          setAccessRaised(true);
-                        } else if (!checked && accessRaised) {
-                          if (access === "BOARD") setAccess("ALL_MEMBERS");
-                          setAccessRaised(false);
-                        }
-                        setErrors({});
-                        setFormError(null);
-                      }}
-                      className="mt-0.5 size-4 shrink-0 accent-primary"
-                    />
-                    <span>
-                      <span className="font-medium">Das ist eine Rechnung</span>
-                      <span className="block text-muted-foreground">
-                        Sie heißt dann automatisch „{invoiceName}“.
+                  {invoiceOnly ? (
+                    <>
+                      <input type="hidden" name="isInvoice" value="on" />
+                      {!invoiceReading && (
+                        <p className="text-sm text-muted-foreground">
+                          Ohne eigenen Namen heißt die Rechnung „{invoiceName}“.
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <label className="flex items-start gap-2.5 text-sm">
+                      <input
+                        type="checkbox"
+                        name="isInvoice"
+                        checked={isInvoice}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setIsInvoice(checked);
+                          // Rechnungen enthalten Beträge und oft Kontodaten: zunächst nur für den Vorstand – aber nur
+                          // statt „Alle Mitglieder“, eine engere Wahl („Nur Verwaltung“) bleibt stehen.
+                          if (
+                            checked &&
+                            access === "ALL_MEMBERS" &&
+                            accessLevels.includes("BOARD")
+                          ) {
+                            setAccess("BOARD");
+                            setAccessRaised(true);
+                          } else if (!checked && accessRaised) {
+                            if (access === "BOARD") setAccess("ALL_MEMBERS");
+                            setAccessRaised(false);
+                          }
+                          setErrors({});
+                          setFormError(null);
+                          if (checked) startReading(files);
+                        }}
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                      />
+                      <span>
+                        <span className="font-medium">Das ist eine Rechnung</span>
+                        <span className="block text-muted-foreground">
+                          {invoiceReading
+                            ? "Betrag, Fälligkeit und Name werden dann automatisch ausgelesen."
+                            : `Ohne eigenen Namen heißt sie dann „${invoiceName}“.`}
+                        </span>
                       </span>
-                    </span>
-                  </label>
+                    </label>
+                  )}
                   {isInvoice && (
                     <>
+                      {invoiceReading && (
+                        <ReadingStatus reading={reading} hasFile={ready.length > 0} />
+                      )}
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="upload-rechnungsname">Name der Rechnung</Label>
+                        <Input
+                          id="upload-rechnungsname"
+                          name="title"
+                          value={title}
+                          onChange={(event) => setTitle(event.target.value)}
+                          maxLength={100}
+                          autoComplete="off"
+                          placeholder={invoiceName}
+                          aria-invalid={errors.title ? true : undefined}
+                        />
+                        {errors.title && (
+                          <p role="alert" className="text-sm text-destructive">
+                            {errors.title}
+                          </p>
+                        )}
+                      </div>
                       {/* Zwei Antworten statt eines vorab angehakten Kästchens: Ein Klick auf die gewünschte Antwort wählt sie
                           immer aus. Das Kästchen ließ sich versehentlich abwählen – die Rechnung landete dann ohne Betrag als
                           bezahlt. Der Server liest `paymentDue` wie bisher („true“ = offen, „false“ = bezahlt). */}
@@ -423,13 +595,19 @@ export function UploadDialog({
                           <div className="grid content-start gap-1.5">
                             <Label htmlFor="upload-betrag">
                               Betrag in €{" "}
-                              <span aria-hidden="true" className="text-destructive">
+                              <span
+                                aria-hidden="true"
+                                data-slot="required-mark"
+                                className="text-destructive"
+                              >
                                 *
                               </span>
                             </Label>
                             <Input
                               id="upload-betrag"
                               name="amount"
+                              value={amount}
+                              onChange={(event) => setAmount(event.target.value)}
                               inputMode="decimal"
                               autoComplete="off"
                               placeholder={AMOUNT_HINT}
@@ -453,6 +631,8 @@ export function UploadDialog({
                               id="upload-faellig"
                               name="dueDate"
                               type="date"
+                              value={dueDate}
+                              onChange={(event) => setDueDate(event.target.value)}
                               aria-invalid={errors.dueDate ? true : undefined}
                             />
                             {errors.dueDate && (
@@ -522,7 +702,11 @@ export function UploadDialog({
                   <Label htmlFor="upload-veranstaltung">
                     Veranstaltung
                     {requireEvent && (
-                      <span aria-hidden="true" className="text-destructive">
+                      <span
+                        aria-hidden="true"
+                        data-slot="required-mark"
+                        className="text-destructive"
+                      >
                         {" "}
                         *
                       </span>
@@ -546,11 +730,13 @@ export function UploadDialog({
                 </div>
               )}
               <SubmitButton
-                pending={pending}
+                pending={pending || (isInvoice && reading.state === "reading")}
                 pendingLabel={
-                  progress && progress.total > 1
-                    ? `Wird hochgeladen … (${progress.done + 1} von ${progress.total})`
-                    : "Wird hochgeladen …"
+                  !pending
+                    ? "Rechnung wird ausgelesen …"
+                    : progress && progress.total > 1
+                      ? `Wird hochgeladen … (${progress.done + 1} von ${progress.total})`
+                      : "Wird hochgeladen …"
                 }
               >
                 {ready.length > 1 ? `${ready.length} Dateien hochladen` : "Hochladen"}
@@ -563,44 +749,29 @@ export function UploadDialog({
   );
 }
 
+/**
+ * „Dokument bearbeiten“: Name, Kategorie, Zugriff und – nur für Berechtigte (`finance:manage`) – die Rechnungsangaben. Seit
+ * 20.10.2026 („Ruhige Liste“) ohne eigenen Knopf: Der Punkt „Bearbeiten“ im Menü „…“ des Dokuments öffnet das Fenster
+ * (`open`/`onOpenChange` aus `useMoreActions`, siehe `DocumentRowActions`); danach kehrt der Fokus zum Menüknopf zurück.
+ * Das Formular entsteht bei jedem Öffnen neu mit dem aktuellen Stand: „Bezahlt“ in derselben Zeile ändert die Rechnung, ohne
+ * dass ein schon gefülltes Formular es mitbekäme – sonst würde Speichern sie wieder öffnen. Abgebrochene Änderungen sind beim
+ * nächsten Öffnen weg.
+ */
 export function EditDocumentDialog({
   id,
   defaults,
   accessLevels,
+  open,
+  onOpenChange,
+  onCloseAutoFocus,
 }: {
   id: string;
   defaults: DocumentFormInput;
   accessLevels: AccessLevel[];
-}) {
-  const [open, setOpen] = useState(false);
-  const router = useRouter();
-  const { form, onSubmit, isPending, formError } = useActionForm({
-    schema: documentFormSchema,
-    defaultValues: defaults,
-    action: (values) => updateDocumentAction(id, values),
-    successMessage: "Dokument gespeichert.",
-    onSuccess: () => {
-      setOpen(false);
-      router.refresh();
-    },
-  });
-  const invoiceStatus = form.watch("invoice.status");
+} & MenuDialogProps) {
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        // Beim Öffnen den aktuellen Stand übernehmen: „Bezahlt“ in derselben Zeile ändert die Rechnung, ohne dass das
-        // Formular es mitbekommt – sonst würde Speichern sie wieder öffnen.
-        if (next) form.reset(defaults);
-        setOpen(next);
-      }}
-    >
-      <DialogTrigger asChild>
-        <IconButton className="size-8" label={`${defaults.name} bearbeiten`}>
-          <PencilIcon />
-        </IconButton>
-      </DialogTrigger>
-      <DialogContent>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Dokument bearbeiten</DialogTitle>
           <DialogDescription>
@@ -608,64 +779,110 @@ export function EditDocumentDialog({
             eine neue Fassung hoch.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={onSubmit} noValidate className="grid gap-4">
-          <FormError message={formError} />
-          <TextField form={form} name="name" label="Name" required />
-          <TextField form={form} name="category" label="Kategorie" />
-          <SelectField
-            form={form}
-            name="access"
-            label="Wer darf es sehen?"
-            options={accessLevels.map((level) => ({ value: level, label: ACCESS_LABEL[level] }))}
-          />
-          {/* Rechnung: nur für Berechtigte (`finance:manage`) – sonst fehlt der Teil in den Startwerten. */}
-          {defaults.invoice && (
-            <fieldset className="grid gap-4 rounded-lg border p-3 sm:grid-cols-2">
-              <legend className="px-1 text-sm font-medium">Rechnung</legend>
-              <SelectField
-                form={form}
-                name="invoice.status"
-                label="Zahlungsstand"
-                options={INVOICE_STATUSES.map((status) => ({
-                  value: status,
-                  label: INVOICE_STATUS_LABEL[status],
-                }))}
-                className="sm:col-span-2"
-              />
-              <TextField
-                form={form}
-                name="invoice.amount"
-                label="Betrag in €"
-                inputMode="decimal"
-                placeholder={AMOUNT_HINT}
-                required={invoiceStatus === "OPEN"}
-              />
-              <TextField form={form} name="invoice.dueDate" label="Fällig am" type="date" />
-            </fieldset>
-          )}
-          <SubmitButton pending={isPending}>Speichern</SubmitButton>
-        </form>
+        <EditDocumentForm
+          id={id}
+          defaults={defaults}
+          accessLevels={accessLevels}
+          onDone={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-export function DeleteDocumentButton({ id, name }: { id: string; name: string }) {
+function EditDocumentForm({
+  id,
+  defaults,
+  accessLevels,
+  onDone,
+}: {
+  id: string;
+  defaults: DocumentFormInput;
+  accessLevels: AccessLevel[];
+  onDone: () => void;
+}) {
+  const router = useRouter();
+  const { form, onSubmit, isPending, formError } = useActionForm({
+    schema: documentFormSchema,
+    defaultValues: defaults,
+    action: (values) => updateDocumentAction(id, values),
+    successMessage: "Dokument gespeichert.",
+    onSuccess: () => {
+      onDone();
+      router.refresh();
+    },
+  });
+  const invoiceStatus = form.watch("invoice.status");
+  return (
+    <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
+      <FormError message={formError} />
+      <TextField form={form} name="name" label="Name" required />
+      <TextField form={form} name="category" label="Kategorie" />
+      <SelectField
+        form={form}
+        name="access"
+        label="Wer darf es sehen?"
+        options={accessLevels.map((level) => ({ value: level, label: ACCESS_LABEL[level] }))}
+      />
+      {/* Rechnung: nur für Berechtigte (`finance:manage`) – sonst fehlt der Teil in den Startwerten. */}
+      {defaults.invoice && (
+        <fieldset className="grid gap-4 rounded-lg border p-3 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-medium">Rechnung</legend>
+          <SelectField
+            form={form}
+            name="invoice.status"
+            label="Zahlungsstand"
+            options={INVOICE_STATUSES.map((status) => ({
+              value: status,
+              label: INVOICE_STATUS_LABEL[status],
+            }))}
+            className="sm:col-span-2"
+          />
+          <TextField
+            form={form}
+            name="invoice.amount"
+            label="Betrag in €"
+            inputMode="decimal"
+            placeholder={AMOUNT_HINT}
+            required={invoiceStatus === "OPEN"}
+          />
+          <TextField form={form} name="invoice.dueDate" label="Fällig am" type="date" />
+        </fieldset>
+      )}
+      <SubmitButton pending={isPending}>Speichern</SubmitButton>
+    </form>
+  );
+}
+
+/**
+ * Rückfrage „Dokument löschen?“ – geöffnet vom Punkt „Löschen“ im Menü „…“ des Dokuments (`open`/`onOpenChange` aus
+ * `useMoreActions`, seit 20.10.2026 statt eines eigenen Papierkorb-Knopfs in jeder Zeile).
+ */
+export function DeleteDocumentDialog({
+  id,
+  name,
+  onDeleted,
+  ...dialog
+}: {
+  id: string;
+  name: string;
+  /** Gleich nach dem Löschen, noch bevor die Liste neu lädt (die Zeile also noch dasteht) – z. B. für das Fokusziel. */
+  onDeleted?: () => void;
+} & MenuDialogProps) {
   const router = useRouter();
   return (
     <ConfirmAction
       destructive
-      trigger={
-        <IconButton className="size-8 text-destructive" label={`${name} löschen`}>
-          <TrashIcon />
-        </IconButton>
-      }
+      {...dialog}
       title="Dokument löschen?"
       description={`„${name}“ wird gelöscht und ist danach für niemanden mehr sichtbar. Nach 30 Tagen wird die Datei endgültig entfernt.`}
       confirmLabel="Löschen"
       action={() => deleteDocumentAction({ id })}
       successMessage="Dokument gelöscht."
-      onSuccess={() => router.refresh()}
+      onSuccess={() => {
+        onDeleted?.();
+        router.refresh();
+      }}
     />
   );
 }

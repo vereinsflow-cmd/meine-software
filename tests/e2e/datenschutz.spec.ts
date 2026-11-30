@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { E2E_BASE_URL } from "./environment";
 import { DEMO_PASSWORD, USERS, login, open } from "./helpers";
 
 test.describe("Datenschutz – Seite und Einwilligungen", () => {
@@ -88,7 +89,11 @@ test.describe("Datenschutz – Seite und Einwilligungen", () => {
     const adminPage = await admin.newPage();
     await login(adminPage, USERS.admin);
     await adminPage.goto("/mitglieder?q=Maria");
-    await adminPage.getByRole("link", { name: /Mitglied, Maria/ }).click();
+    await adminPage.getByRole("link", { name: /Maria Mitglied/ }).click();
+    await adminPage
+      .getByRole("region", { name: "Maria Mitglied" })
+      .getByRole("link", { name: "Profil öffnen" })
+      .click();
     await expect(adminPage.getByText(/Veröffentlichung von Fotos/).first()).toBeVisible();
     await expect(adminPage.getByText(/Erteilt am \d{2}\.\d{2}\.\d{4} \(online\)/)).toBeVisible();
     await admin.close();
@@ -148,7 +153,7 @@ test.describe("Datenschutz – Datenexport", () => {
       "/api/privacy/export",
     );
 
-    const anonymous = await playwright.request.newContext({ baseURL: "http://localhost:3100" });
+    const anonymous = await playwright.request.newContext({ baseURL: E2E_BASE_URL });
     const response = await anonymous.get("/api/privacy/export");
     expect(response.status()).toBe(401);
     expect(await response.json()).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });

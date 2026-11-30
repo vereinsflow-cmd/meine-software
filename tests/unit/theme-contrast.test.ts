@@ -1,65 +1,13 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { contrast, contrastRgb, mix, oklchToRgb, tokens } from "./contrast-helpers";
 
 /**
  * Kontraste der Farbwerte in `src/app/globals.css` für Bedienelemente (WCAG 1.4.11, mindestens 3:1): Feldränder und
  * Fokusring gegen Karte, Seitengrund und Dialog – hell und dunkel. axe (tests/e2e/a11y.spec.ts) prüft nur Textkontraste,
  * ein blasser Feldrand fiele dort nicht auf. Gerechnet wird wie im Browser: OKLCH → sRGB (8 bit) → relative Luminanz.
  */
-const css = readFileSync(path.resolve(__dirname, "../../src/app/globals.css"), "utf8").replace(
-  /\/\*[\s\S]*?\*\//g,
-  "",
-);
-
-type Rgb = [number, number, number];
-
-/** Farbwerte eines Blocks (`:root` bzw. `.dark` am Zeilenanfang – nicht die eingerückte Variante in `@media`). */
-function tokens(selector: ":root" | ".dark"): Record<string, string> {
-  const escaped = selector.replace(".", "\\.");
-  const block = css.match(new RegExp(`^${escaped} \\{([^}]*)\\}`, "m"))?.[1];
-  if (!block) throw new Error(`Block ${selector} nicht gefunden`);
-  return Object.fromEntries(
-    [...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]),
-  );
-}
-
-/** oklch(L C h) → sRGB mit 8 bit je Kanal (Matrizen nach Björn Ottosson, außerhalb von sRGB abgeschnitten). */
-function oklchToRgb(value: string): Rgb {
-  const match = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/);
-  if (!match) throw new Error(`Kein deckender oklch-Wert: ${value}`);
-  const [L, C, h] = match.slice(1).map(Number);
-  const a = C * Math.cos((h * Math.PI) / 180);
-  const b = C * Math.sin((h * Math.PI) / 180);
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const linear = [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ];
-  return linear.map((channel) => {
-    const c = Math.min(1, Math.max(0, channel));
-    return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
-  }) as Rgb;
-}
-
-/** Relative Luminanz nach WCAG 2.x. */
-function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map((channel) => {
-    const c = channel / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(first: string, second: string): number {
-  const [light, dark] = [luminance(oklchToRgb(first)), luminance(oklchToRgb(second))].sort(
-    (x, y) => y - x,
-  );
-  return (light + 0.05) / (dark + 0.05);
-}
 
 describe("Umrechnung OKLCH → sRGB → Kontrast", () => {
   it("trifft bekannte Werte", () => {
@@ -94,5 +42,56 @@ describe.each([
 
   it("Fehlerrand (rot) auf der Karte: mindestens 3:1", () => {
     expect(contrast(t["--destructive"], t["--card"])).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/**
+ * Kontrast dessen, was ein Knopf im Fokus um sich zeigt (Klassen wie im Browser zusammengeführt, `cn` wie in `Button`):
+ * Ein deckender Rahmen (`outline`, 2 px) mit Abstand liegt auf der Fläche um den Knopf. Sonst bleibt bei gefüllten Knöpfen
+ * nur der Saum (`ring-<farbe>/<deckkraft>`) – der Rand im Fokus hat dort die Farbe der Fläche des Knopfs.
+ */
+function focusContrast(classes: string, t: Record<string, string>, surface: string): number {
+  const list = classes.split(/\s+/);
+  const colorOf = (kind: "outline" | "ring") =>
+    list
+      .map((name) => name.match(new RegExp(`^focus-visible:${kind}-([a-z-]+)(?:/(\\d+))?$`)))
+      .find((match) => match !== null && t[`--${match[1]}`] !== undefined);
+  const outline = colorOf("outline");
+  if (
+    outline &&
+    [
+      "focus-visible:outline-solid",
+      "focus-visible:outline-2",
+      "focus-visible:outline-offset-2",
+    ].every((name) => list.includes(name))
+  ) {
+    return contrast(t[`--${outline[1]}`]!, surface);
+  }
+  const ring = colorOf("ring");
+  if (!ring) return 1;
+  const ground = oklchToRgb(surface);
+  const alpha = ring[2] ? Number(ring[2]) / 100 : 1;
+  return contrastRgb(mix(oklchToRgb(t[`--${ring[1]}`]!), alpha, ground), ground);
+}
+
+describe.each([
+  { scheme: "hell", selector: ":root" as const },
+  { scheme: "dunkel", selector: ".dark" as const },
+])("Tastaturfokus gefüllter Knöpfe ($scheme, WCAG 1.4.11)", ({ selector }) => {
+  const t = tokens(selector);
+  const surfaces = { Karte: t["--card"], Seitengrund: t["--background"], Dialog: t["--popover"] };
+
+  it.each(["default", "success", "destructive"] as const)(
+    "„%s“: deckender Rahmen mit Abstand, auf Karte, Seitengrund und Dialog mindestens 3:1",
+    (variant) => {
+      const classes = cn(buttonVariants({ variant }));
+      for (const [name, surface] of Object.entries(surfaces)) {
+        expect(focusContrast(classes, t, surface!), name).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+
+  it("der halbdurchsichtige Saum allein reichte nicht (≈ 2,4:1 hell)", () => {
+    expect(focusContrast("focus-visible:ring-ring/50", t, t["--card"]!)).toBeLessThan(3);
   });
 });

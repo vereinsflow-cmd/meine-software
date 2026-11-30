@@ -1,16 +1,29 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AREA_ICON } from "@/components/shared/area-icons";
+import { CompactEmpty } from "@/components/shared/compact-empty";
 import { DescriptionList } from "@/components/shared/description-list";
 import { PageHeader } from "@/components/shared/page-header";
+import { PageStack } from "@/components/shared/page-section";
 import { MemberStatusBadge, ToneBadge } from "@/components/shared/status-badge";
 import { BackLink } from "@/components/shared/back-link";
-import { formatCalendarDate, formatDateTime } from "@/lib/dates";
+import { formatPercent } from "@/lib/charts/geometry";
+import { formatCalendarDate, formatDate, formatDateTime } from "@/lib/dates";
 import { CONSENT_TYPE_LABEL, MEMBER_FIELD_LABEL } from "@/lib/labels";
 import { phoneHref } from "@/lib/phone";
+import { param, type RawSearchParams } from "@/lib/search-params";
+import { memberAttendanceSummary } from "@/modules/events/attendance";
+import { ATTENDANCE_RESULT_LABEL } from "@/modules/events/attendance-schemas";
 import { ConsentPanel } from "@/modules/members/components/consent-panel";
 import { MemberActions } from "@/modules/members/components/member-actions";
+import { QualificationCard } from "@/modules/members/components/qualification-card";
+import { listMemberQualifications } from "@/modules/members/qualifications";
 import { getMember, getMemberHistory } from "@/modules/members/service";
+import { MemberFeeCard } from "@/modules/fees/components/member-fee-card";
+import { listMandates } from "@/modules/sepa/service";
+import { getMemberFee, memberFeeOptions } from "@/modules/fees/service";
 import { isAppError } from "@/server/errors";
 import { requirePageContext } from "@/server/tenancy/context";
 import type { ConsentType } from "@/generated/prisma/enums";
@@ -19,9 +32,19 @@ export const metadata: Metadata = { title: "Mitglied" };
 
 const CONSENT_ORDER = Object.keys(CONSENT_TYPE_LABEL) as ConsentType[];
 
-export default async function MemberDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MemberDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<RawSearchParams>;
+}) {
   const { id } = await params;
   const ctx = await requirePageContext();
+  // Rückweg in die Liste mit Suche, Filtern und Auswahl, wenn sie ihn mitgibt (`?von=`, siehe mitglieder/page.tsx) – nur eine
+  // Adresse der Mitgliederliste selbst, nie ein anderes Ziel.
+  const von = param(await searchParams, "von");
+  const backHref = von && /^\/mitglieder\?[^#\s\\]*$/.test(von) ? von : "/mitglieder";
 
   const member = await getMember(ctx, id).catch((error: unknown) => {
     if (isAppError(error) && (error.code === "NOT_FOUND" || error.code === "FORBIDDEN"))
@@ -30,7 +53,18 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   });
   if (!member) notFound();
 
-  const history = member.private ? await getMemberHistory(ctx, id) : [];
+  const [history, fee, attendance, qualifications] = await Promise.all([
+    member.private ? getMemberHistory(ctx, id) : Promise.resolve([]),
+    getMemberFee(ctx, id),
+    // Nur für die Person selbst und Berechtigte (Teilnehmerlisten ihrer Abteilungen) – sonst `null`.
+    memberAttendanceSummary(ctx, id),
+    listMemberQualifications(ctx, id),
+  ]);
+  const ownPage = ctx.memberId === id;
+  const [feeOptions, mandates] = await Promise.all([
+    fee?.canManage ? memberFeeOptions(ctx, id) : null,
+    fee ? listMandates(ctx, id) : [],
+  ]);
   const name = `${member.firstName} ${member.lastName}`;
   const consentRows = CONSENT_ORDER.map((type) => {
     const state = member.private?.consents.find((c) => c.type === type);
@@ -43,8 +77,8 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   });
 
   return (
-    <>
-      <BackLink href="/mitglieder">Alle Mitglieder</BackLink>
+    <PageStack>
+      <BackLink href={backHref}>Alle Mitglieder</BackLink>
       <PageHeader
         title={name}
         description={
@@ -69,7 +103,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="grid gap-6 lg:col-span-2">
+        <div className="grid content-start gap-6 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle role="heading" aria-level={2}>
@@ -138,6 +172,11 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
             </Card>
           )}
 
+          {/* Ohne Einträge nur für die, die eintragen dürfen – sonst stünde dort eine leere Karte. */}
+          {(qualifications.items.length > 0 || qualifications.canManage) && (
+            <QualificationCard memberId={id} memberName={name} info={qualifications} />
+          )}
+
           {member.private && (
             <Card>
               <CardHeader>
@@ -165,9 +204,80 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
               </CardContent>
             </Card>
           )}
+          {attendance && attendance.total > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2}>
+                  Anwesenheit
+                </CardTitle>
+                <CardDescription>
+                  {ownPage
+                    ? "So oft warst du bei Terminen, für die Anwesenheit erfasst wurde."
+                    : "Erfasste Anwesenheit bei Terminen (Training, Probe, Versammlung)."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-5">
+                <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                  {[
+                    { label: "Anwesend", value: String(attendance.present) },
+                    { label: "Entschuldigt", value: String(attendance.excused) },
+                    { label: "Gefehlt", value: String(attendance.absent) },
+                    {
+                      label: "Quote",
+                      value: attendance.rate === null ? "–" : formatPercent(attendance.rate),
+                    },
+                  ].map((item) => (
+                    <div key={item.label}>
+                      <dt className="text-muted-foreground">{item.label}</dt>
+                      <dd className="text-2xl font-semibold tabular-nums">{item.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div>
+                  <h3 className="mb-1 text-sm font-medium">Zuletzt</h3>
+                  <ol className="divide-y text-sm">
+                    {attendance.recent.map((entry) => (
+                      <li
+                        key={entry.eventId}
+                        className="flex items-baseline justify-between gap-3 py-2"
+                      >
+                        <span className="min-w-0">
+                          {entry.linkable ? (
+                            <Link
+                              href={`/veranstaltungen/${entry.eventId}`}
+                              className="font-medium underline-offset-4 hover:underline"
+                            >
+                              {entry.title}
+                            </Link>
+                          ) : (
+                            <span className="font-medium">{entry.title}</span>
+                          )}
+                          <span className="block text-xs text-muted-foreground">
+                            {formatDate(entry.startsAt)}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {ATTENDANCE_RESULT_LABEL[entry.status]}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         <div className="grid content-start gap-6">
+          {fee && (
+            <MemberFeeCard
+              memberId={id}
+              memberName={name}
+              info={fee}
+              options={feeOptions}
+              mandates={mandates}
+            />
+          )}
           <Card>
             <CardHeader>
               <CardTitle role="heading" aria-level={2}>
@@ -220,7 +330,13 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
             </CardHeader>
             <CardContent>
               {history.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Noch keine Einträge.</p>
+                <CompactEmpty
+                  icon={<AREA_ICON.protokoll />}
+                  accent="slate"
+                  title="Noch keine Einträge"
+                >
+                  Sobald jemand die Angaben ändert, steht es hier – mit Datum und Namen.
+                </CompactEmpty>
               ) : (
                 <ol className="divide-y">
                   {history.map((entry) => {
@@ -252,6 +368,6 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
           </Card>
         )}
       </div>
-    </>
+    </PageStack>
   );
 }

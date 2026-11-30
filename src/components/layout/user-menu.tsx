@@ -1,8 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
+import { useRef, useTransition } from "react";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { LogOutIcon, MoonIcon, MonitorIcon, SunIcon } from "lucide-react";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -19,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { forgetDevicePush } from "@/lib/push-client";
 import { logoutAction } from "@/modules/auth/actions";
+import { useThemeSwitch, type ThemeChoice } from "./theme-switch";
 
 export function UserMenu({
   name,
@@ -29,7 +29,9 @@ export function UserMenu({
   email: string;
   roleName: string;
 }) {
-  const { theme, setTheme } = useTheme();
+  const { theme, switchTo, originOf } = useThemeSwitch();
+  // Der Kreis beim Wechsel der Darstellung wächst vom Knopf des Menüs aus (das Menü selbst ist dann schon zu).
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [, startTransition] = useTransition();
 
   // Erst dieses Gerät als Push-Empfänger entfernen (solange die Sitzung noch gilt), dann abmelden: Auf einem geteilten Gerät
@@ -52,8 +54,9 @@ export function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={triggerRef}
           variant="ghost"
-          className="h-10 gap-2 px-1.5 sm:px-2"
+          className="h-10 gap-2 rounded-full px-1.5 sm:pr-3 sm:pl-1.5"
           aria-label={`Benutzermenü von ${name}`}
         >
           <Avatar className="size-8">
@@ -77,13 +80,21 @@ export function UserMenu({
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link href="/mein-beitrag">
+            <AREA_ICON.beitrag /> Mein Beitrag
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/datenschutz">
             <AREA_ICON.datenschutz /> Datenschutz
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs text-muted-foreground">Darstellung</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={theme ?? "system"} onValueChange={setTheme}>
+        <DropdownMenuRadioGroup
+          value={theme}
+          onValueChange={(value) => switchTo(value as ThemeChoice, originOf(triggerRef.current))}
+        >
           <DropdownMenuRadioItem value="light">
             <SunIcon /> Hell
           </DropdownMenuRadioItem>

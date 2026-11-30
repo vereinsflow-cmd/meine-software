@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { E2E_PORT } from "./environment";
 import { USERS, followLink, login, open } from "./helpers";
 
 /**
@@ -34,7 +35,7 @@ test.describe("Konto löschen – öffentliche Seite", () => {
       "VereinsFlow",
     );
     await expect(facts.locator("div").filter({ hasText: /^App/ }).locator("dd")).toHaveText(
-      "VereinsFlow – Android-App, Web-App auf dem iPhone und im Browser (localhost:3100)",
+      `VereinsFlow – Android-App, Web-App auf dem iPhone und im Browser (localhost:${E2E_PORT})`,
     );
 
     for (const name of [

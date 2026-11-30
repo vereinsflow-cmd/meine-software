@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 /**
  * Web-App-Manifest: Name, Symbol und Darstellung, wenn jemand VereinsFlow installiert – auf Android über „App installieren“
  * bzw. als Android-App (Trusted Web Activity, lädt dieselbe Adresse), auf iPhone und iPad über „Zum Home-Bildschirm“ (das Symbol
- * dort ist `apple-icon.png`). Die Symbole erzeugt docs/brand/generate-app-icons.mjs.
+ * dort ist `apple-icon.png`). Die Symbole stammen aus dem Logo-Paket (docs/brand/README.md).
  *
  * `display: "standalone"`: Vom Startbildschirm geöffnet, läuft VereinsFlow in einem eigenen Fenster ohne Adresszeile – wie eine
  * App. Das verlangt auch das iPhone für Web-Push (ab iOS 16.4 nur für Web-Apps auf dem Home-Bildschirm). Den Zurück-Knopf des

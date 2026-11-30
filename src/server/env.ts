@@ -27,6 +27,8 @@ const schema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     APP_URL: z.url().default("http://localhost:3000"),
     TRUST_PROXY: boolean,
+    /** Nur für die leere lokale Version („VereinsFlow leer starten“): Ersteinrichtung unter /einrichten, solange es kein Konto gibt. */
+    FIRST_RUN_SETUP: boolean,
 
     DATABASE_URL: z.string().min(1, "DATABASE_URL fehlt"),
 
@@ -53,6 +55,12 @@ const schema = z
      * `/konto-loeschen` als Anlaufstelle für Löschanfragen ohne Zugang.
      */
     SUPPORT_EMAIL: z.preprocess(emptyToUndefined, z.email().optional()),
+
+    /**
+     * Rechnungen automatisch auslesen (Betrag, Firma, Fälligkeit) mit Claude von Anthropic (optional). Ohne Schlüssel
+     * bleibt das Hochladen wie bisher: Betrag und Fälligkeit trägt man selbst ein.
+     */
+    ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
 
     /** Android-App (Trusted Web Activity): Paketname für `/.well-known/assetlinks.json` (siehe src/server/asset-links.ts). */
     ANDROID_APP_PACKAGE: z.preprocess(
@@ -152,6 +160,12 @@ export function parseEnv(source: Record<string, string | undefined> = process.en
     if (!env.APP_URL.startsWith("https://")) {
       problems.push(
         "APP_URL muss in Produktion mit https:// beginnen (verschlüsselte Übertragung).",
+      );
+    }
+    if (env.FIRST_RUN_SETUP) {
+      // Wer zuerst kommt, würde sonst den Server übernehmen – im Betrieb legt die Plattformverwaltung Vereine an.
+      problems.push(
+        "FIRST_RUN_SETUP ist nur für die lokale leere Version gedacht und darf in Produktion nicht gesetzt sein.",
       );
     }
     if (env.MAIL_TRANSPORT !== "smtp") {

@@ -51,7 +51,15 @@ export async function endSession(): Promise<void> {
   if (token) {
     await deleteSessionByToken(token);
   }
-  store.delete(sessionCookieName());
+  // Mit denselben Eigenschaften wie beim Setzen: Ein `__Host-`-Cookie ohne `Secure` und `Path=/` verwirft der Browser –
+  // auch die Anweisung, es zu löschen.
+  store.delete({
+    name: sessionCookieName(),
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
 }
 
 /** Aktuelle Sitzung der laufenden Anfrage (pro Anfrage nur einmal aus der Datenbank geladen). */
@@ -61,3 +69,11 @@ export const getCurrentSession = cache(async (): Promise<ValidSession | null> =>
   if (!token) return null;
   return validateSessionToken(token);
 });
+
+/** Wie `getCurrentSession`, zählt aber nicht als Aktivität: verlängert die Sitzung nicht (nur nachfragen). */
+export async function peekCurrentSession(): Promise<ValidSession | null> {
+  const store = await cookies();
+  const token = store.get(sessionCookieName())?.value;
+  if (!token) return null;
+  return validateSessionToken(token, new Date(), { touch: false });
+}

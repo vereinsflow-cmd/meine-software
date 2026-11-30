@@ -4,6 +4,7 @@ import type { TenantDb, TenantTx } from "@/server/db/tenant";
 import { notFound } from "@/server/errors";
 import { flushPushesAfterResponse } from "@/server/jobs/push-queue";
 import type { TenantContext } from "@/server/tenancy/context-core";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 /**
  * Benachrichtigungen (In-App, optional zusätzlich per E-Mail und – wenn die Person Geräte angemeldet hat – als Push).
@@ -87,6 +88,9 @@ export async function markAllNotificationsRead(ctx: TenantContext): Promise<numb
   return result.count;
 }
 
+/** Längere Titel schneidet notifyUsers ab. Vorlagen mit Namensstellen kürzen vorher selbst (Datenschutz). */
+export const NOTIFICATION_TITLE_MAX = 200;
+
 export interface NotifyInput {
   userIds: readonly string[];
   type: NotificationType;
@@ -140,9 +144,10 @@ export async function notifyUsers(
       clubId,
       userId: r.userId,
       type: input.type,
-      title: input.title.slice(0, 200),
+      title: input.title.slice(0, NOTIFICATION_TITLE_MAX),
       body: input.body?.slice(0, 2000) ?? null,
-      linkUrl: input.linkUrl ?? null,
+      // Nur interne Pfade: Die Datenbank-Prüfregel lässt `/\…` durch, Browser lesen das wie `//fremde-seite`.
+      linkUrl: input.linkUrl ? safeRedirectPath(input.linkUrl, "/benachrichtigungen") : null,
       dedupeKey: input.dedupeKey?.(r.userId) ?? null,
       emailStatus:
         input.email && r.user.emailNotifications ? ("PENDING" as const) : ("NONE" as const),

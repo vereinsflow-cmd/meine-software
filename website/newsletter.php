@@ -38,7 +38,8 @@ const VF_BASIS_URL = 'https://vereins-flow.com';
 const VF_ABSENDER = 'kontakt@vereins-flow.com';
 const VF_ABSENDER_NAME = 'VereinsFlow';
 const VF_HINWEIS_AN = 'kontakt@vereins-flow.com'; // bekommt je bestätigter Anmeldung eine kurze Nachricht (ohne Adresse)
-const VF_STYLESHEET = '/assets/css/site.css?v=20260927-2';
+const VF_STYLESHEET = '/assets/css/site.css?v=2026112907';
+const VF_SKRIPT = '/assets/js/site.js?v=2026112907'; // Menü der Kopfzeile auf dem Smartphone
 const VF_EINWILLIGUNG = 'formular-2026-09-27'; // Fassung des Einwilligungstextes am Formular (Wortlaut: README.md)
 const VF_FRIST_TAGE = 7;
 const VF_NACHWEIS_JAHRE = 3;
@@ -48,7 +49,7 @@ const VF_MAX_GESAMT = 40;
 const VF_MAX_OFFEN = 500;
 const VF_ERNEUT_NACH = 900; // frühestens nach 15 Minuten eine weitere Bestätigungs-E-Mail an dieselbe Adresse
 const VF_MAX_DATEI = 2000000; // Byte; darüber keine neuen Anmeldungen mehr (Bestätigen und Abmelden gehen weiter)
-const VF_ANBIETER = 'VereinsFlow GbR, vertreten durch die Gesellschafter Ben Bleckert und Luis Heidecker';
+const VF_ANBIETER = 'VereinsFlow GbR, vertreten durch Luis Heidecker (geschäftsführender Gesellschafter) und Ben Bleckert (Gesellschafter)';
 const VF_ANSCHRIFT = 'Oberschlesienstraße 6a · 45711 Datteln';
 const VF_FUSS = "-- \n" . VF_ANBIETER . "\n" . VF_ANSCHRIFT . ' · ' . VF_ABSENDER . "\n"
     . 'Impressum: ' . VF_BASIS_URL . "/impressum.html\n"
@@ -61,45 +62,140 @@ function vf_h(string $text): string
     return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** Eine Seite im Stil der Fehlerseite (404.html): Kopfzeile mit Logo, Meldung in der Mitte, kurze Fußzeile. */
-function vf_seite(int $status, string $titel, string $text, string $zusatz = ''): void
+/** Eine Seite im Stil der Fehlerseite (404.html): volle Kopf- und Fußzeile wie auf den übrigen Seiten, die Meldung
+ *  linksbündig wie im Einstieg. $symbol (optional, „mail“ oder „circle-check“) setzt ein Linien-Zeichen über die
+ *  Überschrift – Brief bei „Fast geschafft“, Häkchen bei erfolgreicher Anmeldung –, damit Ergebnisseiten nicht wie eine
+ *  Fehlerseite aussehen. */
+function vf_seite(int $status, string $titel, string $text, string $zusatz = '', string $symbol = ''): void
 {
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Robots-Tag: noindex, nofollow');
+    $zeichen = $symbol === '' ? '' : '<span class="page-symbol page-symbol-' . vf_h($symbol) . '" aria-hidden="true">'
+        . '<svg class="icon"><use href="#i-' . vf_h($symbol) . '"/></svg></span>
+    ';
     echo '<!doctype html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>' . vf_h($titel) . ' – VereinsFlow</title>
   <meta name="robots" content="noindex">
-  <meta name="color-scheme" content="light">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/favicon.svg?v=2026112802" type="image/svg+xml">
   <link rel="stylesheet" href="' . vf_h(VF_STYLESHEET) . '">
+  <script src="' . vf_h(VF_SKRIPT) . '" defer></script>
 </head>
-<body>
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="/" aria-label="VereinsFlow – zur Startseite">
-      <picture>
-        <img src="/assets/img/logo.svg" alt="" width="174" height="28">
-      </picture>
-    </a>
+<body class="subpage">
+<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+<!-- Symbole: lucide (ISC-Lizenz), wie auf der Startseite -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16"/><path d="M4 16h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+  <linearGradient id="ig-verlauf" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop offset="0" stop-color="#feda75"/><stop offset=".3" stop-color="#fa7e1e"/><stop offset=".55" stop-color="#d62976"/><stop offset=".8" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></symbol>
+  <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<header class="kopf" data-kopf>
+  <div class="kopf-leiste">
+    <a class="kopf-marke" href="/" aria-label="VereinsFlow – zur Startseite"><img src="/assets/img/logo-dark.svg?v=2026112802" alt="" width="124" height="30"></a>
+    <nav class="kopf-navi" aria-label="Hauptnavigation">
+      <a href="/#helferschichten">Helferplanung</a>
+      <a href="/#funktionen">Funktionen</a>
+      <a href="/#finanzen">Finanzen</a>
+      <a href="/#sicherheit">Sicherheit</a>
+      <a href="/#faq">Fragen</a>
+    </nav>
+    <a class="pille kopf-demo" href="/#kontakt">Demo<span class="nur-breit"> anfragen</span></a>
+    <button class="menue-knopf" type="button" aria-expanded="false" aria-controls="menue" data-menue-knopf>
+      <svg class="i i-auf" aria-hidden="true"><use href="#i-menu"/></svg>
+      <svg class="i i-zu" aria-hidden="true"><use href="#i-x"/></svg>
+      <span class="sr-only" data-menue-label>Menü öffnen</span>
+    </button>
+  </div>
+  <div class="menue" id="menue" hidden data-menue>
+    <nav class="menue-liste" aria-label="Menü">
+      <a href="/#helferschichten">Helferplanung<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="/#funktionen">Funktionen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="/#finanzen">Finanzen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="/#sicherheit">Sicherheit<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="/#ablauf">So starten Sie<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      <a href="/#faq">Häufige Fragen<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    </nav>
+    <div class="menue-fuss">
+      <a class="pille pille-gross" href="/#kontakt">Demo anfragen</a>
+      <a class="pille pille-glas pille-gross" href="/#benachrichtigen">Beim Start benachrichtigen</a>
+      <a class="menue-tel" href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span><span class="sr-only">Anrufen: </span>+49&nbsp;176&nbsp;56792302</span></a>
+    </div>
   </div>
 </header>
-<main class="not-found notify-page">
-  <h1>' . vf_h($titel) . '</h1>
-  <p class="lead">' . $text . '</p>
-  ' . $zusatz . '
+<span class="kopf-waechter" aria-hidden="true" data-kopf-waechter></span>
+
+<main id="inhalt" class="not-found notify-page">
+  <div class="container">
+    ' . $zeichen . '<h1>' . vf_h($titel) . '</h1>
+    <p class="lead">' . $text . '</p>
+    ' . $zusatz . '
+  </div>
 </main>
 
-<footer class="site-footer compact">
-  <div class="container">
-    <div class="footer-bottom">
-      <span>© 2026 VereinsFlow</span>
-      <span><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></span>
+<footer class="fuss" data-fuss>
+  <div class="breite">
+    <div class="fuss-raster">
+      <div class="fuss-marke">
+        <img src="/assets/img/logo-dark.svg?v=2026112802" alt="VereinsFlow" width="148" height="36">
+        <p>Bringt Vereinsarbeit in Fluss. Vereinsverwaltung mit Helferplanung&nbsp;– für Vorstand, Abteilungen und Helfer.</p>
+        <!-- Absender und Kontakt: dieselben Angaben wie im Impressum -->
+        <address class="fuss-kontakt">
+          <span>VereinsFlow GbR · Datteln (NRW)</span>
+          <a href="mailto:kontakt@vereins-flow.com"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg><span><span class="sr-only">E&#8209;Mail: </span>kontakt@vereins-flow.com</span></a>
+          <a href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span><span class="sr-only">Telefon: </span>+49&nbsp;176&nbsp;56792302</span></a>
+        </address>
+        <div class="fuss-sozial">
+          <h2 class="fuss-sozial-titel">Social Media</h2>
+          <div class="sozial-knoepfe">
+            <a class="sozial-knopf sozial-instagram" href="https://www.instagram.com/vereinsflow.de/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg><span><span class="sr-only">VereinsFlow auf </span>Instagram<span class="sr-only"> (neuer Tab)</span></span></a>
+            <a class="sozial-knopf sozial-tiktok" href="https://www.tiktok.com/@vereinsflow" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-tiktok"/></svg><span><span class="sr-only">VereinsFlow auf </span>TikTok<span class="sr-only"> (neuer Tab)</span></span></a>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>Produkt</h2>
+        <ul role="list">
+          <li><a href="/#helferschichten">Helferplanung</a></li>
+          <li><a href="/#funktionen">Funktionen</a></li>
+          <li><a href="/#finanzen">Finanzen</a></li>
+          <li><a href="/#sicherheit">Rollen und Sicherheit</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Kontakt</h2>
+        <ul role="list">
+          <li><a href="/#kontakt">Demo anfragen</a></li>
+          <li><a href="/#benachrichtigen">Beim Start benachrichtigen</a></li>
+          <li><a href="/#ablauf">So starten Sie</a></li>
+          <li><a href="/#faq">Häufige Fragen</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Über uns</h2>
+        <ul role="list">
+          <li><a href="/ueber-uns.html#mission-leitbild">Mission &amp; Leitbild</a></li>
+          <li><a href="/ueber-uns.html#wer-wir-sind">Wer wir sind</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="fuss-unten">
+      <p class="fuss-recht"><span>© 2026 VereinsFlow GbR</span> <a href="/impressum.html">Impressum</a> <a href="/datenschutz.html">Datenschutz</a></p>
+      <p>Diese Website setzt keine Cookies und lädt nichts von fremden Servern.</p>
+      <p>Abbildungen mit Demodaten. Beispiel-Verein: TSV Musterstadt 1898&nbsp;e.V.</p>
     </div>
   </div>
 </footer>
@@ -122,9 +218,35 @@ function vf_start_link(): string
     return '<p><a class="btn btn-primary btn-lg" href="/">Zur Startseite</a></p>';
 }
 
+/** Nach einer erfolgreichen Anmeldung (Moment des größten Interesses): neben dem Rückweg gleich die Demo-Anfrage */
+function vf_start_demo_links(): string
+{
+    return '<p class="page-actions"><a class="btn btn-primary btn-lg" href="/">Zur Startseite</a>'
+        . '<a class="btn btn-secondary btn-lg" href="/#kontakt">Demo anfragen</a></p>';
+}
+
 function vf_mail_link(): string
 {
     return '<a href="mailto:' . VF_ABSENDER . '">' . VF_ABSENDER . '</a>';
+}
+
+/** „Fast geschafft“: woran man die Bestätigungs-E-Mail im Posteingang (oder im Spam-Ordner) erkennt und wie lange der
+ *  Link gilt, dazu der Weg bei vertippter Adresse. Nur Anzeige – die Adresse selbst steht bewusst nirgends auf der Seite
+ *  und nicht in der Adresszeile. Der Betreff hat denselben Wortlaut wie in vf_mail_bestaetigen (bei Änderung dort
+ *  mitziehen); die Frist zählt wie dort ab der ersten Anmeldung. */
+function vf_mail_hinweise(): string
+{
+    return '<dl class="mail-facts">'
+        . '<div><dt>Absender</dt><dd>' . vf_h(VF_ABSENDER_NAME) . ' <span class="nowrap">' . vf_h('<' . VF_ABSENDER . '>')
+        . '</span></dd></div>'
+        . '<div><dt>Betreff</dt><dd>„Bitte bestätigen Sie Ihre Anmeldung bei VereinsFlow“</dd></div>'
+        . '<div><dt>Link gültig</dt><dd>' . VF_FRIST_TAGE . '&nbsp;Tage ab Ihrer Anmeldung <small>(das genaue Ende steht in '
+        . 'der E&#8209;Mail)</small></dd></div>'
+        . '</dl>'
+        . '<p class="mail-help">Keine E&#8209;Mail bekommen? Sehen Sie bitte auch im Spam- oder Werbeordner nach, oder '
+        . 'schreiben Sie uns an ' . vf_mail_link() . '.</p>'
+        . '<p class="mail-help">Adresse vertippt? Dann einfach <a href="/#benachrichtigen">neu eintragen</a>&nbsp;– eine '
+        . 'nicht bestätigte Adresse löschen wir nach ' . VF_FRIST_TAGE . '&nbsp;Tagen von selbst.</p>';
 }
 
 function vf_fehlerseite(): void
@@ -533,7 +655,11 @@ function vf_mail_bestaetigen_html(string $link, string $abmeldelink, string $fri
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 <tr>
 <td class="vf-karte" style="background-color:#ffffff;border:1px solid #e1e7ef;border-radius:16px;padding:36px 40px 34px;font-family:{{schrift}};font-size:16px;line-height:1.6;color:#354559;">
-<a href="{{start}}" style="text-decoration:none;"><img src="{{logo}}" width="190" height="29" alt="VereinsFlow" style="display:block;width:190px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;font-family:{{schrift}};font-size:22px;font-weight:700;line-height:29px;color:#1c4a7a;"></a>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td align="center" style="text-align:center;"><a href="{{start}}" style="text-decoration:none;"><img src="{{logo}}" srcset="{{logo}} 1x, {{logo2x}} 2x" width="300" height="46" alt="VereinsFlow" style="display:block;width:300px;max-width:100%;height:auto;margin:0 auto;border:0;outline:none;text-decoration:none;font-family:{{schrift}};font-size:22px;font-weight:700;line-height:46px;color:#1a1a1a;"></a></td>
+</tr>
+</table>
 <h1 class="vf-titel" style="margin:30px 0 14px;font-family:{{schrift}};font-size:24px;line-height:1.3;font-weight:700;color:#0e1a2b;">Bitte bestätigen Sie Ihre Anmeldung</h1>
 <p style="margin:0 0 14px;">Guten Tag,</p>
 <p style="margin:0 0 26px;">vielen Dank für Ihr Interesse an VereinsFlow! Sie haben sich auf <a href="{{start}}" target="_blank" style="color:#0555b7;text-decoration:none;white-space:nowrap;">vereins-flow.com</a> eingetragen, um zum Start und bei wichtigen Neuigkeiten eine <span style="white-space:nowrap;">E-Mail</span> von uns zu bekommen. Dafür brauchen wir noch Ihre Bestätigung:</p>
@@ -584,7 +710,10 @@ HTML;
         // Füllzeichen nach dem Vorschautext, damit die Vorschau im Posteingang nicht mit dem Seitentext weiterläuft
         '{{fuellung}}' => str_repeat('&#8199;&#65279;&#847;', 40),
         '{{start}}' => vf_h(VF_BASIS_URL . '/'),
+        // Kopfbild aus dem Logo-Paket: 570 × 87 mit dem Logo in der Mitte (rundum weißer Rand), gezeigt 300 px breit und
+        // deshalb mittig; @2x für Bildschirme mit hoher Pixeldichte (Programme ohne srcset nehmen src)
         '{{logo}}' => vf_h(VF_BASIS_URL . '/assets/img/logo-mail.png'),
+        '{{logo2x}}' => vf_h(VF_BASIS_URL . '/assets/img/logo-mail@2x.png'),
         '{{link}}' => vf_h($link),
         '{{frist}}' => vf_h($frist),
         '{{tage}}' => (string) VF_FRIST_TAGE,
@@ -627,7 +756,7 @@ function vf_anmelden(): void
     $email = vf_adresse(vf_eingabe($_POST, 'email'));
     if ($email === null) {
         vf_seite(422, 'Bitte prüfen Sie die E-Mail-Adresse',
-            'Die eingegebene Adresse sieht nicht wie eine gültige E-Mail-Adresse aus.',
+            'Die eingegebene Adresse sieht nicht wie eine gültige E&#8209;Mail-Adresse aus.',
             '<p><a class="btn btn-primary btn-lg" href="/#benachrichtigen">Zurück zum Formular</a></p>');
     }
     $verein = trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', vf_eingabe($_POST, 'verein')) ?? '');
@@ -900,7 +1029,7 @@ try {
         }
         vf_knopfseite('bestaetigen', $token, 'Anmeldung bestätigen',
             'Ein Klick noch: Bestätigen Sie, dass Sie zum Start von VereinsFlow und bei wichtigen Neuigkeiten eine '
-                . 'E-Mail bekommen möchten.',
+                . 'E&#8209;Mail bekommen möchten.',
             'Anmeldung bestätigen');
     }
     if (isset($_GET['abmelden'])) {
@@ -909,33 +1038,32 @@ try {
             vf_weiter('ungueltig');
         }
         vf_knopfseite('abmelden', $token, 'Abmelden',
-            'Möchten Sie keine E-Mails mehr zu VereinsFlow bekommen? Dann melden Sie sich hier ab.',
+            'Möchten Sie keine E&#8209;Mails mehr zu VereinsFlow bekommen? Dann melden Sie sich hier ab.',
             'Jetzt abmelden');
     }
 
     $status = vf_eingabe($_GET, 'status');
     if ($status === 'gesendet') {
         vf_seite(200, 'Fast geschafft',
-            'Wir haben Ihnen eine E-Mail mit einem Bestätigungslink geschickt. Bitte klicken Sie darauf – erst dann '
-                . 'ist Ihre Anmeldung gültig. Keine E-Mail bekommen? Sehen Sie bitte auch im Spam-Ordner nach, oder '
-                . 'schreiben Sie uns an ' . vf_mail_link() . '.',
-            vf_start_link());
+            'Wir haben Ihnen eine E&#8209;Mail mit einem Bestätigungslink geschickt. Bitte klicken Sie darauf&nbsp;– '
+                . 'erst dann ist Ihre Anmeldung gültig.',
+            vf_mail_hinweise() . vf_start_demo_links(), 'mail');
     }
     if ($status === 'bestaetigt') {
-        vf_seite(200, 'Danke – Sie sind angemeldet',
+        vf_seite(200, 'Danke, Sie sind angemeldet',
             'Wir melden uns, sobald VereinsFlow startet, und bei wichtigen Neuigkeiten. Abmelden können Sie sich '
-                . 'jederzeit über den Link in unseren E-Mails.',
-            vf_start_link());
+                . 'jederzeit über den Link in unseren E&#8209;Mails.',
+            vf_start_demo_links(), 'circle-check');
     }
     if ($status === 'abgemeldet') {
         vf_seite(200, 'Sie sind abgemeldet',
-            'Sie bekommen keine E-Mails mehr von uns. Mehr dazu in der <a href="/datenschutz.html#benachrichtigung">'
+            'Sie bekommen keine E&#8209;Mails mehr von uns. Mehr dazu in der <a href="/datenschutz.html#benachrichtigung">'
                 . 'Datenschutzerklärung</a>.', vf_start_link());
     }
     if ($status === 'ungueltig') {
         vf_seite(410, 'Dieser Link ist nicht mehr gültig',
             'Der Link ist abgelaufen oder wurde schon verwendet. Haben Sie sich mehrmals angemeldet, nutzen Sie bitte '
-                . 'den Link aus der neuesten E-Mail. Sonst können Sie sich einfach neu anmelden.',
+                . 'den Link aus der neuesten E&#8209;Mail. Sonst können Sie sich einfach neu anmelden.',
             '<p><a class="btn btn-primary btn-lg" href="/#benachrichtigen">Neu anmelden</a></p>');
     }
     header('Location: /#benachrichtigen', true, 302);

@@ -31,8 +31,74 @@ export function parseInput<S extends z.ZodType>(schema: S, input: unknown): z.ou
  * Übersetzt bekannte Datenbankfehler in verständliche Fachfehler. Die Trigger der Migration
  * "integrity_guards" melden sich mit einem Kürzel (SHIFT_FULL, SHIFT_OVERLAP, EVENT_FULL).
  */
+/**
+ * Kürzel der Finanz-Trigger (Migrationen `*_finance_*`). Der Trigger liefert hinter dem Kürzel schon einen verständlichen
+ * deutschen Satz – er wird unverändert angezeigt.
+ */
+const FINANCE_CODES = [
+  "FINANCE_NOT_SET_UP",
+  "FINANCE_IMMUTABLE",
+  "PERIOD_LOCKED",
+  "PERIOD_REOPEN_FORBIDDEN",
+  "LEDGER_UNBALANCED",
+  "REVERSAL_INVALID",
+  "OPENING_INVALID",
+  "ACCOUNT_ARCHIVED",
+  "CASH_NEGATIVE",
+  "FUTURE_DATE",
+  "CATEGORY_IN_USE",
+  "DOCUMENT_RETAINED",
+  "INVOICE_BOOKED",
+  "CLOSE_INVALID",
+  "FEE_RATE_LOCKED",
+  "FEE_HISTORY_LOCKED",
+  "PAYER_CHAIN",
+  "FAMILY_TYPE",
+  "FEE_RUN_LOCKED",
+  "CHARGE_LOCKED",
+  "CHARGE_INVALID",
+  "DONATION_INVALID",
+  "DONATION_LOCKED",
+  "PAYMENT_INVALID",
+  "PAYMENT_LOCKED",
+  "PAYMENT_REVERSED",
+  "PAYMENT_EXCEEDED",
+  "CHARGE_NOT_OPEN",
+  "CHARGE_OVERPAID",
+  "ALLOCATION_INVALID",
+  "ALLOCATION_LOCKED",
+  "BANK_LOCKED",
+  "BANK_INVALID",
+  "BANK_LINK_INVALID",
+  "MANDATE_LOCKED",
+  "DEBIT_INVALID",
+  "DEBIT_LOCKED",
+  "REMINDER_LOCKED",
+  "RECEIPT_INVALID",
+  "RECEIPT_LOCKED",
+] as const;
+/** Ohne Backtick: Prisma rahmt die Datenbankmeldung ein („Message: `PERIOD_LOCKED: …`“). */
+const FINANCE_MESSAGE = new RegExp(`(?:${FINANCE_CODES.join("|")}): ([^\n"\`]+)`);
+
 export function mapDatabaseError(error: unknown): AppError | null {
   const text = error instanceof Error ? error.message : "";
+  const finance = FINANCE_MESSAGE.exec(text);
+  if (finance) return conflict(finance[1]!.trim());
+  // Gegenseitige Sperre bzw. Schreibkonflikt gleichzeitiger Transaktionen: Ein erneuter Versuch klappt.
+  if (/deadlock detected|could not serialize|TransactionWriteConflict|40P01|40001/.test(text))
+    return conflict("Die Änderung kollidierte mit einer anderen. Bitte versuche es erneut.");
+  if (text.includes("MemberFeeAssignment_no_overlap"))
+    return conflict("Für diesen Zeitraum gibt es schon eine solche Regel – beende sie zuerst.");
+  if (text.includes("ChargeCoverage_no_overlap"))
+    return conflict(
+      "Ein Teil dieser Beiträge wurde gerade schon erstellt (zum Beispiel in einem zweiten Fenster). Bitte lade die Vorschau neu.",
+    );
+  if (text.includes("FeeFamilyMember_no_overlap"))
+    return conflict(
+      "Das Mitglied ist in diesem Zeitraum schon in einer Familie – trage es dort zuerst aus.",
+    );
+  if (text.includes("FeeType_one_priority_per_base"))
+    return conflict("Die Reihenfolge hat sich gerade geändert. Bitte versuche es erneut.");
   if (text.includes("SHIFT_FULL")) return conflict("Diese Schicht ist bereits voll besetzt.");
   if (text.includes("SHIFT_OVERLAP")) {
     return conflict("Du bist zur selben Zeit bereits in einer anderen Schicht eingetragen.");
@@ -43,6 +109,27 @@ export function mapDatabaseError(error: unknown): AppError | null {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     switch (error.code) {
       case "P2002":
+        if (
+          String(error.meta?.modelName ?? "") === "LedgerEntry" &&
+          /reversalOf/.test(JSON.stringify(error.meta))
+        )
+          return conflict("Diese Buchung ist bereits storniert.");
+        if (
+          String(error.meta?.modelName ?? "") === "Donation" &&
+          /ledgerLineId/.test(JSON.stringify(error.meta))
+        )
+          return conflict("Diese Buchung ist schon als Spende gekennzeichnet.");
+        if (String(error.meta?.modelName ?? "") === "SepaMandate")
+          return conflict(
+            /reference/.test(JSON.stringify(error.meta))
+              ? "Diese Mandatsreferenz gibt es im Verein schon."
+              : "Für dieses Mitglied gibt es schon ein geltendes Mandat – widerrufe es zuerst.",
+          );
+        if (
+          String(error.meta?.modelName ?? "") === "BankTransaction" &&
+          /entryId/.test(JSON.stringify(error.meta))
+        )
+          return conflict("Diese Buchung gehört schon zu einem anderen Umsatz vom Kontoauszug.");
         return conflict("Ein Eintrag mit diesen Daten existiert bereits.");
       case "P2003":
         return conflict(

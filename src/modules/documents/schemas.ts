@@ -1,14 +1,17 @@
 import { z } from "zod";
+import { optionalIdString as optionalId } from "@/lib/id-schema";
 import { parseEuroToCents } from "@/lib/money";
 import { amountText, checkAmount, dueDateText, invoiceEditSchema } from "@/modules/finance/schemas";
 
-export const ACCESS_LEVELS = ["ALL_MEMBERS", "BOARD", "ADMIN"] as const;
+export const ACCESS_LEVELS = ["ALL_MEMBERS", "BOARD", "ADMIN", "FINANCE"] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 
 export const ACCESS_LABEL: Record<AccessLevel, string> = {
   ALL_MEMBERS: "Alle Mitglieder",
   BOARD: "Nur Vorstand",
   ADMIN: "Nur Verwaltung",
+  // Belege im Kassenbuch: sieht, wer die Finanzen ansehen darf (Kassenwart, Vorstand, Verwaltung).
+  FINANCE: "Nur Finanzen",
 };
 
 const optionalText = (max: number, label: string) =>
@@ -18,12 +21,6 @@ const optionalText = (max: number, label: string) =>
     .max(max, `${label} ist zu lang (höchstens ${max} Zeichen).`)
     .optional()
     .transform((value) => (value ? value : undefined));
-
-const optionalId = z
-  .string()
-  .max(64)
-  .optional()
-  .transform((value) => (value ? value : undefined));
 
 /** Kästchen aus einem Formular (multipart): angehakt kommt „on“ (bzw. „true“/„1“), sonst fehlt es ganz. */
 const formCheckbox = z
@@ -45,16 +42,18 @@ export const uploadMetaSchema = z
     paymentDue: formCheckbox,
     amount: amountText,
     dueDate: dueDateText,
+    /** Name der Rechnung („Telekom – Internet Oktober 2026“) – leer: „Rechnung vom <Tag>“. */
+    title: optionalText(100, "Der Name der Rechnung"),
   })
   .superRefine((data, ctx) => {
     if (data.isInvoice && data.paymentDue) checkAmount(data.amount, ctx, ["amount"]);
   })
-  .transform(({ isInvoice, paymentDue, amount, dueDate, ...meta }) => ({
+  .transform(({ isInvoice, paymentDue, amount, dueDate, title, ...meta }) => ({
     ...meta,
     invoice: isInvoice
       ? paymentDue
-        ? { status: "OPEN" as const, amountCents: parseEuroToCents(amount!), dueDate }
-        : { status: "PAID" as const, amountCents: null, dueDate: undefined }
+        ? { status: "OPEN" as const, amountCents: parseEuroToCents(amount!), dueDate, title }
+        : { status: "PAID" as const, amountCents: null, dueDate: undefined, title }
       : null,
   }));
 export type UploadMeta = z.output<typeof uploadMetaSchema>;
@@ -73,4 +72,4 @@ export const documentFormSchema = z.object({
 export type DocumentFormInput = z.input<typeof documentFormSchema>;
 export type DocumentInput = z.output<typeof documentFormSchema>;
 
-export const idSchema = z.object({ id: z.string().min(1).max(64) });
+export { idSchema } from "@/lib/id-schema";

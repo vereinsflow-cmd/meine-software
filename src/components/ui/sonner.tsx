@@ -29,7 +29,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      // Beim Drucken nie mit aufs Blatt (z. B. „Bestätigung erstellt“ über einer Zuwendungsbestätigung).
+      className="toaster group pointer-events-auto print:hidden"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

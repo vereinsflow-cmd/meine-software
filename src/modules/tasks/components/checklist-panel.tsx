@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { CARD_SURFACE } from "@/components/ui/surface";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { ConfirmAction } from "@/components/shared/confirm-dialog";
 import { IconButton } from "@/components/shared/icon-button";
@@ -68,7 +69,7 @@ export function NewChecklistDialog({
             z. B. „Vorbereitung Sommerfest“. Die Punkte fügst du danach hinzu.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={onSubmit} noValidate className="grid gap-4">
+        <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
           <FormError message={formError} />
           <TextField form={form} name="title" label="Titel" required />
           {!eventId && events && (
@@ -93,6 +94,7 @@ function AddItemForm({ checklistId }: { checklistId: string }) {
   const router = useRouter();
   return (
     <form
+      method="post"
       className="flex gap-2"
       onSubmit={(event) => {
         event.preventDefault();
@@ -167,12 +169,25 @@ function ChecklistItemRow({ item }: { item: ChecklistDto["items"][number] }) {
   );
 }
 
-export function ChecklistCard({ list }: { list: ChecklistDto }) {
+/**
+ * Eine Checkliste mit Fortschritt, Punkten und Eingabe für neue Punkte. `surface`: „inset“ (Vorgabe) als umrandeter Kasten
+ * innerhalb einer Karte (Veranstaltungsseite), „card“ als eigene Karte auf dem Seitengrund (Aufgabenseite).
+ */
+export function ChecklistCard({
+  list,
+  surface = "inset",
+}: {
+  list: ChecklistDto;
+  surface?: "inset" | "card";
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const total = list.items.length;
   return (
-    <section aria-label={`Checkliste ${list.title}`} className="rounded-xl border p-4">
+    <section
+      aria-label={`Checkliste ${list.title}`}
+      className={cn(surface === "card" ? CARD_SURFACE : "rounded-xl border", "p-4")}
+    >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-base font-semibold">
           <AREA_ICON.aufgaben className="size-4" aria-hidden="true" /> {list.title}
@@ -207,7 +222,7 @@ export function ChecklistCard({ list }: { list: ChecklistDto }) {
       </div>
       <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-muted" role="presentation">
         <div
-          className="h-full rounded-full bg-primary transition-all"
+          className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${total === 0 ? 0 : Math.round((list.done / total) * 100)}%` }}
         />
       </div>

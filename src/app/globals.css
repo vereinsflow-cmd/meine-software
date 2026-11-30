@@ -11,6 +11,25 @@
   --text-xs--line-height: 1.4;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.45;
+  /* Einzige Größe unter text-xs (11 px bei 16 px Grundschrift, wächst mit ihr bis 12,4 px): nur für kurze Beschriftungen in
+     Diagrammen und Überzeilen in Großbuchstaben auf den Kennzahlenkarten – immer mindestens halbfett und in voller
+     Schriftfarbe (nie gedämpft), nie für Sätze oder Hinweise. Ohne eigene Zeilenhöhe: sie erbt die der Umgebung, wie
+     vorher `text-[0.6875rem]`. */
+  --text-2xs: 0.6875rem;
+  /* Inhaltsbreiten für die Kennzahlen des Dashboards (Containerabfragen `@bento/kpis`, `@bento-wide/kpis` – einfaches Raster in
+     modules/dashboard/kpi-layout.ts – und `@bento-wide/studio` – große Fassung, `StudioFrame` in
+     modules/dashboard/components/layout.tsx) – in rem, wachsen also mit der Grundschrift. Mit der schmalen Symbolleiste (Standard) sind 49 rem ab etwa 1024 px
+     Fensterbreite erreicht, 58 rem ab etwa 1150 px; mit der breiten Seitenleiste bei 1280 px bzw. etwa 1420 px. */
+  --container-bento: 49rem;
+  --container-bento-wide: 58rem;
+  /* Schrift der Ausdrucke (Helferplan, `font-print`): schlicht wie ein selbst getipptes Word-Blatt – Arial, auf dem Mac
+     sonst Helvetica. Nichts wird geladen. */
+  --font-print: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  /* Kräftigere Kurven als der Tailwind-Standard: Bewegung startet sofort und läuft weich aus (Skill emil-design-eng).
+     `ease-out` gilt für alles, was erscheint oder auf eine Eingabe reagiert, `ease-drawer` für das seitliche Menü. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -36,6 +55,13 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-chart-neutral: var(--chart-neutral);
+  --color-chat-wallpaper: var(--chat-wallpaper);
+  --color-chat-day: var(--chat-day);
+  --color-chat-bubble-own: var(--chat-bubble-own);
+  --color-chat-bubble-other: var(--chat-bubble-other);
+  --color-chat-bubble-foreground: var(--chat-bubble-foreground);
+  --color-chat-meta: var(--chat-meta);
   --color-ring: var(--ring);
   --color-field: var(--field-border);
   --color-input: var(--input);
@@ -49,6 +75,10 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-success-foreground: var(--success-foreground);
+  --color-success: var(--success);
+  --color-bell: var(--bell);
+  --color-bell-outline: var(--bell-outline);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -61,9 +91,20 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
+  /* Öffnen und Schließen von Dialogen, Menüs, Auswahllisten und Hinweisen (tw-animate-css): standardmäßig mit der kräftigen
+     `ease-out`-Kurve statt dem trägen `ease`. Muss in `@theme inline` stehen, damit die `--tw-*`-Werte am Element gelten. */
+  --animate-in: enter var(--tw-animation-duration, var(--tw-duration, 150ms))
+    var(--tw-ease, var(--ease-out)) var(--tw-animation-delay, 0s)
+    var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal)
+    var(--tw-animation-fill-mode, none);
+  --animate-out: exit var(--tw-animation-duration, var(--tw-duration, 150ms))
+    var(--tw-ease, var(--ease-out)) var(--tw-animation-delay, 0s)
+    var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal)
+    var(--tw-animation-fill-mode, none);
+
   /* Ein- und Ausklappen von Bereichen (Radix Collapsible liefert die Höhe in --radix-collapsible-content-height). */
-  --animate-collapsible-down: collapsible-down 220ms ease-out;
-  --animate-collapsible-up: collapsible-up 180ms ease-in;
+  --animate-collapsible-down: collapsible-down 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-collapsible-up: collapsible-up 180ms cubic-bezier(0.23, 1, 0.32, 1);
   @keyframes collapsible-down {
     from {
       height: 0;
@@ -87,8 +128,9 @@
 }
 
 :root {
-  /* Der Seitengrund ist einen Hauch bläulich-grau, die Karten sind weiß: so heben sich Inhalte ab, ohne dass es Rahmen braucht. */
-  --background: oklch(0.972 0.005 258);
+  /* Seit 18.10.2026 wie die Vorlage „Vertix“ (Instagram-Reel, Ben: „mache dashboard genau so“): neutral hellgrauer Seitengrund,
+     weiße Karten – so heben sich Inhalte ab, ohne dass es Rahmen braucht. */
+  --background: oklch(0.972 0.002 286);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -96,6 +138,13 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.47 0.17 258);
   --primary-foreground: oklch(0.985 0 0);
+  /* Grün für „Neues Mitglied“ auf dem Dashboard (Knopf `variant="success"`, seit 20.10.2026): weiße Schrift 5,2:1 auf dem Grün. */
+  --success: oklch(0.52 0.14 150);
+  --success-foreground: oklch(0.985 0 0);
+  /* Gelbe Glocke in der Kopfzeile: Füllung Gelb, Umriss Gold – reines Gelb hätte auf Weiß nur 1,5:1, der Umriss 5,0:1
+     (WCAG 1.4.11 verlangt für Symbole 3:1). */
+  --bell: oklch(0.86 0.17 92);
+  --bell-outline: oklch(0.55 0.12 75);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -103,8 +152,10 @@
   --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  /* Etwas dunkler als der Standard (0.577): als Text auf Weiß 4,5:1 und mehr (vorher 4,49:1). */
-  --destructive: oklch(0.55 0.245 27.325);
+  /* Dunkler als der Standard (0.577): mindestens 4,5:1 auch auf der eigenen Tönung – rote Knöpfe, Abzeichen und
+     Menüpunkte haben `bg-destructive/10` (beim Überfahren /20): 5,6:1 bzw. 4,6:1, auf Weiß 6,7:1. Mit 0.55 waren es nur
+     4,3:1 bzw. 3,6:1 (axe im Fenster „Ausbuchen“). */
+  --destructive: oklch(0.46 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   /* Rand der Eingabefelder (Text, Auswahl, Kästchen; Tailwind: `border-field`): mindestens 3:1 gegen Karte UND Seitengrund
@@ -121,6 +172,8 @@
   --chart-4: #eda100;
   --chart-5: #e87ba4;
   --chart-6: #008300;
+  /* Neutrales Grau für Beendetes/„Sonstiges“ (Ausgetreten) – ≥ 3:1 gegen die weiße Karte */
+  --chart-neutral: oklch(0.6 0.012 258);
   --chart-grid: oklch(0.93 0 0);
   --chart-axis: oklch(0.8 0 0);
   --radius: 0.625rem;
@@ -132,17 +185,22 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.47 0.17 258);
-  /* Logo (siehe components/shared/brand-logo.tsx): Farben des Originals */
-  --logo-dark: #1c4a7a;
-  --logo-light: #5b9cd6;
-  --logo-overlap: #112e4f;
-  --logo-ink: #12253b;
-  --logo-muted: #78827a;
   /* Kachel hinter dem Vereinslogo (siehe components/shared/club-logo.tsx): hell, damit auch dunkle Logos mit
      durchsichtigem Hintergrund sichtbar bleiben */
   --club-logo-bg: oklch(1 0 0);
-  /* Breite der festen Seitenleiste (ab `lg`); die Provider-Komponente überschreibt diesen Wert inline, wenn eingeklappt. */
-  --sidebar-w: 17rem;
+  /* Nachrichten „wie WhatsApp“ (modules/messages, Tailwind: `bg-chat-wallpaper`, `bg-chat-bubble-own` …): die Farben von
+     WhatsApp – Hintergrund des Verlaufs, Datumstrenner, eigene (grün) und fremde Blasen (weiß), Schrift darin und Uhrzeit/
+     Häkchen. Die Uhrzeit ist etwas dunkler als bei WhatsApp, damit sie auch auf Grün 4,5:1 erreicht. */
+  --chat-wallpaper: #efeae2;
+  --chat-day: var(--card);
+  --chat-bubble-own: #d9fdd3;
+  --chat-bubble-other: #ffffff;
+  --chat-bubble-foreground: #111b21;
+  --chat-meta: #54656f;
+  /* Breite der festen Seitenleiste (ab `lg`): seit 17.10.2026 standardmäßig die schmale, dunkle Symbolleiste (`NavRail`); klappt man
+     sie aus, setzt `SidebarCollapseProvider` inline `--sidebar-w: var(--sidebar-w-wide)`. */
+  --sidebar-w: 6.5rem;
+  --sidebar-w-wide: 17rem;
   /* Höhe der Kopfzeile (und des Seitenleisten-Kopfs); auf niedrigen Bildschirmen etwas flacher. Die Nachrichten-Seite
      rechnet damit ihre volle Höhe aus. */
   --app-header-height: 4rem;
@@ -160,7 +218,7 @@
 
 @media (width >= 80rem) {
   :root {
-    --sidebar-w: 18.5rem;
+    --sidebar-w-wide: 18.5rem;
   }
 }
 
@@ -171,55 +229,61 @@
 }
 
 .dark {
-  /* Dunkle Darstellung mit leichtem Blaustich (passend zum Logo): Seitengrund, Seitenleiste und Karten liegen in drei erkennbar
-     verschiedenen Stufen, statt überall fast dasselbe Grau zu zeigen. */
-  --background: oklch(0.15 0.02 258);
+  /* Dunkle Darstellung seit 18.10.2026 wie die Vorlage „Vertix“: fast schwarz und neutral (ohne Blaustich). Seitengrund,
+     Seitenleiste und Karten liegen in drei erkennbar verschiedenen Stufen; graue Flächen in Karten (`--muted`) eine Stufe heller. */
+  --background: oklch(0.145 0.002 286);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.215 0.026 258);
+  --card: oklch(0.205 0.004 286);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.235 0.028 258);
+  --popover: oklch(0.23 0.005 286);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.72 0.14 258);
   --primary-foreground: oklch(0.17 0.03 258);
-  --secondary: oklch(0.29 0.03 258);
+  /* Wie --primary im Dunkeln: helles Grün mit dunkler Schrift; Glocke gelb, Umriss hellgold (9,5:1 auf der Karte). */
+  --success: oklch(0.74 0.15 150);
+  --success-foreground: oklch(0.17 0.03 150);
+  --bell: oklch(0.86 0.17 92);
+  --bell-outline: oklch(0.8 0.15 85);
+  --secondary: oklch(0.27 0.005 286);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.27 0.03 258);
-  --muted-foreground: oklch(0.75 0.015 258);
-  --accent: oklch(0.29 0.035 258);
+  --muted: oklch(0.255 0.005 286);
+  --muted-foreground: oklch(0.75 0.008 286);
+  --accent: oklch(0.28 0.006 286);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  /* Feldrand deckend statt durchscheinend: 3,8:1 auf der Karte, 4,2:1 auf dem Seitengrund, 3,6:1 im Dialog und 3,3:1 gegen
-     die eigene, leicht aufgehellte Feldfläche (vorher 1,4–1,9:1). */
-  --field-border: oklch(0.56 0.02 258);
-  /* Fokusring auch im Dunkeln in der Markenfarbe (wie --primary) statt Grau: 7,0:1 auf der Karte, 7,9:1 auf dem Seitengrund. */
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 15%);
+  /* Feldrand deckend statt durchscheinend: mindestens 3:1 auf Karte, Seitengrund und Dialog. */
+  --field-border: oklch(0.57 0.008 286);
+  /* Fokusring auch im Dunkeln in der Markenfarbe (wie --primary) statt Grau. */
   --ring: oklch(0.72 0.14 258);
-  /* Dieselben sechs Farbtöne, für den dunklen Grund nachgestuft und gegen die dunkle Kartenfläche (#121a25) validiert: alle ≥ 3:1. */
+  /* Dieselben sechs Farbtöne, für den dunklen Grund nachgestuft (gegen eine dunkle Kartenfläche validiert: alle ≥ 3:1). */
   --chart-1: #3987e5;
   --chart-2: #d95926;
   --chart-3: #199e70;
   --chart-4: #c98500;
   --chart-5: #d55181;
   --chart-6: #008300;
+  --chart-neutral: oklch(0.62 0.008 286);
   --chart-grid: oklch(1 0 0 / 8%);
   --chart-axis: oklch(1 0 0 / 22%);
-  --sidebar: oklch(0.185 0.03 258);
+  --sidebar: oklch(0.205 0.004 286);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.72 0.14 258);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.29 0.04 258);
+  --sidebar-accent: oklch(0.28 0.006 286);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.72 0.14 258);
-  /* Logo in der dunklen Darstellung: hellere Blautöne und helle Schrift, damit es auf dunklem Grund lesbar bleibt */
-  --logo-dark: #4a8ccf;
-  --logo-light: #8dbbe8;
-  --logo-overlap: #2b5f98;
-  --logo-ink: #eef3f9;
-  --logo-muted: #9aa5a0;
   /* Vereinslogos sind für helle Flächen gestaltet – auch im Dunkeln auf heller Kachel */
   --club-logo-bg: oklch(0.97 0 0);
+  /* Nachrichten im Dunkeln wie bei WhatsApp (dunkles Blaugrün); Uhrzeit und Häkchen weiß mit 80 % Deckkraft. */
+  --chat-wallpaper: #0b141a;
+  --chat-day: #182229;
+  --chat-bubble-own: #005c4b;
+  --chat-bubble-other: #202c33;
+  --chat-bubble-foreground: #e9edef;
+  --chat-meta: rgb(255 255 255 / 80%);
 }
 
 @layer base {
@@ -251,6 +315,21 @@
   html {
     @apply font-sans;
   }
+  /* Handy: Tippen reagiert ohne Verzögerung, langes Drücken auf Knöpfe markiert keinen Text (Skill mobile-native). */
+  a,
+  button,
+  [role="button"],
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+  button,
+  [role="button"],
+  [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   /* Grundschrift wächst mit dem Bildschirm: Auf großen Monitoren wirkte dieselbe Pixelgröße sonst klein. Da Tailwind in rem
      rechnet, wachsen Texte UND Abstände mit. Smartphones und Tablets behalten die Standardgröße (16 px); die Schrifteinstellung
      der Nutzer bleibt erhalten (Prozentwerte, keine festen px-Werte). Die Schwellen entsprechen den Breiten gängiger
@@ -270,4 +349,181 @@
       font-size: 112.5%; /* 18 px */
     }
   }
+}
+
+/*
+ * Getönte Kacheln (seit 02.10.2026, Mischung aus den Entwürfen 2 und 5; auf dem Dashboard seit 17.10.2026 nicht mehr, noch in den
+ * Spenden): ein weicher Schein in der Farbe des
+ * Bereichs aus der linken oberen Ecke, über der normalen Kartenfläche. Die Farbe kommt aus `--tile-tint` (gesetzt in
+ * `TILE_ACCENT`, components/shared/accent.ts) – hell höchstens Stufe 100, damit grauer Text 4,5 : 1 behält.
+ */
+@utility tile-tint {
+  background-image: radial-gradient(120% 85% at 0% 0%, var(--tile-tint), transparent 62%);
+}
+
+/*
+ * Kennzahlen des Dashboards, wenn drei oder vier Karten in einer Reihe stehen (`kpi-row`, gesetzt in
+ * modules/dashboard/kpi-layout.ts): Kopf (Symbol und Beschriftung), Zahl mit Sätzen und Kurs jeder Karte liegen in drei
+ * gemeinsamen Zeilen (CSS-Subgrid über Zelle, Karte, Inhalt und Link). So stehen die Zahlen immer auf einer Höhe – auch
+ * wenn eine Beschriftung in einer breiteren Schrift (z. B. DejaVu Sans unter Linux) auf drei Zeilen umbricht. Jede
+ * Beschriftung behält mindestens zwei Zeilen Platz (wie vorher), damit die Reihe gleich aussieht, wenn nur manche umbrechen.
+ * Nur für eine Reihe gedacht: Der Abstand zwischen den Zeilen ist 0, die Abstände in der Karte machen ihre Ränder.
+ */
+@utility kpi-row {
+  row-gap: 0;
+  & > *,
+  & [data-slot="card"],
+  & [data-slot="card-content"] {
+    grid-row: span 3;
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  & [data-kpi-main] {
+    grid-row: span 2;
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+  & [data-slot="kpi-label"] {
+    min-height: calc(2lh + 0.25rem);
+  }
+}
+
+/*
+ * Tabellen am Handy als gestapelte Karten (`<Table stack>` und `<TableCell label="…">`, components/ui/table.tsx; seit
+ * 14.10.2026): Unter 768 px wird jede Zeile ein Block mit Innenabstand – wie eine kleine Karte in der `TableCard` –, jede
+ * Zelle eine Zeile „Beschriftung · Wert“. Die Beschriftung kommt aus `data-label` und steht links in einer festen Spalte
+ * (`--table-stack-label`, Vorgabe 8 rem); Zellen ohne Beschriftung (meist die erste: Name, Titel) gehen über die ganze
+ * Breite. Die Kopfzeile bleibt für Screenreader erhalten (nur unsichtbar), die sichtbare Beschriftung ist für sie stumm
+ * (`content: … / ""`) – sonst hörten sie jede Spalte doppelt. Ab 768 px ist es eine gewöhnliche Tabelle.
+ *
+ * `display` steht in `@layer components`: So gewinnen `hidden`, `max-md:hidden` und `md:table-cell` an einer Zelle weiter.
+ * Abstände, Umbruch und Ausrichtung stehen mit höherer Spezifität in `@layer utilities` und schlagen `p-2`,
+ * `whitespace-nowrap` und `text-right` der Zellen – am Handy sehen alle gestapelten Tabellen gleich aus.
+ */
+@layer components {
+  @media (width < 48rem) {
+    table[data-stack],
+    table[data-stack] > :is(tbody, tfoot),
+    table[data-stack] > :is(tbody, tfoot) > tr,
+    table[data-stack] > :is(tbody, tfoot) > tr > :is(td, th) {
+      display: block;
+    }
+    /* Der Block umschließt die links schwebende Beschriftung, auch wenn sie länger ist als der Wert. */
+    table[data-stack] > :is(tbody, tfoot) > tr > [data-label] {
+      display: flow-root;
+    }
+    table[data-stack] > thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border-width: 0;
+    }
+  }
+}
+
+@layer utilities {
+  @media (width < 48rem) {
+    table[data-stack] > :is(tbody, tfoot) > tr {
+      padding: 0.75rem 1rem;
+    }
+    table[data-stack] > :is(tbody, tfoot) > tr > :is(td, th) {
+      width: auto;
+      padding: 0.125rem 0;
+      text-align: start;
+      white-space: normal;
+    }
+    table[data-stack] > :is(tbody, tfoot) > tr > [data-label] {
+      padding-left: var(--table-stack-label, 8rem);
+    }
+    table[data-stack] > :is(tbody, tfoot) > tr > [data-label]::before {
+      content: attr(data-label);
+      float: left;
+      width: calc(var(--table-stack-label, 8rem) - 0.75rem);
+      margin-left: calc(var(--table-stack-label, 8rem) * -1);
+      color: var(--muted-foreground);
+      font-weight: 500;
+      text-align: start;
+      overflow-wrap: anywhere;
+    }
+    /* Für Screenreader stumm, wo der Browser Ersatztext für `content` kennt (ältere lesen sie zusätzlich zur Kopfzeile). */
+    @supports (content: "" / "") {
+      table[data-stack] > :is(tbody, tfoot) > tr > [data-label]::before {
+        content: attr(data-label) / "";
+      }
+    }
+    /*
+     * Knöpfe und Auswahlfelder sind in den Karten die Hauptaktionen: mit dem Finger (grober Zeiger) mindestens 44 px hoch,
+     * reine Symbolknöpfe auch 44 px breit. `min-*` schlägt `h-8`/`size-9` der Knöpfe, sichtbar bleibt sonst alles gleich.
+     * Knöpfe erkennt die Regel an `data-variant` UND `data-size` (setzt nur `Button`): `data-slot="button"` überschreiben
+     * Menü- und Hinweis-Auslöser (`asChild`) mit ihrem eigenen Namen.
+     */
+    @media (pointer: coarse) {
+      table[data-stack] > :is(tbody, tfoot) > tr > td :is([data-variant][data-size], select) {
+        min-height: 2.75rem;
+      }
+      table[data-stack] > :is(tbody, tfoot) > tr > td [data-variant][data-size^="icon"] {
+        min-width: 2.75rem;
+      }
+    }
+  }
+}
+
+/*
+ * Wechsel Hell ↔ Dunkel wie in der Vorlage „Vertix“ (18.10.2026): Die neue Darstellung wächst als Kreis vom gedrückten Knopf
+ * über die ganze Seite (View Transitions, `useThemeSwitch` in components/layout/theme-switch.ts). Die Bewegung selbst setzt das
+ * Skript (`clip-path`); hier werden nur das Überblenden des Browsers abgeschaltet und die neue Ansicht nach oben gelegt.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Schraffierte Balken (Helferstunden-Diagramm, Vorlage „Vertix“): schräge Streifen in der Farbe aus `--hatch` und einem
+   helleren Ton davon. */
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--hatch) 0 3px,
+    color-mix(in oklab, var(--hatch) 72%, white) 3px 6px
+  );
+}
+
+/*
+ * Wer in den Systemeinstellungen „Bewegung reduzieren“ eingeschaltet hat, bekommt Dialoge, Menüs und Hinweise nur noch
+ * eingeblendet – ohne Gleiten und Zoomen.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+  }
+}
+
+/*
+ * Farbige Hinweise (Sonner, `richColors`) im hellen Modus: Die Schriftfarben der Bibliothek erreichen auf ihren hellen
+ * Flächen nur 3:1 bis 4,4:1 – zu wenig für Text (WCAG AA verlangt 4,5:1). Gleiche Farbtöne, nur dunkler (jeweils über
+ * 5,5:1). Ohne Ebene und mit `:root` davor, damit diese Werte die mitgelieferten Stile der Bibliothek schlagen. Der dunkle
+ * Modus erreicht die Werte schon.
+ */
+:root [data-sonner-toaster][data-sonner-theme="light"] {
+  --success-text: hsl(140 100% 22%);
+  --info-text: hsl(210 92% 38%);
+  --warning-text: hsl(31 92% 30%);
+  --error-text: hsl(360 100% 38%);
 }

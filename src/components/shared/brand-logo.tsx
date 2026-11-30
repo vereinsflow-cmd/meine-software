@@ -1,48 +1,41 @@
 import { cn } from "@/lib/utils";
-import { LOGO_PATHS } from "./brand-logo-paths";
 
 /**
- * Das VereinsFlow-Logo als Vektorgrafik: zwei sich überschneidende Kreise, die Wortmarke „VereinsFlow“ und – in der
- * gestapelten Fassung – der Slogan „Bringt Vereinsarbeit in Fluss“.
+ * Das VereinsFlow-Logo „Punktring“: vier Ringe aus Punkten bilden eine Sprechblase (Lücke und Zipfel unten links), in der Mitte
+ * ein Kleeblatt-Knoten; Farben Grün → Türkis → Vereinsblau. Daneben bzw. darunter die Wortmarke „VereinsFlow“ (gerade, „Flow“ im
+ * Verlauf).
  *
- * Die Farben kommen aus CSS-Variablen (`--logo-*`, siehe globals.css), damit das Logo auch in der dunklen Darstellung lesbar bleibt.
- * Die Maße stammen vom Original (docs/brand/vereinsflow-logo-original.png); Koordinaten liegen im Pixelraster des Originals.
+ * Die Grafiken sind die SVG-Dateien aus dem Logo-Paket in `public/brand/` (siehe docs/brand/README.md), unverändert eingebunden.
+ * Für die dunkle Darstellung gibt es je eine helle Fassung (`-weiss`: Name weiß, hellere Verlaufstöne). Beide Bilder stehen im
+ * HTML, CSS blendet das unpassende aus (`dark:`) – so ist beim Umschalten der Darstellung nichts nachzuladen, und das ausgeblendete
+ * Bild lesen Screenreader nicht vor.
  *
- *   horizontal  Symbol links, Wortmarke rechts – für Kopfzeilen und Seitenleisten
- *   stacked     Symbol oben, Wortmarke und Slogan darunter – für die Anmeldung
- *   icon        nur das Symbol, ohne Wortmarke – für die eingeklappte Seitenleiste
+ *   horizontal  kompakte Fassung mit P3 (Zeichen mit 3 Punktringen links, Wortmarke rechts) – für Kopfzeilen und
+ *               Seitenleisten (die vier feinen Punktringe des Originals verschwämmen bei 40–44 px Höhe)
+ *   stacked     Zeichen im Original (4 Punktringe) oben, Wortmarke darunter – für die Anmeldung
+ *   icon        nur das Zeichen im Original (4 Punktringe), ohne Wortmarke – erst ab 112 px Höhe; kleiner die Fassungen mit
+ *               weniger Ringen (`symbol-klein.svg` = P1 bis 29 px, P2/P3 als symbol-mittel/-gross im Logo-Paket).
+ *               Derzeit nirgends verwendet; `Brand` setzt dafür ohne `logoClassName` nur 2 rem – dann eine Größe angeben.
  */
 export type LogoVariant = "horizontal" | "stacked" | "icon";
 
-const VIEW_BOX: Record<LogoVariant, string> = {
-  horizontal: "0 0 1005 162",
-  stacked: "536 286 689 515",
-  // Ausschnitt des Symbols aus der horizontalen Fassung (dieselbe Transformation, siehe unten).
-  icon: "0 0 280 162",
+type LogoFiles = { light: string; dark: string; width: number; height: number };
+
+const LOGOS: Record<LogoVariant, LogoFiles> = {
+  horizontal: {
+    light: "/brand/logo.svg",
+    dark: "/brand/logo-weiss.svg",
+    width: 840,
+    height: 204,
+  },
+  stacked: {
+    light: "/brand/logo-gestapelt.svg",
+    dark: "/brand/logo-gestapelt-weiss.svg",
+    width: 462,
+    height: 304,
+  },
+  icon: { light: "/brand/symbol.svg", dark: "/brand/symbol-weiss.svg", width: 210, height: 210 },
 };
-
-/** Symbol im Raster des Originals: Kreise mit Radius 130,5; der Überschnitt (Linse) hat eine eigene Farbe. */
-function Symbol() {
-  return (
-    <>
-      <circle cx="785.5" cy="420.5" r="130.5" className="fill-(--logo-dark)" />
-      <circle cx="975.5" cy="420.5" r="130.5" className="fill-(--logo-light)" />
-      <path
-        d="M880.5 331.03A130.5 130.5 0 0 0 880.5 509.97A130.5 130.5 0 0 0 880.5 331.03Z"
-        className="fill-(--logo-overlap)"
-      />
-    </>
-  );
-}
-
-function Wordmark() {
-  return (
-    <>
-      <path d={LOGO_PATHS.vereins} className="fill-(--logo-ink)" />
-      <path d={LOGO_PATHS.flow} className="fill-(--logo-dark)" />
-    </>
-  );
-}
 
 export function BrandLogo({
   variant = "horizontal",
@@ -54,37 +47,31 @@ export function BrandLogo({
   decorative?: boolean;
   className?: string;
 }) {
+  const logo = LOGOS[variant];
+  const alt = decorative ? "" : "VereinsFlow";
+  // Breite und Höhe der Datei: Der Browser hält damit schon vor dem Laden den richtigen Platz frei (kein Springen der Seite).
+  // Die angezeigte Größe bestimmt `className` (Höhe oder Breite), die andere Seite folgt dem Seitenverhältnis.
+  const base = cn("block h-auto w-auto max-w-full", className);
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox={VIEW_BOX[variant]}
-      role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : "VereinsFlow – Bringt Vereinsarbeit in Fluss"}
-      aria-hidden={decorative ? true : undefined}
-      focusable="false"
-      className={cn("block h-auto max-w-full", className)}
-    >
-      {variant === "stacked" ? (
-        <>
-          <Symbol />
-          <Wordmark />
-          <path d={LOGO_PATHS.tagline} className="fill-(--logo-muted)" />
-        </>
-      ) : variant === "icon" ? (
-        <g transform="scale(0.62) translate(-655 -290)">
-          <Symbol />
-        </g>
-      ) : (
-        <>
-          {/* Symbol verkleinert an den linken Rand, Wortmarke rechts daneben auf halber Symbolhöhe */}
-          <g transform="scale(0.62) translate(-655 -290)">
-            <Symbol />
-          </g>
-          <g transform="translate(-216.4 -613.4)">
-            <Wordmark />
-          </g>
-        </>
-      )}
-    </svg>
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- SVG-Datei aus public/, next/image brächte hier nichts */}
+      <img
+        src={logo.light}
+        width={logo.width}
+        height={logo.height}
+        alt={alt}
+        draggable={false}
+        className={cn(base, "dark:hidden")}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- s. o. */}
+      <img
+        src={logo.dark}
+        width={logo.width}
+        height={logo.height}
+        alt={alt}
+        draggable={false}
+        className={cn(base, "hidden dark:block")}
+      />
+    </>
   );
 }

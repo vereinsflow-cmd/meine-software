@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { ThemeProvider } from "next-themes";
 import { ServiceWorkerRegistration } from "@/components/layout/service-worker";
+import { ThemeColorSync } from "@/components/layout/theme-color-sync";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -26,9 +27,12 @@ export const viewport: Viewport = {
   // Die Seite reicht bis an den Bildschirmrand – auch hinter Kamera-Aussparung und Home-Indikator. Was dort nicht verdeckt werden
   // darf, rückt über die sicheren Bereiche (`--safe-*` in globals.css) ein; im normalen Browser sind sie 0, dort ändert sich nichts.
   viewportFit: "cover",
+  // Android: Die Tastatur verkleinert die Seite, damit das Eingabefeld im Chat sichtbar bleibt.
+  interactiveWidget: "resizes-content",
+  colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0c" },
   ],
 };
 
@@ -53,7 +57,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           nonce={nonce}
         >
           <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
-          <Toaster richColors closeButton position="top-right" />
+          <ThemeColorSync />
+          {/* Auf dem Handy erscheinen Hinweise unter der Kopfzeile statt über Menü- und Profilknopf. */}
+          <Toaster
+            richColors
+            closeButton
+            position="top-right"
+            mobileOffset={{
+              top: "calc(var(--app-header-offset) + 8px)",
+              left: "calc(16px + var(--safe-left))",
+              right: "calc(16px + var(--safe-right))",
+            }}
+          />
         </ThemeProvider>
         <ServiceWorkerRegistration />
       </body>

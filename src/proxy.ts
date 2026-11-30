@@ -14,6 +14,8 @@ import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
 
 const PUBLIC_PATHS = [
   "/anmelden",
+  // Zweiter Schritt mit Zwei-Faktor: noch ohne Sitzung (die Seite prüft das Zwischenstands-Cookie selbst).
+  "/anmelden/bestaetigen",
   "/registrieren",
   "/passwort-vergessen",
   "/passwort-zuruecksetzen",
@@ -28,8 +30,11 @@ const PUBLIC_PATHS = [
   "/sw.js",
   "/offline.html",
   "/.well-known/assetlinks.json",
+  // Ersteinrichtung der leeren lokalen Version – die Seite selbst prüft, ob sie noch offen ist (sonst → Anmeldung).
+  "/einrichten",
 ];
-const PUBLIC_PREFIXES = ["/einladung/"];
+// „/beitreten/<Schlüssel>“: Antrag „Mitglied werden“ über den QR-Code des Vereins – gerade für Menschen ohne Konto.
+const PUBLIC_PREFIXES = ["/einladung/", "/beitreten/"];
 
 function isPublic(pathname: string): boolean {
   return (
@@ -87,6 +92,9 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("x-request-id", requestId);
   // Next.js liest den Nonce aus dem CSP-Header der Anfrage und versieht damit die eigenen Skripte.
   requestHeaders.set("Content-Security-Policy", csp);
+  // Aufgerufene Seite – Seiten kennen ihren Pfad sonst nicht. Genutzt, um während der Einrichtung eines neuen Vereins
+  // nur den Assistenten zu zeigen (`server/tenancy/setup-gate.ts`). Das ist Benutzerführung, keine Rechteprüfung.
+  requestHeaders.set("x-vf-pathname", pathname);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);

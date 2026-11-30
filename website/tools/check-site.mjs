@@ -53,6 +53,9 @@ function checkReference(fromFile, url, what) {
   if (!fs.existsSync(target)) errors.push(`${rel(fromFile)}: ${what} zeigt auf eine fehlende Datei: ${url}`);
 }
 
+// Gewollte Links nach außen: die Profile von VereinsFlow auf Instagram und TikTok („Social Media“ in der Fußzeile)
+const SOZIALE_PROFILE = /^https:\/\/www\.(instagram\.com|tiktok\.com)\//;
+
 for (const file of htmlFiles) {
   const html = read(file);
   const name = rel(file);
@@ -65,8 +68,12 @@ for (const file of htmlFiles) {
     const href = attr("href");
     const src = attr("src");
     if (tag === "a") {
-      if (href && isExternal(href) && !/^(mailto|tel):/i.test(href)) warnings.push(`${name}: Link auf eine fremde Seite: ${href}`);
-      else if (href) checkReference(file, href, "Link");
+      // „Social Media“ in der Fußzeile: die Profile auf Instagram und TikTok sind gewollt (reine Links, laden nichts);
+      // wer in einem neuen Tab öffnet, braucht rel="noopener"
+      if (/\starget="_blank"/.test(attrs) && !/\srel="[^"]*\bnoopener\b/.test(attrs)) errors.push(`${name}: target="_blank" ohne rel="noopener": ${href}`);
+      if (href && isExternal(href) && !/^(mailto|tel):/i.test(href)) {
+        if (!SOZIALE_PROFILE.test(href)) warnings.push(`${name}: Link auf eine fremde Seite: ${href}`);
+      } else if (href) checkReference(file, href, "Link");
     } else if (tag === "link") {
       if (/rel="(canonical|alternate)"/.test(attrs)) continue; // nur Angabe, wird nicht geladen
       if (href) checkReference(file, href, "link");
@@ -135,10 +142,11 @@ for (const file of textFiles) {
 
 // Nicht verwendete Bilder
 const isAsset = (f) => /assets[\\/]img[\\/]/.test(f) && /\.(webp|png|jpe?g|svg)$/.test(f);
-// og-image.png: Vorschaubild beim Teilen (nur in <meta>); logo-dark.svg: helle Wortmarke für dunkle Hintergründe,
-// erzeugt von make-logo-assets.mjs – die Website selbst ist immer weiß und nutzt sie derzeit nicht; logo-mail.png: Logo in der
-// Bestätigungs-E-Mail von newsletter.php (E-Mail-Programme laden es von der Website).
-const referencedElsewhere = new Set(["og-image.png", "logo-dark.svg", "logo-mail.png"]);
+// og-image.png: Vorschaubild beim Teilen (nur in <meta>); logo-mail.png und logo-mail@2x.png: Logo in der
+// Bestätigungs-E-Mail von newsletter.php (E-Mail-Programme laden es von der Website). logo.svg (helle Fassung aus dem
+// Logo-Paket) zeigt seit der Pro-Gestaltung keine Seite mehr – die Seiten sind durchgehend dunkel und nutzen
+// logo-dark.svg –, tools/make-logo-assets.mjs prüft an ihr aber die Maße der Logo-<img>, tools/og-template.html zeigt sie.
+const referencedElsewhere = new Set(["og-image.png", "logo-mail.png", "logo-mail@2x.png", "logo.svg"]);
 for (const file of files.filter(isAsset)) {
   if (usedFiles.has(path.normalize(file))) continue;
   if (referencedElsewhere.has(path.basename(file))) continue;

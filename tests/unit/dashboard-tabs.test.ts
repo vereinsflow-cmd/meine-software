@@ -21,10 +21,10 @@ const none = {
 const some = <T>() => ({}) as NonNullable<T>;
 
 describe("Dashboard-Reiter: Aufteilung", () => {
-  it("es gibt vier Reiter mit eindeutigen Namen und Kennungen", () => {
-    expect(DASHBOARD_TABS).toHaveLength(4);
-    expect(new Set(DASHBOARD_TAB_IDS).size).toBe(4);
-    expect(new Set(DASHBOARD_TABS.map((tab) => tab.label)).size).toBe(4);
+  it("es gibt fünf Reiter mit eindeutigen Namen und Kennungen", () => {
+    expect(DASHBOARD_TABS).toHaveLength(5);
+    expect(new Set(DASHBOARD_TAB_IDS).size).toBe(5);
+    expect(new Set(DASHBOARD_TABS.map((tab) => tab.label)).size).toBe(5);
     expect(DASHBOARD_TABS[0]).toEqual({ id: "uebersicht", label: "Übersicht" });
   });
 
@@ -38,6 +38,19 @@ describe("Dashboard-Reiter: Aufteilung", () => {
       activity: [],
     };
     expect(availableTabs(admin)).toEqual(["uebersicht", "termine", "mitglieder", "aktivitaet"]);
+    // Mit „Finanzen ansehen“ (offene Zahlungen) kommt der Reiter „Finanzen“ vor „Aufgaben & Aktivität“ dazu.
+    expect(availableTabs({ ...admin, payments: some<never>() })).toEqual([
+      "uebersicht",
+      "termine",
+      "mitglieder",
+      "finanzen",
+      "aktivitaet",
+    ]);
+  });
+
+  it("Finanzen allein (z. B. eine Kassenprüferin): Übersicht und Finanzen", () => {
+    expect(availableTabs({ ...none, payments: some<never>() })).toEqual(["uebersicht", "finanzen"]);
+    expect(availableTabs({ ...none, payments: null })).toEqual(["uebersicht"]);
   });
 
   it("Mitglied (nur Termine und Einsätze): Übersicht und Termine – kein Mitglieder-, kein Aufgaben-Reiter", () => {

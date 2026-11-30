@@ -1,8 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { FieldError, FieldValues, Path, UseFormReturn } from "react-hook-form";
-import { LoaderCircleIcon, TriangleAlertIcon } from "lucide-react";
+import { EyeIcon, EyeOffIcon, LoaderCircleIcon, TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
  */
 type AnyForm<T extends FieldValues> = UseFormReturn<T, unknown, FieldValues>;
 
-interface BaseProps<T extends FieldValues> {
+/** Gemeinsame Eigenschaften aller Felder (auch für eigene Felder wie `SuggestField`). */
+export interface BaseProps<T extends FieldValues> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<T, any, any>;
   name: Path<T>;
@@ -29,7 +30,11 @@ interface BaseProps<T extends FieldValues> {
   className?: string;
 }
 
-function errorOf<T extends FieldValues>(form: AnyForm<T>, name: Path<T>): string | undefined {
+/** Fehlermeldung eines Felds (auch verschachtelt, z. B. `address.city`). */
+export function errorOf<T extends FieldValues>(
+  form: AnyForm<T>,
+  name: Path<T>,
+): string | undefined {
   const parts = name.split(".");
   let current: unknown = form.formState.errors;
   for (const part of parts) {
@@ -56,12 +61,16 @@ function initialOf<T extends FieldValues>(form: AnyForm<T>, name: Path<T>): unkn
 }
 
 /** Startwert als Text für Eingabe-, Text- und Auswahlfelder (Zahlen werden zu Text; sonst kein Startwert). */
-function initialText<T extends FieldValues>(form: AnyForm<T>, name: Path<T>): string | undefined {
+export function initialText<T extends FieldValues>(
+  form: AnyForm<T>,
+  name: Path<T>,
+): string | undefined {
   const value = initialOf(form, name);
   return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
 }
 
-function FieldShell({
+/** Beschriftung, Hilfetext und Fehlermeldung um ein Eingabefeld – für alle Felder gleich. */
+export function FieldShell({
   id,
   label,
   hint,
@@ -85,7 +94,7 @@ function FieldShell({
       <Label htmlFor={id}>
         {label}
         {required && (
-          <span aria-hidden="true" className="text-destructive">
+          <span aria-hidden="true" data-slot="required-mark" className="text-destructive">
             {" "}
             *
           </span>
@@ -129,6 +138,27 @@ export function TextField<T extends FieldValues>({
 }) {
   const id = useId();
   const error = errorOf(form, name);
+  // Passwörter lassen sich zum Prüfen lesbar machen – wer am Handy blind zehn Zeichen tippt, vertippt sich leicht.
+  const [shown, setShown] = useState(false);
+  const input = (
+    <Input
+      id={id}
+      type={type === "password" && shown ? "text" : type}
+      className={inputClassName}
+      // Beträge: keine Liste alter Eingaben über dem Feld (am Handy verdeckt sie das nächste Feld und lädt zum Fehltippen ein).
+      autoComplete={autoComplete ?? (inputMode === "decimal" ? "off" : undefined)}
+      placeholder={placeholder}
+      inputMode={inputMode}
+      disabled={disabled}
+      aria-invalid={error ? true : undefined}
+      aria-required={required}
+      aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+      defaultValue={type === "password" ? undefined : initialText(form, name)}
+      {...form.register(name, {
+        setValueAs: type === "number" ? (v) => (v === "" ? undefined : Number(v)) : undefined,
+      })}
+    />
+  );
   return (
     <FieldShell
       id={id}
@@ -138,22 +168,26 @@ export function TextField<T extends FieldValues>({
       error={error}
       className={className}
     >
-      <Input
-        id={id}
-        type={type}
-        className={inputClassName}
-        autoComplete={autoComplete}
-        placeholder={placeholder}
-        inputMode={inputMode}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-required={required}
-        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-        defaultValue={type === "password" ? undefined : initialText(form, name)}
-        {...form.register(name, {
-          setValueAs: type === "number" ? (v) => (v === "" ? undefined : Number(v)) : undefined,
-        })}
-      />
+      {type === "password" ? (
+        <div className="flex gap-2">
+          {input}
+          {/* Umschalter mit gleichbleibendem Namen („Passwort: Anzeigen“, gedrückt = sichtbar) und sichtbarem Text. */}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            aria-pressed={shown}
+            aria-controls={id}
+            className="aria-pressed:bg-muted"
+            onClick={() => setShown((value) => !value)}
+          >
+            {shown ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+            <span className="sr-only">{label}: </span>Anzeigen
+          </Button>
+        </div>
+      ) : (
+        input
+      )}
     </FieldShell>
   );
 }
@@ -184,6 +218,7 @@ export function TextareaField<T extends FieldValues>({
         rows={rows}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
+        aria-required={required}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         defaultValue={initialText(form, name)}
         {...form.register(name)}
@@ -225,6 +260,7 @@ export function SelectField<T extends FieldValues>({
         id={id}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
+        aria-required={required}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         defaultValue={initialText(form, name)}
         {...form.register(name)}
@@ -240,14 +276,19 @@ export function SelectField<T extends FieldValues>({
   );
 }
 
+/**
+ * Kästchen mit Beschriftung. `required` für Kästchen, die angekreuzt sein MÜSSEN (z. B. eine Einwilligung): Stern wie bei
+ * den Textfeldern und `aria-required` – sonst hielte man das Kästchen nach „Pflichtfelder sind mit * markiert“ für freiwillig.
+ */
 export function CheckboxField<T extends FieldValues>({
   form,
   name,
   label,
   hint,
+  required,
   disabled,
   className,
-}: Omit<BaseProps<T>, "required" | "label"> & { label: React.ReactNode }) {
+}: Omit<BaseProps<T>, "label"> & { label: React.ReactNode }) {
   const id = useId();
   const error = errorOf(form, name);
   return (
@@ -258,13 +299,24 @@ export function CheckboxField<T extends FieldValues>({
           type="checkbox"
           disabled={disabled}
           aria-invalid={error ? true : undefined}
+          aria-required={required}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
           className="mt-1 size-4 shrink-0 rounded accent-primary"
           defaultChecked={initialOf(form, name) === true}
           {...form.register(name)}
         />
         <Label htmlFor={id} className="leading-snug font-normal">
-          {label}
+          {/* Eine Hülle, damit Text, Links und Stern im Flex-Container der Beschriftung als ein Satz umbrechen
+              (sonst stünde z. B. „Ich habe die | Datenschutzerklärung | zur Kenntnis genommen“ in drei Spalten). */}
+          <span>
+            {label}
+            {required && (
+              <span aria-hidden="true" data-slot="required-mark" className="text-destructive">
+                {" "}
+                *
+              </span>
+            )}
+          </span>
         </Label>
       </div>
       {hint && !error && (
@@ -281,7 +333,10 @@ export function CheckboxField<T extends FieldValues>({
   );
 }
 
-/** Allgemeine Fehlermeldung oberhalb des Formulars (wird Screenreadern sofort vorgelesen). */
+/**
+ * Allgemeine Fehlermeldung des Formulars (wird Screenreadern sofort vorgelesen). Meist oben; in langen Formularen, die vor
+ * allem am Handy ausgefüllt werden, direkt über dem Absende-Knopf – dort, wo man gerade hinschaut.
+ */
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (

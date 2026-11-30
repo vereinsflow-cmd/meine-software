@@ -1,68 +1,137 @@
 import { expect, test } from "@playwright/test";
-import { USERS, login, open, openNavGroup } from "./helpers";
+import { USERS, login, open, openNavGroup, preferWideSidebar } from "./helpers";
 
 test.describe("Logo", () => {
-  test("Anmeldeseite zeigt das gestapelte Logo (Symbol oben, Wortmarke und Slogan darunter) als Link zur Startseite", async ({
+  test("Seiten im schmalen Rahmen (Registrierung, Einladung …) zeigen das gestapelte Logo (Symbol oben, Wortmarke darunter) als Link zur Startseite", async ({
     page,
   }) => {
-    await open(page, "/anmelden");
+    await open(page, "/registrieren");
     const link = page.getByRole("link", { name: "VereinsFlow – Startseite" });
     await expect(link).toBeVisible();
-    const box = (await link.locator("svg").boundingBox())!;
+    const logo = link.locator("img:visible");
+    await expect(logo).toHaveAttribute("src", "/brand/logo-gestapelt.svg");
+    const box = (await logo.boundingBox())!;
     expect(box.width).toBeGreaterThan(200);
-    expect(box.height).toBeGreaterThan(box.width * 0.6); // gestapelt: deutlich höher als die flache Fassung
+    expect(box.height).toBeGreaterThan(box.width * 0.5); // gestapelt: deutlich höher als die flache Fassung (0,24)
+  });
+
+  test("Anmeldebühne: helle Wortmarke quer oben links als Link zur Startseite – in heller wie dunkler Darstellung (die Bühne ist immer Nacht)", async ({
+    page,
+  }) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await open(page, "/anmelden");
+      const link = page.getByRole("link", { name: "VereinsFlow – Startseite" });
+      await expect(link).toBeVisible();
+      const logo = link.locator("img:visible");
+      await expect(logo).toHaveCount(1);
+      await expect(logo).toHaveAttribute("src", "/brand/logo-weiss.svg");
+      const box = (await logo.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(40);
+      expect(box.width).toBeGreaterThan(box.height * 4); // quer: Symbol links, Wortmarke rechts
+      expect(box.x).toBeLessThan(80);
+      expect(box.y).toBeLessThan(80);
+    }
   });
 
   test("Seitenleiste zeigt das Logo als Link zum Dashboard", async ({ page }) => {
     await login(page, USERS.admin);
     const link = page.getByRole("link", { name: "VereinsFlow – Startseite" });
     await expect(link).toBeVisible();
-    await expect(link.locator("svg")).toHaveAttribute("aria-hidden", "true"); // der Linkname genügt, kein doppeltes Vorlesen
+    await expect(link.locator("img:visible")).toHaveAttribute("alt", ""); // der Linkname genügt, kein doppeltes Vorlesen
     await open(page, "/mitglieder");
     await link.click();
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
-  test("Seitenleiste bei üblicher Bildschirmhöhe: Logo nicht angeschnitten, Hilfe & Support ohne Scrollen erreichbar", async ({
+  test("Symbolleiste bei üblicher Bildschirmhöhe: Logo-Kachel nicht angeschnitten, „Persönlich“ und die Menüs ohne Scrollen erreichbar", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await login(page, USERS.admin);
     // Früher wurde die Kopfzeile bei langer Navigation zusammengedrückt und schnitt das Logo oben an (y = 0).
-    const box = (await page
-      .getByRole("link", { name: "VereinsFlow – Startseite" })
-      .locator("svg")
-      .boundingBox())!;
+    const link = page.getByRole("link", { name: "VereinsFlow – Startseite" });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    const box = (await link.locator("img:visible").boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(8);
-    // Im eingeklappten Grundzustand (alle Untermenüs zu) passt die Navigation in 720 px Höhe; die Gruppe „Persönlich“
-    // bleibt zusätzlich unten angeheftet, falls sie (kleinere Fenster, mehr Menüpunkte) doch scrollen muss.
+    // Die Symbolleiste passt in 720 px Höhe: Das Kürzel der Person („Persönlich“) steht unten ganz im Bild, sein Menü mit
+    // Profil und Hilfe & Support ebenso.
     const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+    await expect(nav.getByRole("button", { name: /^Persönlich/ })).toBeInViewport({ ratio: 1 });
+    await openNavGroup(nav, /^Persönlich/);
     await expect(nav.getByRole("link", { name: "Hilfe & Support" })).toBeInViewport();
     await expect(nav.getByRole("link", { name: "Mein Profil" })).toBeInViewport();
-    // Öffnet man ein Untermenü, bleibt sein Inhalt erreichbar – notfalls durch Scrollen innerhalb der Seitenleiste.
+    await page.keyboard.press("Escape");
+    // Auch das Menü einer Gruppe liegt ganz im Bild (es steht `fixed` über der Seite und schiebt sich vom Rand weg).
     await openNavGroup(nav, "Einstellungen");
-    await nav.getByRole("link", { name: "Änderungsprotokoll" }).scrollIntoViewIfNeeded();
-    await expect(nav.getByRole("link", { name: "Änderungsprotokoll" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Änderungsprotokoll" })).toBeInViewport();
   });
 
-  test("dunkle Darstellung: Wortmarke wechselt auf helle Schrift und bleibt lesbar", async ({
+  test("dunkle Darstellung: helle Fassung des Logos (weiße Schrift, hellere Verlaufstöne) statt der dunklen", async ({
     page,
   }) => {
-    // Pfade im Logo: 1 = Überschnitt der Kreise, 2 = "Vereins" (Schrift), 3 = "Flow", 4 = Slogan
-    const inkOf = () =>
-      page
-        .locator("header svg path")
-        .nth(1)
-        .evaluate((element) => getComputedStyle(element).fill);
+    const logo = page.locator("header img:visible");
 
     await page.emulateMedia({ colorScheme: "light" });
-    await open(page, "/anmelden");
-    expect(await inkOf()).toBe("rgb(18, 37, 59)"); // dunkles Marineblau des Originals
+    await open(page, "/registrieren");
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveAttribute("src", "/brand/logo-gestapelt.svg");
 
     await page.emulateMedia({ colorScheme: "dark" });
-    await open(page, "/anmelden");
+    await open(page, "/registrieren");
     await expect(page.locator("html")).toHaveClass(/dark/);
-    expect(await inkOf()).toBe("rgb(238, 243, 249)"); // helle Schrift auf dunklem Grund
+    await expect(logo).toHaveCount(1); // die helle Fassung ist ausgeblendet, nicht zusätzlich sichtbar
+    await expect(logo).toHaveAttribute("src", "/brand/logo-gestapelt-weiss.svg");
+  });
+
+  test("Symbolleiste zeigt das Zeichen in der kleinen Form auf weißer Kachel als Link zum Dashboard – auch in dunkler Darstellung", async ({
+    page,
+  }) => {
+    await login(page, USERS.admin);
+    const link = page.getByRole("link", { name: "VereinsFlow – Startseite" });
+    await expect(link).toHaveAttribute("href", "/dashboard");
+    await expect(link).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    const logo = link.locator("img:visible");
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveAttribute("src", "/brand/symbol-klein.svg");
+    const box = (await logo.boundingBox())!;
+    expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1); // nur das Symbol, ohne Wortmarke
+    // Die Leiste ist immer dunkel, die Kachel immer weiß – deshalb steht fest die helle Fassung, auch bei dunkler Seite.
+    await page.emulateMedia({ colorScheme: "dark" });
+    await open(page, "/mitglieder");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveAttribute("src", "/brand/symbol-klein.svg");
+  });
+
+  test("breite Seitenleiste zeigt das waagerechte Logo, nicht angeschnitten; eingeklappt wieder das Symbol", async ({
+    page,
+  }) => {
+    await preferWideSidebar(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await login(page, USERS.admin);
+    const collapse = page.getByRole("button", { name: "Seitenleiste einklappen" });
+    await expect(collapse).toBeVisible();
+    const link = page.getByRole("link", { name: "VereinsFlow – Startseite" });
+    const logo = link.locator("img:visible");
+    await expect(logo).toHaveCount(1);
+    // Die Leiste folgt seit 18.10.2026 der Darstellung der Seite (hier hell) – also die dunkle Schrift
+    await expect(logo).toHaveAttribute("src", "/brand/logo.svg");
+    // Die gemerkte Wahl greift erst nach dem Einhängen: Die Leiste wächst dann kurz von schmal auf breit – erst danach messen.
+    await expect(logo).toBeInViewport({ ratio: 1 });
+    await expect(async () => {
+      const box = (await logo.boundingBox())!;
+      const head = (await link.locator("xpath=..").boundingBox())!;
+      expect(box.width).toBeGreaterThan(box.height * 3); // Symbol links, Wortmarke rechts
+      // Ganz im Kopf der Leiste: oben mit Abstand (früher bei y = 0 angeschnitten), unten nicht über dessen Rand, rechts
+      // nicht über die Leiste hinaus.
+      expect(box.y).toBeGreaterThanOrEqual(8);
+      expect(box.y + box.height).toBeLessThanOrEqual(head.y + head.height + 0.5);
+      expect(box.x + box.width).toBeLessThanOrEqual(head.x + head.width);
+    }).toPass({ timeout: 5_000 });
+
+    await collapse.click();
+    await expect(logo).toHaveAttribute("src", "/brand/symbol-klein.svg");
   });
 
   test("Smartphone-Menü: Logo steht oben im ausgeklappten Menü", async ({ page }) => {
