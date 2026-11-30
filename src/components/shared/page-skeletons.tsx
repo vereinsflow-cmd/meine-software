@@ -493,7 +493,7 @@ export function CalendarPageSkeleton({ actions = 3, label }: { actions?: number;
 
 /** Volle Höhe der Nachrichten-Seite: Bildschirm minus Kopfzeile und Innenabstand von `<main>` (wie `nachrichten/page.tsx`). */
 export const CHAT_PAGE_HEIGHT =
-  "h-[calc(100dvh-var(--app-header-height)-2rem)] min-h-[28rem] sm:h-[calc(100dvh-var(--app-header-height)-3rem)] xl:h-[calc(100dvh-var(--app-header-height)-4rem)]";
+  "h-[calc(100dvh-var(--app-header-offset)-var(--safe-bottom)-2rem)] min-h-[28rem] sm:h-[calc(100dvh-var(--app-header-offset)-var(--safe-bottom)-3rem)] xl:h-[calc(100dvh-var(--app-header-offset)-var(--safe-bottom)-4rem)]";
 
 /**
  * Nachrichten: Kopf, darunter die Chatfläche über die ganze Höhe – links die Chatliste (rundes Bild, Name, Anfang der

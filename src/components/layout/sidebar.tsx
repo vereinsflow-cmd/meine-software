@@ -37,9 +37,10 @@ export function Sidebar({ groups, userName }: { groups: NavGroup[]; userName: st
     return (
       <aside
         ref={asideRef}
-        className="sticky top-0 z-40 hidden h-dvh flex-col text-foreground lg:flex print:hidden"
+        className="sticky top-0 z-40 hidden h-dvh flex-col pb-(--safe-bottom) text-foreground lg:flex print:hidden"
       >
-        <div className="flex h-(--app-header-height) shrink-0 items-center justify-center">
+        {/* Kopf so hoch wie die Kopfzeile daneben, samt sicherem Bereich oben (App-Ansicht, sonst 0) */}
+        <div className="flex h-(--app-header-offset) shrink-0 items-center justify-center pt-(--safe-top)">
           {/* Das Zeichen in einem weißen Kreis – wie das runde Logo der Vorlage, aber in den Farben des Logos (auch im Dunkeln weiß).
               Bei 1,75 rem die Fassung P1 (ein Punktring mit größeren Punkten): Die vier feinen Punktringe verschwämmen hier. */}
           <Link
@@ -59,9 +60,9 @@ export function Sidebar({ groups, userName }: { groups: NavGroup[]; userName: st
   return (
     <aside
       ref={asideRef}
-      className="sticky top-0 hidden h-dvh flex-col overflow-hidden border-r bg-sidebar text-sidebar-foreground lg:flex print:hidden"
+      className="sticky top-0 hidden h-dvh flex-col overflow-hidden border-r bg-sidebar pb-(--safe-bottom) text-sidebar-foreground lg:flex print:hidden"
     >
-      <div className="flex h-(--app-header-height) shrink-0 items-center border-b px-5">
+      <div className="flex h-(--app-header-offset) shrink-0 items-center border-b px-5 pt-(--safe-top)">
         {/* Auf niedrigen Bildschirmen ist der Kopf flacher; dort etwas kleiner, damit das Logo nicht am oberen Rand klebt. */}
         <Brand
           href="/dashboard"

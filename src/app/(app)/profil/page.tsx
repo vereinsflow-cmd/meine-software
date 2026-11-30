@@ -20,6 +20,7 @@ import {
   ChangePasswordForm,
   EmailNotificationsSwitch,
   ProfileNameForm,
+  PushNotificationsSwitch,
   SessionList,
 } from "@/modules/profile/components/profile-forms";
 import {
@@ -30,6 +31,7 @@ import {
   TwoFactorSetup,
 } from "@/modules/profile/components/two-factor";
 import { getCurrentSession } from "@/server/auth/session";
+import { getPublicPushKey } from "@/server/push/web-push";
 import { getOwnAccount, listOwnSessions } from "@/server/auth/profile";
 import { formatTotpSecret } from "@/server/auth/totp";
 import { getTwoFactorOverview, type TwoFactorOverview } from "@/server/auth/two-factor";
@@ -221,7 +223,10 @@ export default async function ProfilePage() {
           icon={<AREA_ICON.benachrichtigungen />}
           title="Benachrichtigungen"
         >
-          <EmailNotificationsSwitch enabled={account.emailNotifications} />
+          <div className="grid gap-5">
+            <EmailNotificationsSwitch enabled={account.emailNotifications} />
+            <PushNotificationsSwitch publicKey={getPublicPushKey()} />
+          </div>
         </Section>
 
         <Section

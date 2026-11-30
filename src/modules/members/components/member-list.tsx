@@ -69,7 +69,7 @@ export function MemberList({
             {/* Klebender Buchstabe: oben in der rollenden Liste (Computer) bzw. unter der Kopfzeile (Handy). */}
             <h3
               id={headingId}
-              className="sticky top-(--app-header-height) z-10 bg-card/95 px-3 pt-2.5 pb-1 text-xs font-semibold text-muted-foreground backdrop-blur-sm lg:top-0"
+              className="sticky top-(--app-header-offset) z-10 bg-card/95 px-3 pt-2.5 pb-1 text-xs font-semibold text-muted-foreground backdrop-blur-sm lg:top-0"
             >
               {letter}
             </h3>

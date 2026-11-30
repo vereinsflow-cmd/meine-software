@@ -12,6 +12,7 @@ const publicPages = [
   "/registrieren", // schmaler Rahmen (auth)
   "/impressum",
   "/datenschutzerklaerung",
+  "/konto-loeschen",
 ];
 
 const adminPages = [
@@ -292,6 +293,7 @@ test.describe("Barrierefreiheit (axe) – andere Rollen und dunkle Darstellung",
     "/einstellungen", // Vereinslogo-Karte mit Anfangsbuchstaben auf dunklem Grund
     "/dokumente", // Dateityp-Kacheln, Schilder und „Bezahlt“ zartgrün auf dunklem Grund
     "/finanzen", // Kopf auf der Nacht, Kontokarten und Töpfe auf Fotos, Beträge grün/rot auf dunklem Grund
+    "/konto-loeschen", // öffentliche Anleitung (Rahmen der Rechtstexte), hier angemeldet geöffnet
   ]) {
     test(`dunkel: ${path}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: "dark" });

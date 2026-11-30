@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useTransition } from "react";
 import Link from "next/link";
 import { LogOutIcon, MoonIcon, MonitorIcon, SunIcon } from "lucide-react";
 import { AREA_ICON } from "@/components/shared/area-icons";
@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { forgetDevicePush } from "@/lib/push-client";
 import { logoutAction } from "@/modules/auth/actions";
 import { useThemeSwitch, type ThemeChoice } from "./theme-switch";
 
@@ -31,6 +32,16 @@ export function UserMenu({
   const { theme, switchTo, originOf } = useThemeSwitch();
   // Der Kreis beim Wechsel der Darstellung wächst vom Knopf des Menüs aus (das Menü selbst ist dann schon zu).
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const [, startTransition] = useTransition();
+
+  // Erst dieses Gerät als Push-Empfänger entfernen (solange die Sitzung noch gilt), dann abmelden: Auf einem geteilten Gerät
+  // erscheinen so nach dem Abmelden keine Meldungen der bisherigen Person mehr.
+  function signOut() {
+    startTransition(async () => {
+      await forgetDevicePush();
+      await logoutAction();
+    });
+  }
   const initials = name
     .split(/\s+/)
     .map((part) => part[0])
@@ -95,13 +106,9 @@ export function UserMenu({
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <form action={logoutAction}>
-          <DropdownMenuItem asChild variant="destructive">
-            <button type="submit" className="w-full">
-              <LogOutIcon /> Abmelden
-            </button>
-          </DropdownMenuItem>
-        </form>
+        <DropdownMenuItem variant="destructive" onSelect={signOut}>
+          <LogOutIcon /> Abmelden
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -13,7 +13,7 @@ export function MemberListPageSkeleton({ label }: { label?: string }) {
     <PageLoading label={label}>
       <PageHeaderSkeleton actions={6} className="max-sm:hidden" />
       <PageHeaderSkeleton actions={2} className="sm:hidden" />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:h-[calc(100dvh-var(--app-header-height)-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:h-[calc(100dvh-var(--app-header-offset)-var(--safe-bottom)-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]">
         <div className={cn(SOFT_CARD_SURFACE, "flex flex-col overflow-hidden")}>
           <div className="flex gap-2 p-3">
             <Skeleton className="h-9 min-w-0 flex-1 rounded-lg" />
