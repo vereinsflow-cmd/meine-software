@@ -176,6 +176,7 @@ const input = (over: Partial<DonationsPageInput> = {}): DonationsPageInput => ({
   unassigned: [],
   settings: tax,
   canManage: true,
+  canEditMembers: true,
   ...over,
 });
 
@@ -263,13 +264,28 @@ describe("Seite „Spenden“ mit den Zahlen des Entwurfs", () => {
 
   it("ohne Teil 2 (keine Bestätigungen) fehlen 10 – und lesend heißen die Aktionen „Ansehen“", () => {
     const reading = buildDonationsPage(
-      input({ donations: seedDonations(false), canManage: false }),
+      input({ donations: seedDonations(false), canManage: false, canEditMembers: false }),
       TODAY,
       2026,
     );
     expect(reading.receipts).toMatchObject({ missing: 10, issued: 0, notNeeded: 4 });
     expect(reading.due.every((d) => d.actionLabel === "Ansehen")).toBe(true);
     expect(reading.latest.every((row) => !row.actions.edit && !row.actions.void)).toBe(true);
+  });
+
+  it("„Adresse fehlt“ führt nur zum Mitglied, wenn man es bearbeiten darf – sonst zur Liste ohne Anschrift", () => {
+    const address = (over: Partial<DonationsPageInput>) =>
+      buildDonationsPage(input(over), TODAY, 2026).due.find((d) => d.key === "address-missing")!;
+    // Kassenprüfer: liest die Finanzen, darf keine Mitglieder bearbeiten – kein Link auf eine Seite, die er nicht öffnen kann.
+    const auditor = address({ canManage: false, canEditMembers: false });
+    expect(auditor.title).toBe("Adresse von Dieter Hoffmann fehlt");
+    expect(auditor.href).toBe("/finanzen/spenden/alle?bestaetigung=adresse");
+    expect(auditor.actionLabel).toBe("Ansehen");
+    // Eigene Rolle: führt die Finanzen, aber keine Mitglieder.
+    const treasurer = address({ canManage: true, canEditMembers: false });
+    expect(treasurer.href).toBe("/finanzen/spenden/alle?bestaetigung=adresse");
+    expect(treasurer.actionLabel).toBe("Adresse eintragen");
+    expect(address({}).href).toBe("/mitglieder/member-hoffmann/bearbeiten");
   });
 });
 

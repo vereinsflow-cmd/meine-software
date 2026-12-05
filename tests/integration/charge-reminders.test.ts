@@ -130,6 +130,29 @@ async function setup() {
 }
 
 describe("Erinnerungen und Mahnungen", () => {
+  it("ein Nur-Leser (Kassenprüfer) sieht, wer dran ist und ob per E-Mail oder Brief – aber weder E-Mail-Adresse noch Anschrift", async () => {
+    const { club, ctx } = await setup();
+    const auditor = await addUserToClub(club, "AUDITOR");
+    const auditorCtx = await contextFor(auditor.user.id, club.id);
+    const due = (await dueReminders(auditorCtx))!;
+    expect(due.payers.map((p) => [p.payerName, p.totalCents, p.hasEmail, p.email])).toEqual([
+      ["Anna Test", 3_600, true, null],
+      ["Bert Test", 3_600, false, null],
+    ]);
+    for (const payer of due.payers)
+      expect(payer.address).toEqual({ street: null, postalCode: null, city: null });
+    expect(JSON.stringify(due)).not.toMatch(/anna@example\.org|Hauptstraße/);
+    // Wer verschickt, bekommt beides weiterhin.
+    const full = (await dueReminders(ctx))!;
+    expect(full.payers.map((p) => [p.hasEmail, p.email, p.address.street])).toEqual([
+      [true, "anna@example.org", "Hauptstraße 1"],
+      [false, null, "Hauptstraße 1"],
+    ]);
+    // Briefe und Versand bleiben dem Kassenwart vorbehalten.
+    expect(await failure(reminderLetters(auditorCtx, { all: true }))).toMatch(/Berechtigung/);
+    expect(await failure(sendReminders(auditorCtx, { channel: "LETTER" }))).toMatch(/Berechtigung/);
+  });
+
   it("dran nach Frist; E-Mail nur mit Adresse; Stufe steigt; Abstand; Mahngebühr ab Stufe 2; Briefe; Geschichte", async () => {
     const { club, ctx, memberCtx, anna, bert, run, chargeOf } = await setup();
     const due = (await dueReminders(ctx))!;

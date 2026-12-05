@@ -85,13 +85,41 @@ describe("Berechtigungskatalog und Standardrollen", () => {
     expect(grants["members:read_private"]).toBe("DEPARTMENT");
   });
 
-  it("Finanzen (offene Zahlungen, Rechnungen) nur für Vereinsadministrator und Vorstand", () => {
-    for (const key of ["finance:read", "finance:manage"] as const) {
+  it("Finanzen führen nur Vereinsadministrator und Vorstand", () => {
+    for (const key of ["finance:read", "finance:manage", "finance:export"] as const) {
       expect(getSystemRole("CLUB_ADMIN")?.permissions[key]).toBe("CLUB");
       expect(getSystemRole("BOARD")?.permissions[key]).toBe("CLUB");
       for (const roleKey of ["DEPARTMENT_LEAD", "HELPER", "MEMBER"])
         expect(getSystemRole(roleKey)?.permissions[key], `${roleKey} → ${key}`).toBeUndefined();
     }
+  });
+
+  it("Kassenprüfer liest und exportiert, ändert an den Finanzen nichts", () => {
+    const auditor = getSystemRole("AUDITOR")?.permissions ?? {};
+    expect(auditor["finance:read"]).toBe("CLUB");
+    expect(auditor["finance:export"]).toBe("CLUB");
+    expect(auditor["finance:manage"]).toBeUndefined();
+    // Ohne die beiden Finanz-Rechte sind es genau die Rechte der Rolle Helfer (16 Rechte insgesamt).
+    const rest = Object.fromEntries(
+      Object.entries(auditor).filter(([key]) => key !== "finance:read" && key !== "finance:export"),
+    );
+    expect(rest).toEqual(getSystemRole("HELPER")?.permissions);
+    expect(Object.keys(auditor)).toHaveLength(16);
+    // Keine Mitgliederliste, kein Protokoll, keine Dokumentenverwaltung.
+    expect(auditor["members:read"]).toBe("OWN");
+    expect(auditor["audit:read"]).toBeUndefined();
+    expect(auditor["documents:manage"]).toBeUndefined();
+  });
+
+  it("der Kassenprüfer steht am Ende der Rollenliste (Reihenfolge der Anlage)", () => {
+    expect(SYSTEM_ROLES.map((role) => role.key)).toEqual([
+      "CLUB_ADMIN",
+      "BOARD",
+      "DEPARTMENT_LEAD",
+      "HELPER",
+      "MEMBER",
+      "AUDITOR",
+    ]);
   });
 
   it("nur der Vereinsadministrator darf Benutzer, Einstellungen, Audit-Log und Löschungen verwalten", () => {

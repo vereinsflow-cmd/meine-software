@@ -452,12 +452,14 @@ describe("Rollen ändern, sperren, entfernen", () => {
   it("zeigt die Rollenübersicht mit Berechtigungen und Anzahl der Benutzer", async () => {
     const { ctx } = await setup();
     const roles = await listRoles(ctx.admin);
-    expect(roles.map((r) => r.key).sort()).toEqual([
-      "BOARD",
+    // In der Reihenfolge der Anlage – der Kassenprüfer zuletzt.
+    expect(roles.map((r) => r.key)).toEqual([
       "CLUB_ADMIN",
+      "BOARD",
       "DEPARTMENT_LEAD",
       "HELPER",
       "MEMBER",
+      "AUDITOR",
     ]);
     const admin = roles.find((r) => r.key === "CLUB_ADMIN")!;
     expect(admin.userCount).toBe(2);

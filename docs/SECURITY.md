@@ -44,8 +44,23 @@ zusammengesetzte Fremdschlüssel). **Getestet** in jedem Fachbereich mit zwei Ve
   der Verein; alle anderen nur ihre eigenen.
 - **Finanzen:** Beträge und offene Zahlungen nur mit `finance:read`, Rechnungen erfassen/ändern/als bezahlt markieren nur mit
   `finance:manage` (Standard: Vereinsadministrator und Vorstand). Der Dokumentendienst liefert die Rechnungsangaben nur mit dem Recht aus;
-  ohne es fehlen sie ganz (nicht nur in der Oberfläche). Die Summe auf dem Dashboard zählt auch Belege höherer Zugriffsstufe, den Beleg
-  öffnen kann trotzdem nur, wer das Dokument sehen darf.
+  ohne es fehlen sie ganz (nicht nur in der Oberfläche). Die Summe auf dem Dashboard zählt auch Belege höherer Zugriffsstufe; in der
+  Dokumentenablage und auf dem Dashboard öffnet den Beleg trotzdem nur, wer das Dokument sehen darf. **Ausnahme mit Absicht:** Unter
+  „Finanzen › Rechnungen“ (`/api/finanzen/rechnungen/[id]/datei`) und bei den Belegen des Kassenbuchs öffnet jeder mit `finance:read`
+  die Datei, unabhängig von der Zugriffsstufe des Dokuments – das gilt auch für eigene Rollen mit `finance:read`.
+- **Kassenprüfer** (Standardrolle `AUDITOR`, [ADR-0024](adr/0024-datev-export-kassenpruefer.md)): die Rechte der Rolle Helfer, dazu
+  `finance:read` und `finance:export` vereinsweit – kein `finance:manage`, keine Mitgliederliste, kein Änderungsprotokoll, keine
+  Dokumentenverwaltung. Er **sieht personenbezogene Finanzdaten**: Zahler und Spender mit Namen, Spender mit Anschrift, den
+  vollständigen Text ausgestellter Zuwendungsbestätigungen, Mandatsreferenzen, IBAN nur maskiert, Umsätze vom Kontoauszug mit
+  Gegenüber und Verwendungszweck, alle Dokumente der Stufe „Nur Finanzen“ und die Dateien aller Rechnungen. Er sieht **keine**
+  Mitglieder-Stammdaten und keine E-Mail-Adressen oder Anschriften der Zahler (die Liste der Erinnerungen liefert Nur-Lesern nur
+  „hat eine E-Mail-Adresse: ja/nein“), keine SEPA-Datei und keine Erinnerungsbriefe. Schreiben kann er an den Finanzen nichts:
+  `tests/integration/auditor-actions.test.ts` ruft **jede** Server Action der Finanzen und jede schreibende Finanz-Route als
+  Kassenprüfer auf und erwartet „keine Berechtigung“ – neue Actions sind automatisch dabei. Namen von Mitgliedern sind in den
+  Finanzseiten nur dann Links zur Mitgliederseite, wenn man sie öffnen darf. Bestehende Vereine bekommen die Rolle per Migration
+  (ohne Zuweisung; eine schon vorhandene oder angepasste Rolle bleibt unangetastet). Bekannte Eigenheit: Hat eine eigene
+  Rolle `finance:read` nur mit Reichweite „Abteilung“, zeigt das Menü „Finanzen“ zwar an, die Seiten melden aber „Kein Zugriff“ –
+  Finanzrechte wirken nur vereinsweit (`src/modules/finance/access.ts`); keine Standardrolle ist so eingestellt.
 - **Anwesenheit** (`src/modules/events/attendance.ts`): Erfassen, Auswerten und CSV-Export nur mit `events:manage_participants`,
   bezogen auf die Abteilung des Termins – Vorstand und Administratoren im ganzen Verein, Abteilungsleiter nur bei Terminen der
   eigenen Abteilungen. Auf die Liste kommen nur Personen mit Zu- oder Absage, bereits erfasste oder Mitglieder aus derselben
@@ -240,10 +255,20 @@ Umsetzung: `src/lib/uploads.ts`, `src/server/storage/`, `src/modules/documents/s
   Ohne `CLAMAV_HOST` (Entwicklung) bleibt es ungeprüft; in Produktion warnt der Server dann beim Start und beim ersten Upload.
   Getestet mit einem nachgebauten clamd (Fund, Ausfall, Zeitüberschreitung) und in der CI mit echtem ClamAV und der EICAR-Testdatei.
 
+## DATEV-Export
+
+Der Buchungsstapel für die Kanzlei ([ADR-0024](adr/0024-datev-export-kassenpruefer.md)) braucht `finance:export`, die
+Einstellungen dazu `finance:manage`; Berater- und Mandantennummer sieht nur, wer die Einstellungen ändern darf, und sie
+stehen nie im Änderungsprotokoll. Anders als die CSV-Exporte bekommt der Buchungstext **kein Hochkomma** vor `=`, `+`, `-`
+oder `@` – es stünde danach in DATEV im Text. Stattdessen kommt ein **Leerzeichen** davor; Steuerzeichen und Umbrüche
+werden entfernt, Anführungszeichen verdoppelt, Belegfelder auf Buchstaben, Ziffern und `$ & % * + - /` beschränkt. Das Jahr
+der Adresse muss aus genau vier Ziffern bestehen; der Dateiname entsteht nur aus dem geprüften Jahr. Die Antwort trägt
+`nosniff` und `no-store`.
+
 ## Rate-Limits
 
 Zähler liegen in PostgreSQL (`RateLimitBucket`), also gemeinsam für alle Server-Instanzen und ohne Zusatzdienst. Begrenzt sind:
-Anmeldung (je Konto und IP), Zwei-Faktor-Codes (je Konto, je Konto und Tag, je IP), Passwort-Reset (anfordern und einlösen), Passwortwechsel, Einladungen, Datei-Upload, Vereinslogo (20 je Person und Stunde), Datenexport,
+Anmeldung (je Konto und IP), Zwei-Faktor-Codes (je Konto, je Konto und Tag, je IP), Passwort-Reset (anfordern und einlösen), Passwortwechsel, Einladungen, Datei-Upload, Vereinslogo (20 je Person und Stunde), Datenexport, Finanz-Exporte (CSV und DATEV zusammen 20 in 10 Minuten je Person und Verein – jeder Abruf schreibt einen Protokolleintrag),
 Löschantrag, Support-Meldungen (10 je Person und Stunde), Push-Geräte anmelden (20), abmelden (60) und abfragen (120, je Person und Stunde), Beitrittsanträge (5 je IP und Stunde, 30 je Verein und Tag), das Logo der
 Beitrittsseite (120 je IP und Stunde), Kalender-Feed und der Cron-Endpunkt. **IP-Grenzen zählen je Anschluss** (`rateLimitIp`): IPv4 als ganze
 Adresse, IPv6 als /64-Netz – ein IPv6-Anschluss hat meist ein ganzes /64 und könnte seine Adresse darin für jeden Versuch wechseln.

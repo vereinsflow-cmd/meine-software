@@ -8,7 +8,7 @@ import type { TenantDb, TenantTx } from "@/server/db/tenant";
 import { conflict, notFound } from "@/server/errors";
 import { sendMailDeferred } from "@/server/mail";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
-import { assertFinance } from "@/modules/finance/access";
+import { assertFinance, canFinance } from "@/modules/finance/access";
 import { LONG_TX, nextNumbers, systemCategoryId } from "@/modules/finance/ledger";
 import { creditorIban } from "@/modules/sepa/service";
 import { lockCharges } from "./ledger-hooks";
@@ -35,6 +35,9 @@ export interface ReminderSettings {
 export interface DuePayer {
   payerMemberId: string;
   payerName: string;
+  /** Gibt es eine E-Mail-Adresse (sonst geht die Erinnerung als Brief)? Das sieht jeder Finanz-Leser. */
+  hasEmail: boolean;
+  /** E-Mail und Anschrift des Zahlers – nur mit `finance:manage` gefüllt (zum Verschicken), sonst leer. */
   email: string | null;
   address: { street: string | null; postalCode: string | null; city: string | null };
   /** Stufe der nächsten Nachricht (höchste der Beiträge). */
@@ -103,6 +106,7 @@ async function computeDue(db: Db, settings: ReminderSettings): Promise<DuePayer[
       ({
         payerMemberId: charge.payerMemberId,
         payerName: charge.payerName,
+        hasEmail: Boolean(charge.payer.email),
         email: charge.payer.email,
         address: {
           street: charge.payer.street,
@@ -136,7 +140,18 @@ export async function dueReminders(
   assertFinance(ctx, "finance:read");
   const settings = await settingsOf(ctx.db);
   if (!settings) return null;
-  return { settings, payers: await computeDue(ctx.db, settings) };
+  const payers = await computeDue(ctx.db, settings);
+  // Kontaktdaten braucht nur, wer Erinnerungen verschickt. Ein Nur-Leser (z. B. der Kassenprüfer) sieht, wer dran ist
+  // und ob es per E-Mail oder Brief ginge – aber weder die Adresse noch die Anschrift.
+  if (canFinance(ctx, "finance:manage")) return { settings, payers };
+  return {
+    settings,
+    payers: payers.map((payer) => ({
+      ...payer,
+      email: null,
+      address: { street: null, postalCode: null, city: null },
+    })),
+  };
 }
 
 const sendSchema = z.object({

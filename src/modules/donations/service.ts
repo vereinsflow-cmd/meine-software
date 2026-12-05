@@ -16,6 +16,7 @@ import { parseInput } from "@/server/action";
 import { diffChanges, recordAudit } from "@/server/audit/audit";
 import { lockUntilCommit, type TenantTx } from "@/server/db/tenant";
 import { badRequest, conflict, notFound, validationFailed } from "@/server/errors";
+import { can } from "@/server/permissions/policy";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { assertFinance, canFinance } from "@/modules/finance/access";
 import { entryFormOptions, insertEntry, LONG_TX, systemCategoryId } from "@/modules/finance/ledger";
@@ -218,6 +219,7 @@ async function loadYear(ctx: TenantContext, year: number): Promise<DonationsPage
     unassigned,
     settings,
     canManage: canFinance(ctx, "finance:manage"),
+    canEditMembers: can(ctx, "members:update"),
   };
 }
 
@@ -383,6 +385,7 @@ export async function missingReceiptsForMember(
     unassigned: [],
     settings: null,
     canManage: false,
+    canEditMembers: false,
   }).filter((row) => isReceiptMissing(row.state)).length;
 }
 

@@ -125,6 +125,8 @@ export interface DonationsPageInput {
   unassigned: UnassignedLineRecord[];
   settings: TaxSettings | null;
   canManage: boolean;
+  /** Darf der Betrachter Mitglieder bearbeiten (`members:update`)? Nur dann führt „Adresse fehlt“ zum Mitglied. */
+  canEditMembers: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -524,6 +526,7 @@ export function buildDonationsPage(
       withoutAddress: withoutAddress.map((entry) => entry.donor),
       unassignedCount,
       canManage: input.canManage,
+      canEditMembers: input.canEditMembers,
     }),
     latest: live.slice(0, 5),
     purposes,
@@ -541,6 +544,7 @@ export function donationDueItems(input: {
   withoutAddress: DonorRefDto[];
   unassignedCount: number;
   canManage: boolean;
+  canEditMembers: boolean;
 }): DueItem[] {
   const { tax, canManage } = input;
   const items: DueItem[] = [];
@@ -584,6 +588,12 @@ export function donationDueItems(input: {
   }
   if (input.withoutAddress.length > 0) {
     const single = input.withoutAddress.length === 1 ? input.withoutAddress[0]! : null;
+    // Direkt zum Bearbeiten nur, wer dort ändern darf (Mitglied: `members:update`, sonst `finance:manage`) – alle anderen
+    // zur Liste der Spenden ohne Anschrift, sonst endete der Link auf „Seite nicht gefunden“.
+    const direct =
+      single !== null && (single.memberId === null ? canManage : input.canEditMembers)
+        ? single.editHref
+        : null;
     items.push({
       key: "address-missing",
       urgency: 20,
@@ -592,7 +602,7 @@ export function donationDueItems(input: {
         : `Adressen von ${input.withoutAddress.length} Spendern fehlen`,
       detail: "Ohne Anschrift lässt sich keine Bestätigung ausstellen.",
       tone: "warning",
-      href: single ? single.editHref : DONATION_LINKS.addressesMissing,
+      href: direct ?? DONATION_LINKS.addressesMissing,
       actionLabel: view("Adresse eintragen"),
     });
   }

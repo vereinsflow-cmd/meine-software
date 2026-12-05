@@ -466,7 +466,7 @@ test.describe("Finanzen – Übersicht am schmalen Handy", () => {
   });
 });
 
-test.describe("Finanzen – nur ansehen (eigene Rolle „Kassenprüfung“)", () => {
+test.describe("Finanzen – nur ansehen (eigene Rolle „Nur Finanzen ansehen“, ohne Export)", () => {
   test("Sieht Kontostand, Konten und Buchungen – aber keine Schnellaktionen zum Buchen und kein „Verwalten“", async ({
     page,
   }) => {

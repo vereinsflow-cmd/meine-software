@@ -257,3 +257,85 @@ export type CategoryUpdateInput = z.input<typeof categoryUpdateSchema>;
 
 /** Archivieren bzw. wieder aktivieren. */
 export const archiveSchema = z.object({ id, archived: z.boolean() });
+
+// ---------------------------------------------------------------------------------------------
+// DATEV-Export (ADR-0024)
+// ---------------------------------------------------------------------------------------------
+
+export const DATEV_ACCOUNT_LENGTHS = ["4", "5", "6", "7", "8"] as const;
+
+/** Kontonummer im DATEV-Export: leer (noch keine) oder 4–8 Ziffern, nicht nur Nullen. Führende Null erlaubt („0920“). */
+const datevNumber = z
+  .string()
+  .trim()
+  .max(8, "Höchstens 8 Ziffern.")
+  .refine(
+    (value) => value === "" || (/^\d{4,8}$/.test(value) && !/^0+$/.test(value)),
+    "Bitte nur Ziffern eingeben (4 bis 8 Stellen).",
+  );
+const datevRow = z.object({ id, number: datevNumber });
+
+/**
+ * „DATEV-Export“ in den Einstellungen: Berater- und Mandantennummer (dürfen leer bleiben, solange noch nicht exportiert
+ * wird), Kontenrahmen, Sachkontenlänge und je Geldkonto und Kategorie eine Kontonummer. Jede Nummer ist genau so lang wie
+ * die Sachkontenlänge; zwei Geldkonten teilen sich keine Nummer, und keine Kategorie trägt die Nummer eines Geldkontos
+ * (Konto und Gegenkonto wären sonst gleich). Der Dienst prüft dasselbe noch einmal gegen den Stand der Datenbank.
+ */
+export const datevSettingsSchema = z
+  .object({
+    consultantNumber: z
+      .string()
+      .trim()
+      .max(7, "Die Beraternummer hat höchstens 7 Ziffern.")
+      .refine(
+        (value) => value === "" || (/^\d{4,7}$/.test(value) && Number(value) >= 1001),
+        "Die Beraternummer hat 4 bis 7 Ziffern (1001 bis 9999999).",
+      ),
+    clientNumber: z
+      .string()
+      .trim()
+      .max(5, "Die Mandantennummer hat höchstens 5 Ziffern.")
+      .refine(
+        (value) => value === "" || (/^\d{1,5}$/.test(value) && Number(value) >= 1),
+        "Die Mandantennummer liegt zwischen 1 und 99999.",
+      ),
+    chart: z.enum(["42", "49"], "Bitte wähle den Kontenrahmen."),
+    accountLength: z.enum(DATEV_ACCOUNT_LENGTHS, "Bitte wähle die Sachkontenlänge."),
+    includeOpening: z.boolean(),
+    accounts: z.array(datevRow).max(200),
+    categories: z.array(datevRow).max(200),
+  })
+  .superRefine((data, ctx) => {
+    const length = Number(data.accountLength);
+    const check = (list: "accounts" | "categories") =>
+      data[list].forEach((row, index) => {
+        if (row.number && /^\d+$/.test(row.number) && row.number.length !== length)
+          ctx.addIssue({
+            code: "custom",
+            path: [list, index, "number"],
+            message: `Die Kontonummer braucht genau ${length} Stellen (Sachkontenlänge).`,
+          });
+      });
+    check("accounts");
+    check("categories");
+    const accountNumbers = new Map<string, number>();
+    data.accounts.forEach((row, index) => {
+      if (!row.number) return;
+      if (accountNumbers.has(row.number))
+        ctx.addIssue({
+          code: "custom",
+          path: ["accounts", index, "number"],
+          message: "Diese Nummer hat schon ein anderes Konto.",
+        });
+      else accountNumbers.set(row.number, index);
+    });
+    data.categories.forEach((row, index) => {
+      if (row.number && accountNumbers.has(row.number))
+        ctx.addIssue({
+          code: "custom",
+          path: ["categories", index, "number"],
+          message: "Diese Nummer gehört zu einem Geldkonto – eine Kategorie braucht eine andere.",
+        });
+    });
+  });
+export type DatevSettingsInput = z.input<typeof datevSettingsSchema>;

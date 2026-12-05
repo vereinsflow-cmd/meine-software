@@ -6,6 +6,7 @@ import { runActionAndRefresh } from "@/server/action-refresh";
 import { requireTenantContext } from "@/server/tenancy/context";
 import { countCash, type CashCountResult } from "./cash-count";
 import { closePeriod } from "./closing";
+import { updateDatevSettings } from "./datev";
 import {
   accountCreateSchema,
   accountUpdateSchema,
@@ -14,6 +15,7 @@ import {
   categoryCreateSchema,
   categoryUpdateSchema,
   closePeriodSchema,
+  datevSettingsSchema,
 } from "./ledger-schemas";
 import {
   archiveAccount,
@@ -78,6 +80,13 @@ export async function updateCategoryAction(input: unknown): Promise<ActionResult
 export async function archiveCategoryAction(input: unknown): Promise<ActionResult> {
   return runActionAndRefresh("finance-category", refresh, async () => {
     await archiveCategory(await requireTenantContext(), parseInput(archiveSchema, input));
+    return undefined;
+  });
+}
+
+export async function saveDatevSettingsAction(input: unknown): Promise<ActionResult> {
+  return runActionAndRefresh("finance-datev", refresh, async () => {
+    await updateDatevSettings(await requireTenantContext(), parseInput(datevSettingsSchema, input));
     return undefined;
   });
 }

@@ -27,6 +27,8 @@ import {
 } from "@/modules/fees/components/reminder-controls";
 import { REMINDER_LEVEL_LABEL } from "@/modules/fees/reminder-text";
 import { dueReminders } from "@/modules/fees/reminders";
+import { MemberLink } from "@/modules/finance/components/member-link";
+import { scopeOf } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Erinnerungen" };
@@ -38,10 +40,12 @@ export const metadata: Metadata = { title: "Erinnerungen" };
 export default async function RemindersPage() {
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
+  // Links zur Mitgliederseite nur für den, der sie öffnen darf (der Kassenprüfer sieht die Namen ohne Link).
+  const memberLinks = scopeOf(ctx, "members:read") === "CLUB";
   const canManage = canFinance(ctx, "finance:manage");
   const [due, counts] = await Promise.all([dueReminders(ctx), financeTabCounts(ctx)]);
   const payers = due?.payers ?? [];
-  const withEmail = payers.filter((p) => p.email).length;
+  const withEmail = payers.filter((p) => p.hasEmail).length;
   const letters = payers.length - withEmail;
   return (
     <PageStack>
@@ -95,14 +99,15 @@ export default async function RemindersPage() {
                 {payers.map((payer) => (
                   <TableRow key={payer.payerMemberId}>
                     <TableCell className="align-top whitespace-normal">
-                      <Link
-                        href={`/mitglieder/${payer.payerMemberId}`}
+                      <MemberLink
+                        memberId={payer.payerMemberId}
+                        linked={memberLinks}
                         className="font-medium underline-offset-4 hover:underline"
                       >
                         {payer.payerName}
-                      </Link>
+                      </MemberLink>
                       <span className="block text-sm text-muted-foreground">
-                        {payer.email ? "per E-Mail" : "per Brief (keine E-Mail-Adresse)"}
+                        {payer.hasEmail ? "per E-Mail" : "per Brief (keine E-Mail-Adresse)"}
                       </span>
                     </TableCell>
                     <TableCell className="hidden align-top whitespace-normal sm:table-cell">

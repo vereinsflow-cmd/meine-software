@@ -4,6 +4,7 @@ import { issueInvitation } from "@/server/auth/invitations";
 import { getTwoFactorResetInfo, resetTwoFactor } from "@/server/auth/two-factor";
 import { badRequest, forbidden, notFound } from "@/server/errors";
 import { PERMISSIONS, isPermissionKey, type PermissionKey } from "@/server/permissions/catalog";
+import { SYSTEM_ROLE_KEYS } from "@/server/permissions/defaults";
 import { assertCan, can, grantsCoverRole } from "@/server/permissions/policy";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { assertNotLastAdmin } from "@/modules/members/service";
@@ -40,6 +41,16 @@ export async function listRoles(ctx: TenantContext): Promise<RoleSummary[]> {
       _count: { _all: true },
     }),
   ]);
+  // Reihenfolge der Anlage. Die Standardrollen eines Vereins entstehen in einer Transaktion und können denselben
+  // Zeitstempel tragen – dann entscheidet die Reihenfolge aus `SYSTEM_ROLE_KEYS` (Kassenprüfer zuletzt).
+  const systemOrder = (key: string) => {
+    const index = (SYSTEM_ROLE_KEYS as readonly string[]).indexOf(key);
+    return index === -1 ? SYSTEM_ROLE_KEYS.length : index;
+  };
+  roles.sort(
+    (a, b) =>
+      a.createdAt.getTime() - b.createdAt.getTime() || systemOrder(a.key) - systemOrder(b.key),
+  );
   return roles.map((role) => ({
     id: role.id,
     key: role.key,

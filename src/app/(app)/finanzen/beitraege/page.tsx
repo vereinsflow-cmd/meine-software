@@ -38,6 +38,8 @@ import {
   previousPeriod,
   whoPays,
 } from "@/modules/fees/service";
+import { MemberLink } from "@/modules/finance/components/member-link";
+import { scopeOf } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Beiträge" };
@@ -55,6 +57,8 @@ export default async function FeesPage({
   const params = await searchParams;
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
+  // Links zur Mitgliederseite nur für den, der sie öffnen darf (der Kassenprüfer sieht die Namen ohne Link).
+  const memberLinks = scopeOf(ctx, "members:read") === "CLUB";
   const day = parseCalendarDate(param(params, "zeitraum") ?? "");
   // Zähler der Reiter laufen parallel zu Einstellungen → Zeitraum → „Wer zahlt was“ (kein Wasserfall).
   const [{ settings, period, result }, counts] = await Promise.all([
@@ -195,17 +199,22 @@ export default async function FeesPage({
                 <ul className="grid gap-1.5 text-sm">
                   {result.warnings.map((warning, index) => (
                     <li key={`${warning.familyId ?? warning.memberId}-${warning.code}-${index}`}>
-                      {warning.text}{" "}
-                      <Link
-                        href={
-                          warning.familyId
-                            ? familyHref(warning.familyId)
-                            : `/mitglieder/${warning.memberId}`
-                        }
-                        className="font-medium text-primary underline-offset-4 hover:underline"
-                      >
-                        {warning.familyId ? "Familie öffnen" : "Mitglied öffnen"}
-                      </Link>
+                      {warning.text}
+                      {(warning.familyId || memberLinks) && (
+                        <>
+                          {" "}
+                          <Link
+                            href={
+                              warning.familyId
+                                ? familyHref(warning.familyId)
+                                : `/mitglieder/${warning.memberId}`
+                            }
+                            className="font-medium text-primary underline-offset-4 hover:underline"
+                          >
+                            {warning.familyId ? "Familie öffnen" : "Mitglied öffnen"}
+                          </Link>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -235,16 +244,14 @@ export default async function FeesPage({
                   {rows.map((charge) => (
                     <TableRow key={charge.key}>
                       <TableCell className="align-top whitespace-normal">
-                        <Link
-                          href={
-                            charge.family
-                              ? familyHref(charge.family.id)
-                              : `/mitglieder/${charge.memberId}`
-                          }
+                        <MemberLink
+                          memberId={charge.memberId}
+                          linked={memberLinks}
+                          href={charge.family ? familyHref(charge.family.id) : null}
                           className="font-medium underline-offset-4 hover:underline"
                         >
                           {charge.memberName}
-                        </Link>
+                        </MemberLink>
                         <span className="block text-sm text-muted-foreground">
                           {charge.explanation}
                         </span>
@@ -278,14 +285,14 @@ export default async function FeesPage({
               <ul className="grid gap-1 text-sm">
                 {result.exempt.map((item) => (
                   <li key={`${item.familyId ?? ""}${item.memberId}`}>
-                    <Link
-                      href={
-                        item.familyId ? familyHref(item.familyId) : `/mitglieder/${item.memberId}`
-                      }
+                    <MemberLink
+                      memberId={item.memberId}
+                      linked={memberLinks}
+                      href={item.familyId ? familyHref(item.familyId) : null}
                       className="font-medium underline-offset-4 hover:underline"
                     >
                       {item.memberName}
-                    </Link>{" "}
+                    </MemberLink>{" "}
                     <span className="text-muted-foreground">– {item.reason}</span>
                   </li>
                 ))}

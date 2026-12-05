@@ -23,6 +23,8 @@ import {
 } from "@/modules/donations/components/tax-settings-form";
 import { getTaxSettings } from "@/modules/donations/service";
 import { canFinance } from "@/modules/finance/access";
+import { DatevSettingsForm } from "@/modules/finance/components/datev-settings-form";
+import { getDatevSettings, type DatevSettingsDto } from "@/modules/finance/datev";
 import { HIDDEN_SYSTEM_KEYS, type SystemCategoryKey } from "@/modules/finance/default-categories";
 import { FinanceHeader } from "@/modules/finance/components/finance-header";
 import {
@@ -69,15 +71,17 @@ export default async function FinanceSettingsPage() {
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
   const canManage = canFinance(ctx, "finance:manage");
-  const [setup, accounts, categories, counts, feeSettings, taxSettings, sepa] = await Promise.all([
-    getLedgerSetup(ctx),
-    listAccounts(ctx, { includeArchived: true }),
-    listCategories(ctx),
-    financeTabCounts(ctx),
-    getFeeSettings(ctx),
-    getTaxSettings(ctx),
-    getSepaSettings(ctx),
-  ]);
+  const [setup, accounts, categories, counts, feeSettings, taxSettings, sepa, datev] =
+    await Promise.all([
+      getLedgerSetup(ctx),
+      listAccounts(ctx, { includeArchived: true }),
+      listCategories(ctx),
+      financeTabCounts(ctx),
+      getFeeSettings(ctx),
+      getTaxSettings(ctx),
+      getSepaSettings(ctx),
+      getDatevSettings(ctx),
+    ]);
 
   if (!setup) {
     return (
@@ -336,6 +340,31 @@ export default async function FinanceSettingsPage() {
         </PageSection>
       </div>
 
+      {/* Sprungziel „#datev“ (Karte „Für den Steuerberater“ auf der Seite Berichte). */}
+      {datev && (
+        <div id="datev" className="max-w-3xl scroll-mt-24">
+          <PageSection
+            id="datev-titel"
+            title="DATEV-Export"
+            description="Für den Steuerberater: Berater- und Mandantennummer und je Konto und Kategorie eine Kontonummer. Die Nummern bekommst du von deiner Kanzlei."
+          >
+            <Card>
+              <CardContent>
+                {canManage ? (
+                  // Ändert sich die Liste (neues Konto, Zeile „Saldenvortrag“), beginnt das Formular neu – seine Felder hängen an der Position.
+                  <DatevSettingsForm
+                    key={[...datev.accounts, ...datev.categories].map((row) => row.id).join(",")}
+                    settings={datev}
+                  />
+                ) : (
+                  <p className="text-sm">{datevSummary(datev)}</p>
+                )}
+              </CardContent>
+            </Card>
+          </PageSection>
+        </div>
+      )}
+
       <PageSection
         id="bereiche-titel"
         title="Die vier Bereiche – kurz erklärt"
@@ -358,4 +387,12 @@ export default async function FinanceSettingsPage() {
       </PageSection>
     </PageStack>
   );
+}
+
+/** Stand des DATEV-Exports für Leser – ohne Berater- und Mandantennummer. */
+function datevSummary(datev: DatevSettingsDto): string {
+  if (!datev.chart) return "Noch nicht eingerichtet.";
+  const rows = [...datev.accounts, ...datev.categories];
+  const filled = rows.filter((row) => row.number !== "").length;
+  return `Kontenrahmen SKR ${datev.chart} · ${filled} von ${rows.length} Kontonummern hinterlegt`;
 }

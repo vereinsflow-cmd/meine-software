@@ -608,7 +608,7 @@ model Club {
 model Role {
   id          String   @id @default(uuid(7))
   clubId      String
-  /// Systemrollen: CLUB_ADMIN, BOARD, DEPARTMENT_LEAD, HELPER, MEMBER. Eigene Rollen: "custom:<name>".
+  /// Systemrollen: CLUB_ADMIN, BOARD, DEPARTMENT_LEAD, HELPER, MEMBER, AUDITOR. Eigene Rollen: "custom:<name>".
   key         String
   name        String
   description String?
@@ -1450,6 +1450,16 @@ model FinanceSettings {
   retentionHoldSince       DateTime?      @db.Timestamptz(3)
   retentionHoldReason      String?
   retentionHoldById        String?
+  // --- DATEV-Export (ADR-0024) ---------------------------------------------------------------------
+  /// Beraternummer der Kanzlei (1001–9999999) und Mandantennummer des Vereins dort (1–99999).
+  datevConsultantNumber    Int?
+  datevClientNumber        Int?
+  /// Kontenrahmen: „42“ (SKR 42, Vereine – DATEV-Standard seit 2025) oder „49“ (SKR 49, nur noch für Jahre bis 2024).
+  datevChart               String?
+  /// Sachkontenlänge (4–8) – muss zum Mandantenbestand der Kanzlei passen; jede Kontonummer ist genau so lang.
+  datevAccountLength       Int?
+  /// Anfangsbestände mit ausgeben? Standard nein – führt die Kanzlei die Eröffnungswerte, stünden sie sonst doppelt.
+  datevIncludeOpening      Boolean        @default(false)
   updatedById              String?
   createdAt                DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime       @updatedAt @db.Timestamptz(3)
@@ -1461,19 +1471,21 @@ model FinanceSettings {
 
 /// Geldkonto: Girokonto, Barkasse, PayPal … Der Kontostand ergibt sich aus den Buchungen.
 model FinanceAccount {
-  id          String             @id @default(uuid(7))
-  clubId      String
-  kind        FinanceAccountKind
-  name        String
+  id           String             @id @default(uuid(7))
+  clubId       String
+  kind         FinanceAccountKind
+  name         String
   /// Bank bzw. kurze Beschreibung („Sparkasse Musterstadt“, „Vereinsheim“).
-  bankName    String?
+  bankName     String?
   /// Das Bankkonto, das der Verein für Beiträge und Lastschrift nutzt (höchstens eins, siehe Migration).
-  isDefault   Boolean            @default(false)
-  sortOrder   Int                @default(0)
-  archivedAt  DateTime?          @db.Timestamptz(3)
-  createdById String?
-  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+  isDefault    Boolean            @default(false)
+  /// Kontonummer im DATEV-Export (ADR-0024): nur Ziffern, so lang wie die Sachkontenlänge („18000“, „0920“).
+  datevAccount String?
+  sortOrder    Int                @default(0)
+  archivedAt   DateTime?          @db.Timestamptz(3)
+  createdById  String?
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
 
   club               Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
   entries            LedgerEntry[]
@@ -1490,19 +1502,21 @@ model FinanceAccount {
 /// Kategorie einer Einnahme oder Ausgabe in Alltagssprache („Hallen- und Platzmiete“) mit ihrem steuerlichen Bereich.
 /// Die Buchungszeilen merken sich Name und Bereich zum Zeitpunkt der Buchung (Änderungen gelten nur für neue Buchungen).
 model FinanceCategory {
-  id         String            @id @default(uuid(7))
-  clubId     String
-  name       String
-  direction  CategoryDirection
-  sphere     Sphere
+  id           String            @id @default(uuid(7))
+  clubId       String
+  name         String
+  direction    CategoryDirection
+  sphere       Sphere
   /// Feste Kategorien, auf die sich das Programm verlässt (Beiträge, Spenden, Umbuchung, Anfangsbestand …).
-  systemKey  String?
+  systemKey    String?
   /// Kurze Erklärung im Auswahlfeld, z. B. „ideeller Bereich“.
-  hint       String?
-  sortOrder  Int               @default(0)
-  archivedAt DateTime?         @db.Timestamptz(3)
-  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime          @updatedAt @db.Timestamptz(3)
+  hint         String?
+  /// Gegenkonto im DATEV-Export (ADR-0024): nur Ziffern, so lang wie die Sachkontenlänge („40000“).
+  datevAccount String?
+  sortOrder    Int               @default(0)
+  archivedAt   DateTime?         @db.Timestamptz(3)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
 
   club        Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
   lines       LedgerLine[]
