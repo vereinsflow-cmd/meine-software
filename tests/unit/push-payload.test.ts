@@ -9,7 +9,7 @@ import {
   PUSH_TTL_SECONDS,
 } from "@/modules/notifications/push-payload";
 
-const APP_URL = "https://app.vereins-flow.com";
+const APP_URL = "https://vereins-flow.app";
 const TYPES = Object.values(NotificationType);
 
 describe("Push-Nutzlast: Inhalt", () => {
@@ -70,7 +70,7 @@ describe("Push-Nutzlast: Format Declarative Web Push", () => {
       notification: {
         title: "Neue Nachricht",
         body: "Du hast eine neue Nachricht in deinem Verein.",
-        navigate: "https://app.vereins-flow.com/nachrichten/abc123",
+        navigate: "https://vereins-flow.app/nachrichten/abc123",
         lang: "de",
         dir: "ltr",
       },
@@ -86,7 +86,7 @@ describe("Push-Nutzlast: Format Declarative Web Push", () => {
 describe("Push-Ziel (pushTargetUrl)", () => {
   it("setzt interne Pfade an die Adresse der Anwendung (auch mit Anfrageteil und Anker)", () => {
     expect(pushTargetUrl("/veranstaltungen/x?tab=schichten#a", APP_URL)).toBe(
-      "https://app.vereins-flow.com/veranstaltungen/x?tab=schichten#a",
+      "https://vereins-flow.app/veranstaltungen/x?tab=schichten#a",
     );
   });
 
@@ -97,7 +97,7 @@ describe("Push-Ziel (pushTargetUrl)", () => {
   });
 
   it("fällt ohne Link auf das Benachrichtigungscenter zurück", () => {
-    const fallback = `https://app.vereins-flow.com${NOTIFICATIONS_PATH}`;
+    const fallback = `https://vereins-flow.app${NOTIFICATIONS_PATH}`;
     expect(pushTargetUrl(null, APP_URL)).toBe(fallback);
     expect(pushTargetUrl(undefined, APP_URL)).toBe(fallback);
     expect(pushTargetUrl("", APP_URL)).toBe(fallback);

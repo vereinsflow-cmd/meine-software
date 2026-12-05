@@ -8,8 +8,8 @@ struct PageStateTests {
   private let offline: LoadFailure
 
   init() throws {
-    let start = try #require(URL(string: "https://app.vereins-flow.com/"))
-    let export = try #require(URL(string: "https://app.vereins-flow.com/api/members/export"))
+    let start = try #require(URL(string: "https://vereins-flow.app/"))
+    let export = try #require(URL(string: "https://vereins-flow.app/api/members/export"))
     fallback = LoadFailure(kind: .serverUnreachable, url: start)
     offline = LoadFailure(kind: .offline, url: export)
   }

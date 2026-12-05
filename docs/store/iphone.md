@@ -5,7 +5,7 @@ Auf dem iPhone gibt es VereinsFlow **nicht im App Store** – du legst die Web-A
 Du brauchst:
 
 - ein iPhone (für Benachrichtigungen **iOS 16.4 oder neuer**),
-- die Adresse deines Vereins bei VereinsFlow (in der Einladung; bei den meisten Vereinen `https://app.vereins-flow.com`),
+- die Adresse deines Vereins bei VereinsFlow (in der Einladung; bei den meisten Vereinen `https://vereins-flow.app`),
 - dein Konto (die Einladung deines Vereins, danach E-Mail-Adresse und Passwort).
 
 ## 1. Auf den Home-Bildschirm legen

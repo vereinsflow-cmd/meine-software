@@ -45,7 +45,7 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
   1. **Installierbar und app-tauglich** – _umgesetzt (29.09.2026)_: Manifest `display: "standalone"`, sichere Bereiche (Kamera-Aussparung,
      Home-Indikator), Service Worker mit Offline-Seite (speichert keine Daten), `/.well-known/assetlinks.json` für die Android-App
      (siehe [OPERATIONS.md](OPERATIONS.md#app-ansicht-android-app-und-iphone)).
-  2. **Android-App** als Trusted Web Activity (Bubblewrap, Paket `com.vereinsflow.app`), lädt `https://app.vereins-flow.com`; im Play Store.
+  2. **Android-App** als Trusted Web Activity (Bubblewrap, Paket `com.vereinsflow.app`), lädt `https://vereins-flow.app`; im Play Store.
      Die dafür verlangte öffentliche Seite zur Kontolöschung (`/konto-loeschen`, Link für die Play Console) ist _umgesetzt (30.09.2026)_
      (siehe [PRIVACY.md](PRIVACY.md#kontolöschung)).
   3. **Push-Benachrichtigungen** – _umgesetzt (30.09.2026)_: Standard-Web-Push mit VAPID (Paket `web-push`, kein Firebase) zusätzlich zu Benachrichtigungscenter und
