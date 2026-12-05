@@ -10,7 +10,7 @@
 #
 # Ablauf – bei jedem Fehler bricht das Skript ab und macht nicht einfach weiter:
 #   1. Prüfen, ob es auf GitHub einen neuen Stand gibt, und die Konfiguration .env.production prüfen (dieselbe Prüfung wie
-#      "server-einrichten.sh --nur-pruefen"). So legt ein Tippfehler – etwa im Fingerabdruck der Android-App – die Anwendung
+#      "server-einrichten.sh --nur-pruefen", in der Fassung des neuen Stands). So legt ein Tippfehler – etwa im Fingerabdruck der Android-App – die Anwendung
 #      beim Neustart nicht lahm. Noch wird nichts verändert – bis auf eine Ausnahme: Fehlt POSTGRES_APP_PASSWORD (Konfigurationen von
 #      vor dem 05.12.2026), trägt die Prüfung einen Zufallswert ein.
 #   2. Sicherung (deploy/sicherung.sh). Ohne erfolgreiche Sicherung gibt es kein Update: Migrationen laufen nur vorwärts, ein
@@ -101,12 +101,19 @@ if [ "$ALT" != "$NEU" ]; then
 fi
 
 # Konfiguration prüfen, bevor etwas verändert wird. Die Prüfung ist die des Einrichtungsskripts; Warnungen zeigt sie, hält aber nur bei Fehlern an.
+# Geprüft wird mit dem Einrichtungsskript des NEUEN Stands: Nach dem Neustart gelten dessen Regeln, und nur es ergänzt, was der
+# neue Stand braucht (etwa POSTGRES_APP_PASSWORD – ein älteres Skript kennt es nicht, und Docker Compose bräche ohne ab).
 if [ "$KONFIG_PRUEFEN" -eq 1 ]; then
   info "Prüfe die Konfiguration (.env.production) …"
-  if ! PRUEFUNG=$(VF_DIR="$PROJEKT_DIR" bash "$PROJEKT_DIR/deploy/server-einrichten.sh" --nur-pruefen 2>&1); then
+  PRUEF_SKRIPT=$(mktemp)
+  git show "$NEU:deploy/server-einrichten.sh" >"$PRUEF_SKRIPT" 2>/dev/null ||
+    cp "$PROJEKT_DIR/deploy/server-einrichten.sh" "$PRUEF_SKRIPT"
+  if ! PRUEFUNG=$(VF_DIR="$PROJEKT_DIR" bash "$PRUEF_SKRIPT" --nur-pruefen 2>&1); then
+    rm -f "$PRUEF_SKRIPT"
     printf '%s\n' "$PRUEFUNG" >&2
     fehler "Die Konfiguration ist nicht in Ordnung – das Update wurde NICHT durchgeführt (es wurde nichts verändert). Erst .env.production korrigieren."
   fi
+  rm -f "$PRUEF_SKRIPT"
   if [[ $PRUEFUNG == *WARNUNG:* ]]; then grep 'WARNUNG:' <<<"$PRUEFUNG" || true; else echo "Konfiguration in Ordnung."; fi
 fi
 
