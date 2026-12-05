@@ -329,7 +329,7 @@ Seit 14.10.2026 zeigt jede Seite beim Laden sofort ihren Aufbau statt einer leer
 | eigene `loading.tsx`                          | Seiten mit eigenem Aufbau (Benutzer, Protokoll, Profil, Einstellungen, Hilfe …)                                                                 |
 
 - **Bausteine:** Eigene Gerüste bauen auf `page-skeletons.tsx` statt abzuschreiben: `PageLoading` (Live-Region und Seitenspalte, mit `label` und `className` für schmale Seiten), `PageHeaderSkeleton` (`actions` Knöpfe, davon `mobileActions` am Handy – wenn die übrigen dort im Menü „Weitere Aktionen“ stecken), `ToolbarSkeleton`, `FieldSkeleton` (Beschriftung und Feld), `CardHeadSkeleton` (wie `CardHeader`), `FormCardSkeleton` (Karte mit Kopf und Feldern bzw. eigenem Inhalt), `PageSectionSkeleton` (wie `PageSection`), `TableSkeleton`, `CardSkeleton` und `lineWidth` (unterschiedlich lange Zeilen). Platzhalter mitten im Text: `<Skeleton as="span">`.
-- **Tabellen:** `TableSkeleton stack` nur, wo die Seite `<Table stack>` nutzt (Benutzer, Protokoll, Rechnungen, Konten, Helferstunden, Systemadministration, Alle Spenden, Spender) – dann am Handy gestapelte Karten. Ohne `stack` bleibt das Gerüst wie die echte Tabelle auch am Handy eine Tabelle mit Kopfzeile (dort die ersten drei Spalten).
+- **Tabellen:** `TableSkeleton stack` nur, wo die Seite `<Table stack>` nutzt (Benutzer, Protokoll, Rechnungen, Konten, Helferstunden, Alle Spenden, Spender) – dann am Handy gestapelte Karten. Ohne `stack` bleibt das Gerüst wie die echte Tabelle auch am Handy eine Tabelle mit Kopfzeile (dort die ersten drei Spalten).
 - **Farbe:** Die Platzhalter sind 8 % der Schriftfarbe (`Skeleton`), nicht mehr `bg-muted` – das war auf dem hellen, bläulichen Seitengrund praktisch unsichtbar.
 - **Bewegung:** Sie pulsieren nur ohne „Bewegung reduzieren“ (`motion-safe:animate-pulse`); sonst stehen sie still.
 - Das Dashboard hat sein eigenes Gerüst (`app/(app)/dashboard/loading.tsx`, siehe „Ladezustand“ unter „Aufbau des Dashboards“).
@@ -810,6 +810,22 @@ der einzige Weg, die Erlaubnisabfrage des Browsers auszulösen (nie beim Laden d
 „Aus“, „An“; ist Push auf dem Server nicht eingerichtet, sagt das der Text. Erfolg und Fehler melden Toasts. Der Hinweistext nennt, dass die Meldung
 nie Namen oder Nachrichtentext enthält. In der iPhone-App (`ios/`) entfällt der Schalter: In ihrer Webansicht gibt es kein Web-Push, und die Anleitung „Zum Home-Bildschirm“ wäre dort falsch
 (die Profilseite erkennt die App am User-Agent, `isIosAppUserAgent`). Geprüft in `tests/e2e/push.spec.ts` (Zustände, Einschalten mit erteilter Erlaubnis, Ausschalten, iPhone-App).
+
+## Systemadministration („Ruhige Liste“)
+
+Seit 05.12.2026 nach Entwurf 1 „Ruhige Liste“ aus vier Bildern (Ben: Nummer 1). Seite `(platform)/system/page.tsx`, Texte
+in `modules/platform/display.ts`, Stand eines Vereins in `modules/platform/club-state.ts`, Knöpfe und Fenster in
+`modules/platform/components/platform-controls.tsx`, Daten in `server/platform/clubs.ts`.
+
+- **Kopfzeile:** Logo, ein feiner Strich und „Systemadministration“ als schlichter Text (kein farbiges Schild mehr), rechts Name (ab 1024 px), „Mein Konto“, „Zum Verein“ (nur mit Verein) und „Abmelden“. Am Handy nur Logo und Knöpfe.
+- **Kopf der Seite:** Titel „Vereine“, darunter ein Satz statt sechs Kacheln („6 Vereine auf der Plattform, davon 1 deaktiviert. Insgesamt 474 Mitglieder und 51 Benutzerkonten. Mitgliederdaten siehst du hier nicht – nur Zahlen und den Stand jedes Vereins.“), rechts „Verein anlegen“. Wer gerade angemeldet ist und wie viele Veranstaltungen kommen, steht klein unter der Liste.
+- **„Das steht an“** erscheint nur, wenn es etwas zu tun gibt: Vereine, deren erster Administrator fehlt – abgelaufene Einladung zuerst („Neu einladen“), dann ohne Einladung („Administrator einladen“), dann offene Einladungen („Erneut senden“). Je Eintrag ein ganzer Satz mit Adresse und Datum, der Knopf rechts (am Handy unter dem Satz).
+- **„Alle Vereine“** als Liste in einer Karte: Name (und Ort), darunter der Stand mit farbigem Punkt und in Worten – Grün „Aktiv“, Blau „Einrichtung läuft“/„Einladung offen“, Bernstein „Einladung abgelaufen“/„Noch kein Administrator“, Grau „Deaktiviert seit …“ – und das Wichtigste dazu, mit „·“ getrennt. Der Punkt ist nur Orientierung, das Wort sagt es immer auch. Rechts das Menü „⋯“ mit „Neu einladen“ (wenn möglich) und abgesetzt „Verein deaktivieren …“; deaktivierte Vereine haben stattdessen den Knopf „Reaktivieren“ (am Handy unter dem Text).
+- **Verein anlegen:** Das Kürzel wird aus dem Namen vorgeschlagen („TSV Musterstadt 1898 e.V.“ → „tsv-musterstadt-1898“, `modules/platform/slug.ts`), bis man es selbst ändert. Der Satz im Fenster nennt, wie lange die Einladung gilt.
+- **Datenschutz:** Die Seite zeigt nur Zähler und Stammdaten der Vereine. Eine Einladungsadresse steht nur bei Vereinen, die noch nie jemanden hatten (die Adresse hat die Plattform selbst eingegeben). Neu einladen geht nur dort – sonst könnte sich die Plattformverwaltung selbst in einen Verein mit Mitgliederdaten einladen.
+- **Leer:** „Noch kein Verein“ mit „Ersten Verein anlegen“. Ladezustand als Liste mit sechs Zeilen (`system/loading.tsx`).
+- Geprüft in `tests/e2e/systemadministration.spec.ts` und `systemadministration.mobil.spec.ts`, Daten und Rechte in `tests/integration/platform.test.ts`, Texte in `tests/unit/platform-display.test.ts` und `platform-club-state.test.ts`.
+- **„Mein Konto“** (`system/konto/page.tsx`, seit 05.12.2026): dieselben Abschnitte wie „Mein Profil“ (`modules/profile/components/account-sections.tsx`), ohne Vereine und Benachrichtigungen, Zwei-Faktor-Anmeldung zuerst. Solange sie fehlt, steht darüber ein bernsteinfarbener Hinweis („… ist für die Systemadministration Pflicht“) und jede andere Seite der Systemadministration leitet hierher um; danach rechts oben „Zur Systemadministration“. Geprüft in `tests/e2e/system-konto.spec.ts`.
 
 ## Ansichten prüfen
 

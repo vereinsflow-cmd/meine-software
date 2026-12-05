@@ -48,7 +48,7 @@ zusammengesetzte Fremdschlüssel). **Getestet** in jedem Fachbereich mit zwei Ve
   Dokumentenablage und auf dem Dashboard öffnet den Beleg trotzdem nur, wer das Dokument sehen darf. **Ausnahme mit Absicht:** Unter
   „Finanzen › Rechnungen“ (`/api/finanzen/rechnungen/[id]/datei`) und bei den Belegen des Kassenbuchs öffnet jeder mit `finance:read`
   die Datei, unabhängig von der Zugriffsstufe des Dokuments – das gilt auch für eigene Rollen mit `finance:read`.
-- **Kassenprüfer** (Standardrolle `AUDITOR`, [ADR-0024](adr/0024-datev-export-kassenpruefer.md)): die Rechte der Rolle Helfer, dazu
+- **Kassenprüfer** (Standardrolle `AUDITOR`, [ADR-0025](adr/0025-datev-export-kassenpruefer.md)): die Rechte der Rolle Helfer, dazu
   `finance:read` und `finance:export` vereinsweit – kein `finance:manage`, keine Mitgliederliste, kein Änderungsprotokoll, keine
   Dokumentenverwaltung. Er **sieht personenbezogene Finanzdaten**: Zahler und Spender mit Namen, Spender mit Anschrift, den
   vollständigen Text ausgestellter Zuwendungsbestätigungen, Mandatsreferenzen, IBAN nur maskiert, Umsätze vom Kontoauszug mit
@@ -127,8 +127,12 @@ zusammengesetzte Fremdschlüssel). **Getestet** in jedem Fachbereich mit zwei Ve
   `Secure` und `__Host-`-Präfix. Beim Anmelden entsteht immer eine **neue** Sitzung (keine Fixierung); beim Passwortwechsel werden
   andere Sitzungen beendet. Inaktivität (Vorgabe 60 Minuten) und Höchstdauer (14 Tage) prüft der Server bei jeder Anfrage.
 - **Einladungen und Reset-Links:** Einmal-Token, nur als Hash gespeichert, begrenzte Gültigkeit, nach Gebrauch ungültig; gleichzeitiges Einlösen gelingt genau einmal (getestet).
-- **Zwei-Faktor-Anmeldung (TOTP, freiwillig je Konto)** – `src/server/auth/two-factor.ts`, `totp.ts`, `recovery-codes.ts`,
-  `login-challenge.ts`, `src/server/security/secret-box.ts`:
+- **Zwei-Faktor-Anmeldung (TOTP, freiwillig je Konto, Pflicht für Plattform-Administratoren)** – `src/server/auth/two-factor.ts`,
+  `totp.ts`, `recovery-codes.ts`, `login-challenge.ts`, `src/server/security/secret-box.ts`:
+  - **Pflicht für Plattform-Administratoren** (seit 05.12.2026, [ADR-0024](adr/0024-zwei-faktor-pflicht-plattform.md)): Ohne
+    eingeschaltete Zwei-Faktor-Anmeldung leiten alle Seiten der Systemadministration auf „Mein Konto“ (`/system/konto`) um, wo sie
+    eingerichtet wird; ihre Server Actions und Fachfunktionen antworten mit `FORBIDDEN` (`src/server/platform/access.ts`, frisch aus
+    der Datenbank – Ausschalten wirkt sofort, auch in einer offenen Sitzung). Die Konto-Seite braucht keinen Verein.
   - **Verfahren:** RFC 6238 (HMAC-SHA1, 6 Ziffern, 30 Sekunden), geprüft mit ±1 Zeitschritt; nur `node:crypto`, kein Zusatzpaket.
     Getestet mit den Prüfwerten aus RFC 4226 (Anhang D) und RFC 6238 (Anhang B).
   - **Geheimnis:** 160 Bit, verschlüsselt mit AES-256-GCM (`totpSecretEnc`). Der Schlüssel wird per HKDF aus `APP_SECRET` abgeleitet
@@ -257,7 +261,7 @@ Umsetzung: `src/lib/uploads.ts`, `src/server/storage/`, `src/modules/documents/s
 
 ## DATEV-Export
 
-Der Buchungsstapel für die Kanzlei ([ADR-0024](adr/0024-datev-export-kassenpruefer.md)) braucht `finance:export`, die
+Der Buchungsstapel für die Kanzlei ([ADR-0025](adr/0025-datev-export-kassenpruefer.md)) braucht `finance:export`, die
 Einstellungen dazu `finance:manage`; Berater- und Mandantennummer sieht nur, wer die Einstellungen ändern darf, und sie
 stehen nie im Änderungsprotokoll. Anders als die CSV-Exporte bekommt der Buchungstext **kein Hochkomma** vor `=`, `+`, `-`
 oder `@` – es stünde danach in DATEV im Text. Stattdessen kommt ein **Leerzeichen** davor; Steuerzeichen und Umbrüche
@@ -323,8 +327,8 @@ Anfragen wie eine IP aus – und nur dann, wenn der Proxy `X-Forwarded-For` selb
 ## Nicht abgedeckt (bewusst benannt)
 
 - Push: Der Push-Dienst des Browser-Herstellers sieht Zeit und Empfängergerät jeder Meldung (nicht den Inhalt, der ohnehin nur ein allgemeiner Satz ist); die Meldung steht auf dem Sperrbildschirm, wenn das Gerät so eingestellt ist. Wer das nicht will, schaltet Push im Profil aus.
-- Zwei-Faktor-Anmeldung ist freiwillig; ein Verein kann sie (noch) nicht für alle oder für Administratoren vorschreiben. Konten ohne
-  Verein (reine Plattform-Administratoren) können sie in der Oberfläche noch nicht einrichten, weil „Mein Profil“ einen Verein voraussetzt.
+- Zwei-Faktor-Anmeldung ist freiwillig – außer für Plattform-Administratoren; ein Verein kann sie (noch) nicht für alle oder für
+  Administratoren vorschreiben.
 - Keine Datenbank-Zeilensicherheit (Row-Level-Security) als vierte Schicht – siehe [ADR-0002](adr/0002-mandantentrennung.md); die drei vorhandenen Schichten sind getestet.
 - Keine automatische Verschlüsselung der Dateiablage; empfohlen ist ein verschlüsselter Datenträger auf dem Server.
 - Die tägliche Sicherung liegt zunächst auf demselben Server (`/var/backups/vereinsflow`); eine Kopie an einem anderen Ort einzurichten ist

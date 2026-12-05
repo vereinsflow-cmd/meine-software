@@ -137,7 +137,8 @@ Embedded-PostgreSQL.
    | Superadministrator (Plattform)      | `superadmin@vereinsflow.local`    |
 
    Diese Zugänge sind **ausschließlich für die lokale Entwicklung**. Das Seed-Skript verweigert die Ausführung in
-   Produktion.
+   Produktion. Der Superadministrator richtet vor der Systemadministration die Zwei-Faktor-Anmeldung ein (Pflicht für
+   Plattform-Administratoren, dafür braucht es eine Authenticator-App).
 
 Mit `docker compose up -d` läuft zusätzlich **Mailpit**: Setze in `.env` `MAIL_TRANSPORT=smtp`, dann erscheinen alle
 E-Mails (Einladungen, Passwort-Reset, Erinnerungen) unter <http://localhost:8025>. Mit dem Standard `log` stehen sie in der
@@ -266,7 +267,7 @@ Diese Punkte sind bekannt und bewusst offen – sie stehen nicht „still“ in 
   Lastschrift, Erinnerungen, Spenden mit Zuwendungsbestätigungen, Berichte, Töpfe, „Mein Beitrag“, Aufbewahrung). Dazu kommt der
   **DATEV-Export** (Buchungsstapel je Kalenderjahr): ohne Steuerschlüssel (die Kanzlei setzt sie), nur Kalenderjahr,
   Vorschläge nur für SKR 42; nicht gegen ein echtes DATEV geprüft – vor dem ersten Einsatz mit der Kanzlei testen. Die
-  Rolle **Kassenprüfer** sieht alle Finanzen und exportiert sie, ändert aber nichts ([ADR-0024](docs/adr/0024-datev-export-kassenpruefer.md)).
+  Rolle **Kassenprüfer** sieht alle Finanzen und exportiert sie, ändert aber nichts ([ADR-0025](docs/adr/0025-datev-export-kassenpruefer.md)).
   Dabei gibt es keinen digitalen Prüfvermerk (unterschrieben wird der gedruckte Kassenbericht) und kein vollständiges
   Zählprotokoll des Kassensturzes; jede Person hat genau eine Rolle – wer Kassenprüfer wird, gibt die bisherige ab.
 - **Zwei-Faktor-Anmeldung** – freiwillig je Konto; ein Verein kann sie (noch) nicht für alle oder für Administratoren

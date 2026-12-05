@@ -12,7 +12,7 @@ import {
 } from "@/lib/datev/extf";
 
 /**
- * DATEV-Format „EXTF Buchungsstapel“ (ADR-0024): Kopfzeile, Überschriften und Datenzeilen – Feld für Feld. Die Überschriften
+ * DATEV-Format „EXTF Buchungsstapel“ (ADR-0025): Kopfzeile, Überschriften und Datenzeilen – Feld für Feld. Die Überschriften
  * stehen hier noch einmal wörtlich (aus der DATEV-Musterdatei): Der Test bemerkt jede „Verbesserung“ an der Liste im Code.
  */
 

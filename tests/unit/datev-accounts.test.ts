@@ -9,7 +9,7 @@ import { datevSettingsSchema } from "@/modules/finance/ledger-schemas";
 import { toExtfRows, type DatevLine } from "@/modules/finance/datev-rows";
 
 /**
- * DATEV-Export (ADR-0024) ohne Datenbank: die Kontenvorschläge für den SKR 42 und der Weg von den Buchungszeilen zu den
+ * DATEV-Export (ADR-0025) ohne Datenbank: die Kontenvorschläge für den SKR 42 und der Weg von den Buchungszeilen zu den
  * Buchungssätzen (Splitbuchung, Rücklastschrift, Umbuchungspaar, Storno, Anfangsbestand, Kostenstelle).
  */
 

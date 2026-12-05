@@ -1,4 +1,4 @@
--- DATEV-Export (ADR-0024): Berater-/Mandantennummer, Kontenrahmen, Sachkontenlänge, Anfangsbestände; Kontonummer je Geldkonto und Kategorie.
+-- DATEV-Export (ADR-0025): Berater-/Mandantennummer, Kontenrahmen, Sachkontenlänge, Anfangsbestände; Kontonummer je Geldkonto und Kategorie.
 ALTER TABLE "FinanceSettings"
   ADD COLUMN "datevConsultantNumber" INTEGER,
   ADD COLUMN "datevClientNumber" INTEGER,

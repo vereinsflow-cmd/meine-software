@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { encodeCp1252, toCp1252Text } from "@/lib/datev/cp1252";
 
-/** Windows-1252 für den DATEV-Export (ADR-0024): Umlaute, Euro und typografische Zeichen; alles andere wird „?“. */
+/** Windows-1252 für den DATEV-Export (ADR-0025): Umlaute, Euro und typografische Zeichen; alles andere wird „?“. */
 describe("Windows-1252", () => {
   it("Umlaute, ß, Euro, Anführungszeichen und Gedankenstrich ergeben die richtigen Bytes", () => {
     expect([...encodeCp1252("äöüß€„“–")]).toEqual([0xe4, 0xf6, 0xfc, 0xdf, 0x80, 0x84, 0x93, 0x96]);

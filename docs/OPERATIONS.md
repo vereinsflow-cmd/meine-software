@@ -107,6 +107,11 @@ Der Befehl legt das Konto an und gibt **einmalig einen Link** aus (24 Stunden g�
 nicht per E-Mail verschickt – so klappt der Start auch, bevor der Mailserver eingerichtet ist. Behandle die Ausgabe wie ein Passwort.
 Der Befehl ist wiederholbar: Für ein bestehendes Konto erzeugt er einen neuen Link (z. B. nach vergessenem Passwort vor dem Mailversand).
 
+**Zwei-Faktor-Anmeldung ist für Plattform-Administratoren Pflicht.** Nach der ersten Anmeldung landest du deshalb auf „Mein Konto“
+(`/system/konto`): Dort richtest du sie mit einer Authenticator-App auf dem Handy ein (etwa zwei Minuten), erst danach öffnet sich die
+Systemadministration. Bewahre die Wiederherstellungscodes sicher auf – sind Handy und Codes weg, hilft nur `admin:reset-2fa` (unten).
+Auf „Mein Konto“ änderst du auch dein Passwort und siehst die Geräte, auf denen du angemeldet bist.
+
 ### Zwei-Faktor-Anmeldung zurücksetzen
 
 Hat jemand Handy **und** Wiederherstellungscodes verloren, setzt normalerweise der Vereinsadministrator die Zwei-Faktor-Anmeldung
@@ -209,7 +214,7 @@ gespeichert, und der Server warnt beim Start und beim ersten Upload im Protokoll
 
 ## App-Ansicht (Android-App und iPhone)
 
-VereinsFlow läuft auf dem Smartphone auch als App: Die **Android-App** ist eine Trusted Web Activity, die `https://app.vereins-flow.com` lädt;
+VereinsFlow läuft auf dem Smartphone auch als App: Die **Android-App** ist eine Trusted Web Activity, die `https://vereins-flow.app` lädt;
 auf dem **iPhone** fügt man die Web-App über „Teilen → Zum Home-Bildschirm“ hinzu (ab iOS 16.4 auch mit Web-Push). Beides braucht keinen
 eigenen Server-Teil, aber fünf öffentlich erreichbare Adressen – ohne Anmeldung, **ohne Weiterleitung** (auch keine auf `www.` oder einen
 anderen Pfad) und unverändert durch den Reverse-Proxy:
@@ -226,7 +231,7 @@ anderen Pfad) und unverändert durch den Reverse-Proxy:
   „Test und Veröffentlichung“), Reiter „App-Signatur“: dort den **SHA-256-Zertifikatfingerabdruck des App-Signaturschlüssels** kopieren
   (mit diesem Schlüssel signiert Google die App) und in `ANDROID_APP_CERT_SHA256` eintragen. Mehrere Werte durch Kommas trennen – sinnvoll
   ist zusätzlich der Upload-Schlüssel für selbst verteilte Testfassungen. Danach den Server neu starten und prüfen:
-  `curl -i https://app.vereins-flow.com/.well-known/assetlinks.json` muss mit `200` und `application/json` antworten. Fehlt die Verknüpfung
+  `curl -i https://vereins-flow.app/.well-known/assetlinks.json` muss mit `200` und `application/json` antworten. Fehlt die Verknüpfung
   oder stimmt der Fingerabdruck nicht, zeigt die App oben eine Browser-Leiste.
 - **Ohne Fingerabdruck** (Test- und Vereinsserver ohne eigene App) ist die Antwort `[]` – das ist gültig und verknüpft keine App.
 - **Service Worker:** braucht HTTPS (auf `localhost` auch ohne). Er legt nur `/offline.html` ab, nie Seiten oder Daten; eine neue Fassung
@@ -234,7 +239,7 @@ anderen Pfad) und unverändert durch den Reverse-Proxy:
   `/sw.js` nicht länger zwischenspeichern als der Header erlaubt (`no-cache`), sonst kommen Aktualisierungen verspätet an.
 - **Kontolöschung (Google Play):** Die Play Console verlangt für Apps mit Benutzerkonten einen Link, über den man die Löschung von Konto
   und Daten beantragen kann (Formular „Datensicherheit“ unter „App-Inhalte“, Beschriftung je nach Version). Dort
-  `https://app.vereins-flow.com/konto-loeschen` eintragen und vorher ohne Anmeldung aufrufen (`curl -i` muss mit `200` antworten, ohne
+  `https://vereins-flow.app/konto-loeschen` eintragen und vorher ohne Anmeldung aufrufen (`curl -i` muss mit `200` antworten, ohne
   Weiterleitung). Die Seite nennt App und Entwickler, erklärt die Löschung in App und Browser (Einzelheiten:
   [PRIVACY.md](PRIVACY.md#kontolöschung)) und verweist Personen ohne Zugang an ihren Verein und an `SUPPORT_EMAIL` – für die
   Play-Store-Installation deshalb `SUPPORT_EMAIL` setzen, sonst fehlt dieser Hinweis. Ein Werkzeug, mit dem der Betreiber ein Konto auf

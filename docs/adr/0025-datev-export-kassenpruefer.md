@@ -1,4 +1,4 @@
-# ADR-0024: DATEV-Export (Buchungsstapel für die Kanzlei) und Standardrolle „Kassenprüfer“
+# ADR-0025: DATEV-Export (Buchungsstapel für die Kanzlei) und Standardrolle „Kassenprüfer“
 
 Status: gültig (Dezember 2026)
 

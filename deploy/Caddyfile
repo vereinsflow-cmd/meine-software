@@ -1,11 +1,12 @@
-# VereinsFlow – Reverse-Proxy (Caddy) für https://app.vereins-flow.com
+# VereinsFlow – Reverse-Proxy (Caddy) für https://vereins-flow.app
 #
 # Wird von deploy/server-einrichten.sh nach /etc/caddy/Caddyfile kopiert und geladen (nachträglich: das Skript erneut ausführen).
 # Hintergrund: docs/OPERATIONS.md, Abschnitt „Reverse-Proxy“.
 #
-# Caddy holt und erneuert das TLS-Zertifikat selbst (Let's Encrypt), leitet HTTP von allein auf HTTPS um und bietet HTTP/3 an
-# (443/udp). Voraussetzung: Der DNS-A-Eintrag von app.vereins-flow.com zeigt auf diesen Server, und 80/tcp, 443/tcp sowie
-# 443/udp sind offen. Die Werbe-Website vereins-flow.com liegt beim Webspace-Anbieter und hat mit diesem Server nichts zu tun.
+# Caddy holt und erneuert die TLS-Zertifikate selbst (Let's Encrypt), leitet HTTP von allein auf HTTPS um und bietet HTTP/3 an
+# (443/udp). Voraussetzung: Die DNS-A-Einträge von vereins-flow.app und www.vereins-flow.app zeigen auf diesen Server (und kein
+# AAAA-Eintrag zeigt woandershin), und 80/tcp, 443/tcp sowie 443/udp sind offen. Die Werbe-Website vereins-flow.com liegt beim
+# Webspace-Anbieter und hat mit diesem Server nichts zu tun.
 #
 # Weitergeleitete Header (die Anwendung läuft mit TRUST_PROXY=true und vertraut dem ersten Wert von X-Forwarded-For – für das
 # Rate-Limit bei Anmeldung, Passwort-Reset usw. Setzt der Client den Header selbst und würde er durchgereicht, könnte er sein
@@ -21,7 +22,7 @@
 #  - Zugriffsprotokoll (log): Es würde IP-Adressen dauerhaft auf die Platte schreiben. Fehler von Caddy stehen im Journal:
 #    journalctl -u caddy
 
-app.vereins-flow.com {
+vereins-flow.app {
 	# Antworten komprimieren (Zstandard, sonst gzip).
 	encode zstd gzip
 
@@ -36,4 +37,10 @@ app.vereins-flow.com {
 		# setzt ihn der Proxy ebenfalls selbst – auch er darf nicht vom Client stammen.
 		header_up X-Real-IP {remote_host}
 	}
+}
+
+# www.vereins-flow.app leitet dauerhaft auf die Adresse ohne www um; Pfad und Parameter bleiben erhalten. Fehlt der DNS-Eintrag
+# für www, bekommt nur diese Umleitung kein Zertifikat – die Anwendung selbst läuft trotzdem.
+www.vereins-flow.app {
+	redir https://vereins-flow.app{uri} permanent
 }

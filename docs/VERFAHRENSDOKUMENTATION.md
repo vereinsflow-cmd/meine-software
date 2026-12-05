@@ -108,7 +108,7 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
   Außenprüfung lässt sich das Buchungsjournal eines Jahres als CSV-Datei herunterladen (maschinell auswertbar, je
   Buchungszeile eine Zeile mit Storno-Verweis und Zahl der Belege) – nur mit dem Recht „Finanzen exportieren“; jeder Export
   steht im Änderungsprotokoll.
-- **DATEV-Export für die Kanzlei** ([ADR-0024](adr/0024-datev-export-kassenpruefer.md)): Dieselben Buchungen eines
+- **DATEV-Export für die Kanzlei** ([ADR-0025](adr/0025-datev-export-kassenpruefer.md)): Dieselben Buchungen eines
   Kalenderjahres gibt es als DATEV-Buchungsstapel (Format EXTF, Windows-1252) – je Buchungszeile ein Buchungssatz mit dem
   Geldkonto als Konto und dem Konto der Kategorie als Gegenkonto, eine Umbuchung als ein Satz zwischen den beiden
   Geldkonten, ein Storno als eigene Gegenbuchung mit Verweis auf das Original. Die Kontonummern pflegt der Kassenwart unter

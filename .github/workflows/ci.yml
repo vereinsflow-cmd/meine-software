@@ -177,7 +177,7 @@ jobs:
           mkdir -p "$probe"
           cp -r deploy "$probe/deploy"
           {
-            echo "APP_URL=https://app.vereins-flow.com"
+            echo "APP_URL=https://vereins-flow.app"
             echo "TRUST_PROXY=true"
             echo "MAIL_TRANSPORT=smtp"
             echo 'MAIL_FROM="VereinsFlow CI <noreply@example.org>"'
@@ -217,8 +217,9 @@ jobs:
         run: |
           $COMPOSE up -d
           # Caddy läuft auf dem Server außerhalb des Compose (deploy/server-einrichten.sh) – hier als Container im Netz des Rechners.
-          sed 's/^app\.vereins-flow\.com {$/localhost {/' deploy/Caddyfile > "$RUNNER_TEMP/Caddyfile"
-          grep -q '^localhost {$' "$RUNNER_TEMP/Caddyfile" || { echo "Die Domain im Caddyfile hat sich geändert – bitte hier anpassen"; exit 1; }
+          sed -e 's/^vereins-flow\.app {$/localhost {/' -e 's/^www\.vereins-flow\.app {$/www.localhost {/' deploy/Caddyfile > "$RUNNER_TEMP/Caddyfile"
+          grep -q '^localhost {$' "$RUNNER_TEMP/Caddyfile" && grep -q '^www\.localhost {$' "$RUNNER_TEMP/Caddyfile" ||
+            { echo "Die Domain im Caddyfile hat sich geändert – bitte hier anpassen"; exit 1; }
           docker run -d --name caddy --network host -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11
           for i in $(seq 1 90); do
             if curl -fsSk https://localhost/api/health | grep -q '"ok":true'; then ok=1; break; fi
@@ -230,6 +231,11 @@ jobs:
           redirect=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost/anmelden)
           echo "http:// → $redirect"
           [ "$redirect" = "308 https://localhost/anmelden" ]
+
+          # www leitet auf die Adresse ohne www um (Pfad und Parameter bleiben)
+          www=$(curl -sk --resolve www.localhost:443:127.0.0.1 -o /dev/null -w '%{http_code} %{redirect_url}' 'https://www.localhost/anmelden?probe=1')
+          echo "www → $www"
+          [ "$www" = "301 https://vereins-flow.app/anmelden?probe=1" ]
 
           # Sicherheits-Header der Anwendung kommen unverändert durch den Proxy
           curl -sk -D headers.txt -o /dev/null https://localhost/anmelden

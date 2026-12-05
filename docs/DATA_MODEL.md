@@ -169,7 +169,7 @@ Beschrieben in [ADR-0020](adr/0020-toepfe.md).
 
 ### DATEV-Export (Finanzen)
 
-Beschrieben in [ADR-0024](adr/0024-datev-export-kassenpruefer.md). Kein neues Modell – nur Spalten an bestehenden Tabellen;
+Beschrieben in [ADR-0025](adr/0025-datev-export-kassenpruefer.md). Kein neues Modell – nur Spalten an bestehenden Tabellen;
 die Buchungen bleiben unverändert, der Export nimmt die aktuelle Nummer.
 
 | Modell                    | Zweck                                                                                                                                                                                                                                                                                                    |

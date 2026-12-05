@@ -1,5 +1,5 @@
 -- =============================================================================
--- Standardrolle „Kassenprüfer“ (AUDITOR) für bestehende Vereine (ADR-0024)
+-- Standardrolle „Kassenprüfer“ (AUDITOR) für bestehende Vereine (ADR-0025)
 --
 -- Neue Vereine bekommen die Rolle über src/server/permissions/defaults.ts – die Rechteliste hier deckungsgleich halten
 -- (tests/integration/auditor-role.test.ts vergleicht beide). Niemand bekommt die Rolle zugewiesen.

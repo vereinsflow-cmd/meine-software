@@ -1,7 +1,7 @@
 import type { CategoryDirection, FinanceAccountKind } from "@/generated/prisma/enums";
 
 /**
- * Kontenvorschläge für den DATEV-Export (ADR-0024) – nur für den SKR 42 (Kontenrahmen für Vereine, „Gültig für 2026“),
+ * Kontenvorschläge für den DATEV-Export (ADR-0025) – nur für den SKR 42 (Kontenrahmen für Vereine, „Gültig für 2026“),
  * fünfstellig. Es sind Vorschläge für den Knopf „Vorschläge einsetzen“: Die Kanzlei entscheidet, auf welche Konten gebucht
  * wird. Keines der Konten ist ein Automatikkonto (AM/AV) – DATEV rechnet dort selbst Steuer heraus. Für den SKR 49 gibt es
  * keine Vorschläge (dafür liegt nur eine Sekundärquelle vor). Rein, ohne Server-Code (auch im Formular benutzt).

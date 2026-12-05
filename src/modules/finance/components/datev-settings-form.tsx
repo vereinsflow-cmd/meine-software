@@ -24,7 +24,7 @@ import {
 } from "../ledger-schemas";
 
 /**
- * „DATEV-Export“ in den Einstellungen (ADR-0024): Berater- und Mandantennummer, Kontenrahmen, Sachkontenlänge und je
+ * „DATEV-Export“ in den Einstellungen (ADR-0025): Berater- und Mandantennummer, Kontenrahmen, Sachkontenlänge und je
  * Geldkonto und Kategorie eine Kontonummer. Vorausgewählt ist der SKR 42 mit fünf Stellen – gespeichert wird erst mit
  * „Speichern“. „Vorschläge einsetzen“ (nur SKR 42) füllt leere Felder; was schon dasteht, bleibt.
  */

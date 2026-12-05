@@ -36,9 +36,9 @@ wirtschaftlichen Geschäftsbetrieb gilt eine Freigrenze (§ 64 Abs. 3 AO: Einnah
 ## Folgen
 
 - Das **DATEV-Format** (Buchungsstapel) braucht je Kategorie und Konto ein Sachkonto (SKR 42/49) sowie Berater- und
-  Mandantennummer – erledigt mit [ADR-0024](0024-datev-export-kassenpruefer.md).
+  Mandantennummer – erledigt mit [ADR-0025](0025-datev-export-kassenpruefer.md).
 - Eine eigene Standardrolle für die Kassenprüfung (ansehen und exportieren, nichts ändern) – erledigt mit
-  [ADR-0024](0024-datev-export-kassenpruefer.md) als Rolle „Kassenprüfer“. Eigene Rollen lassen sich in der Oberfläche
+  [ADR-0025](0025-datev-export-kassenpruefer.md) als Rolle „Kassenprüfer“. Eigene Rollen lassen sich in der Oberfläche
   weiterhin nicht anlegen.
 - Vorjahresvergleich und Töpfe (Budgets je Abteilung, Stufe 19) folgen.
 - Die Freigrenze steht je Jahr im Code (`commercialLimitCents`); ändert der Gesetzgeber sie, kommt ein Jahr dazu.

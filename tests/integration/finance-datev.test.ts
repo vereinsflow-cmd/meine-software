@@ -33,7 +33,7 @@ import { addUserToClub, contextFor, createClub } from "../helpers/factories";
 import { loginAs, request } from "../helpers/next-request";
 
 /**
- * DATEV-Export (ADR-0024) gegen die echte Datenbank: Rechte, Einstellungen mit ihren Prüfungen, die Liste dessen, was
+ * DATEV-Export (ADR-0025) gegen die echte Datenbank: Rechte, Einstellungen mit ihren Prüfungen, die Liste dessen, was
  * fehlt, die Datei selbst (Kopf, Zeilenzahl, Anfangsbestände), Protokoll, Mandantentrennung, Abrufgrenze und die Route.
  */
 

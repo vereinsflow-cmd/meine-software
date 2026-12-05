@@ -28,7 +28,7 @@ import { entryNumber } from "./ledger-format";
 import { datevSettingsSchema } from "./ledger-schemas";
 
 /**
- * DATEV-Export (ADR-0024): das Kassenbuch eines Kalenderjahres als „EXTF Buchungsstapel“ für die Kanzlei. Die Zuordnung
+ * DATEV-Export (ADR-0025): das Kassenbuch eines Kalenderjahres als „EXTF Buchungsstapel“ für die Kanzlei. Die Zuordnung
  * steht an den Geldkonten und Kategorien (je eine Kontonummer), nicht an den Buchungen – die bleiben unveränderlich. Der
  * Export nimmt die aktuelle Nummer: Ändert der Verein eine Zuordnung, sieht ein neuer Export alter Jahre anders aus.
  *

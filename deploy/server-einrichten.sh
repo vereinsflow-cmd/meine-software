@@ -4,7 +4,7 @@
 #   bash /opt/vereinsflow/deploy/server-einrichten.sh [Optionen]
 #
 # Voraussetzungen (Schritt für Schritt: deploy/README.md):
-#   - Der DNS-A-Eintrag von app.vereins-flow.com zeigt auf diesen Server.
+#   - Die DNS-A-Einträge von vereins-flow.app und www.vereins-flow.app zeigen auf diesen Server.
 #   - Die fertig ausgefüllte Konfiguration liegt unter /opt/vereinsflow/.env.production (per scp vom Mac kopiert; SMTP_PASSWORD gesetzt).
 #
 # Was das Skript tut (jeder Schritt prüft zuerst, ob er schon erledigt ist):
@@ -56,7 +56,7 @@ REPO_URL=${VF_REPO_URL:-https://github.com/vereinsflow-cmd/meine-software.git}
 BRANCH=${VF_BRANCH:-main}
 DIR=${VF_DIR:-/opt/vereinsflow}
 # Muss zum Caddyfile (deploy/Caddyfile) und zu APP_URL in .env.production passen.
-DOMAIN=app.vereins-flow.com
+DOMAIN=vereins-flow.app
 SWAP_MB=${VF_SWAP_MB:-4096}
 HEALTH_URL=${VF_HEALTH_URL:-http://127.0.0.1:3000/api/health}
 HEALTH_TIMEOUT=${VF_HEALTH_TIMEOUT:-300}
@@ -361,14 +361,14 @@ pruefe_dns() {
   dns_ip=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR == 1 { print $1 }' || true)
   eigene_ip=$(server_ip || true)
   if [ -z "$dns_ip" ]; then
-    warnung "Für $DOMAIN gibt es (noch) keinen DNS-Eintrag. Lege bei IONOS einen A-Eintrag 'app' mit der Adresse ${eigene_ip:-dieses Servers} an. Bis er wirkt, bekommt Caddy kein Zertifikat – danach genügt: systemctl restart caddy"
+    warnung "Für $DOMAIN gibt es (noch) keinen DNS-Eintrag. Setze bei IONOS die A-Einträge '@' und 'www' der Domain auf die Adresse ${eigene_ip:-dieses Servers} (und lösche AAAA-Einträge, die woandershin zeigen). Bis er wirkt, bekommt Caddy kein Zertifikat – danach genügt: systemctl restart caddy"
   elif [ -n "$eigene_ip" ] && [ "$dns_ip" != "$eigene_ip" ]; then
     case $eigene_ip in
       10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*)
         info "DNS: $DOMAIN zeigt auf $dns_ip (dieser Server hat die interne Adresse $eigene_ip, ein Vergleich ist nicht möglich)."
         ;;
       *)
-        warnung "$DOMAIN zeigt auf $dns_ip, dieser Server hat aber die Adresse $eigene_ip. Prüfe den A-Eintrag bei IONOS oder warte, bis er überall gilt. Bis dahin bekommt Caddy kein Zertifikat – danach genügt: systemctl restart caddy"
+        warnung "$DOMAIN zeigt auf $dns_ip, dieser Server hat aber die Adresse $eigene_ip. Prüfe die A-Einträge '@' und 'www' bei IONOS oder warte, bis sie überall gelten. Bis dahin bekommt Caddy kein Zertifikat – danach genügt: systemctl restart caddy"
         ;;
     esac
   else
@@ -848,7 +848,7 @@ abschluss_pruefung() {
   if [ "$HTTPS_OK" -eq 1 ]; then
     info "https://$DOMAIN/api/health antwortet: gesund, mit gültigem Zertifikat."
   else
-    warnung "https://$DOMAIN ist von diesem Server aus noch nicht erreichbar. Meist fehlt der DNS-Eintrag oder er wirkt noch nicht (A-Eintrag 'app' auf ${IP_ANZEIGE:-die Adresse dieses Servers}). Stimmt er: systemctl restart caddy und nach einer Minute im Browser probieren. Die Ursache steht im Protokoll: journalctl -u caddy -n 50 --no-pager"
+    warnung "https://$DOMAIN ist von diesem Server aus noch nicht erreichbar. Meist fehlen die DNS-Einträge oder sie wirken noch nicht (A-Einträge '@' und 'www' auf ${IP_ANZEIGE:-die Adresse dieses Servers}). Stimmen sie: systemctl restart caddy und nach einer Minute im Browser probieren. Die Ursache steht im Protokoll: journalctl -u caddy -n 50 --no-pager"
   fi
 
   # Der Virenscanner prüft jeden Upload; ohne ihn lehnt VereinsFlow Uploads ab (fail-closed). scan:check schickt eine harmlose Datei

@@ -22,8 +22,8 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 
 - **Zwei-Faktor-Anmeldung (TOTP):** freiwillig je Konto unter „Mein Profil“, mit 10 Wiederherstellungscodes; zurücksetzen kann sie der
   Vereinsadministrator, bei Plattform-Administratoren und Personen in mehreren Vereinen nur der Betreiber (`npm run admin:reset-2fa`).
-  Einzelheiten in [SECURITY.md](SECURITY.md#anmeldung-und-sitzungen). **Offen:** die Pflicht je Verein (siehe oben) und die Einrichtung
-  für reine Plattform-Administratoren ohne Verein („Mein Profil“ setzt einen Verein voraus).
+  Einzelheiten in [SECURITY.md](SECURITY.md#anmeldung-und-sitzungen). **Offen:** die Pflicht je Verein (siehe oben). Plattform-Administratoren
+  richten sie seit 05.12.2026 unter „Mein Konto“ der Systemadministration ein – auch ohne Verein, und für sie ist sie Pflicht.
 - **Anwesenheit:** Trainer haken ab einer Stunde vor Beginn ab, wer da war, wer entschuldigt und wer unentschuldigt fehlte – getrennt von
   Zu- und Absagen, bewusst ohne Gründe. Auswertung mit CSV-Export unter „Veranstaltungen“ → „Anwesenheit“, die eigene Anwesenheit auf
   der Mitgliedsseite; gelöscht 24 Monate nach dem Termin (siehe [PRIVACY.md](PRIVACY.md#welche-daten-wozu)).
@@ -45,7 +45,7 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
   1. **Installierbar und app-tauglich** – _umgesetzt (29.09.2026)_: Manifest `display: "standalone"`, sichere Bereiche (Kamera-Aussparung,
      Home-Indikator), Service Worker mit Offline-Seite (speichert keine Daten), `/.well-known/assetlinks.json` für die Android-App
      (siehe [OPERATIONS.md](OPERATIONS.md#app-ansicht-android-app-und-iphone)).
-  2. **Android-App** als Trusted Web Activity (Bubblewrap, Paket `com.vereinsflow.app`), lädt `https://app.vereins-flow.com`; im Play Store.
+  2. **Android-App** als Trusted Web Activity (Bubblewrap, Paket `com.vereinsflow.app`), lädt `https://vereins-flow.app`; im Play Store.
      Die dafür verlangte öffentliche Seite zur Kontolöschung (`/konto-loeschen`, Link für die Play Console) ist _umgesetzt (30.09.2026)_
      (siehe [PRIVACY.md](PRIVACY.md#kontolöschung)).
   3. **Push-Benachrichtigungen** – _umgesetzt (30.09.2026)_: Standard-Web-Push mit VAPID (Paket `web-push`, kein Firebase) zusätzlich zu Benachrichtigungscenter und
@@ -133,7 +133,7 @@ Beitragslauf ist kein Job, sondern startet von Hand (Prüfen, Vorschau, Erstelle
    Lastschrift mit Mandaten, Einzug, SEPA-Datei, Vorabankündigung und Rücklastschriften ([ADR-0016](adr/0016-lastschrift.md)),
    Kassenbericht je Jahr mit Bereichen, Abteilungen und Veranstaltungen sowie Buchungsjournal als CSV
    ([ADR-0019](adr/0019-berichte-export.md)), DATEV-Buchungsstapel je Kalenderjahr mit Kontonummern an Konten und
-   Kategorien ([ADR-0024](adr/0024-datev-export-kassenpruefer.md)).
+   Kategorien ([ADR-0025](adr/0025-datev-export-kassenpruefer.md)).
 6. Zuwendungsbestätigungen. **Erledigt:** Spenden erfassen (Teil 1, [ADR-0013](adr/0013-spenden.md)) und die Bestätigungen als
    A4-Druckansicht nach amtlichem Muster (Teil 2, [ADR-0018](adr/0018-zuwendungsbestaetigungen.md)), nicht als PDF.
 7. Tests wie bei den Schichten: Mandantentrennung, parallele Buchungen, Abschlusssperre, Rundung, Aufbewahrung vs. Löschantrag.

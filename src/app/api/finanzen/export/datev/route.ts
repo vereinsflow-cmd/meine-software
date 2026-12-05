@@ -5,7 +5,7 @@ import { badRequest } from "@/server/errors";
 import { requireTenantContext } from "@/server/tenancy/context";
 
 /**
- * DATEV-Export (ADR-0024): `?jahr=2026` – das Kassenbuch des Jahres als „EXTF Buchungsstapel“ für die Kanzlei
+ * DATEV-Export (ADR-0025): `?jahr=2026` – das Kassenbuch des Jahres als „EXTF Buchungsstapel“ für die Kanzlei
  * (Windows-1252, ohne BOM). Erfordert Anmeldung und das Recht `finance:export`; jeder gelungene Export steht im
  * Änderungsprotokoll. Ist der Export nicht vollständig eingerichtet, kommt 409 mit dem, was fehlt. Nie zwischengespeichert.
  */

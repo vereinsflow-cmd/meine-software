@@ -22,7 +22,7 @@ plugins {
 
 def twaManifest = [
     applicationId: 'com.vereinsflow.app',
-    hostName: 'app.vereins-flow.com', // The domain being opened in the TWA.
+    hostName: 'vereins-flow.app', // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
     name: 'VereinsFlow', // The application name.
     launcherName: 'VereinsFlow', // The name shown on the Android Launcher.
@@ -76,7 +76,7 @@ android {
 
         
             // This is used by Meta Quest.
-            resValue "string", "fullScopeUrl", 'https://app.vereins-flow.com/'
+            resValue "string", "fullScopeUrl", 'https://vereins-flow.app/'
         
 
         

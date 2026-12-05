@@ -30,7 +30,7 @@ import { addUserToClub, createClub } from "../helpers/factories";
 import { loginAs, request } from "../helpers/next-request";
 
 /**
- * Kassenprüfer (Rolle AUDITOR, ADR-0024): JEDE Server Action der Finanzen und jede schreibende Finanz-Route lehnt ihn mit
+ * Kassenprüfer (Rolle AUDITOR, ADR-0025): JEDE Server Action der Finanzen und jede schreibende Finanz-Route lehnt ihn mit
  * „keine Berechtigung“ ab. Die Actions werden aus den Modulen aufgezählt, nicht einzeln hingeschrieben – eine neue Action
  * ist damit automatisch dabei und fällt hier auf, wenn ihr Dienst das Recht nicht als Erstes prüft.
  *

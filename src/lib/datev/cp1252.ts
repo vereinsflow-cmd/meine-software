@@ -1,5 +1,5 @@
 /**
- * Windows-1252 für den DATEV-Export (ADR-0024): DATEV liest EXTF-Dateien in diesem Zeichensatz, ohne BOM. Eigener Kodierer,
+ * Windows-1252 für den DATEV-Export (ADR-0025): DATEV liest EXTF-Dateien in diesem Zeichensatz, ohne BOM. Eigener Kodierer,
  * weil `TextEncoder` nur UTF-8 schreibt. Was sich nicht abbilden lässt (Emoji, kyrillische Buchstaben …), wird zu „?“ – ein
  * Zeichen je Codepunkt, damit Längengrenzen (Buchungstext 60 Zeichen) vor und nach dem Kodieren gleich zählen.
  */

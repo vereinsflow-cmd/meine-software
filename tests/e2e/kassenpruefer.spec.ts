@@ -4,7 +4,7 @@ import { violations } from "./axe";
 import { USERS, ensureLedger, login, loginSettled, open, openNavGroup } from "./helpers";
 
 /**
- * Standardrolle „Kassenprüfer“ im Browser (ADR-0024), mit dem Demo-Konto aus dem Seed (nur Benutzerkonto, kein
+ * Standardrolle „Kassenprüfer“ im Browser (ADR-0025), mit dem Demo-Konto aus dem Seed (nur Benutzerkonto, kein
  * Mitgliedsprofil): Er sieht die Finanzen, lädt Buchungsjournal und DATEV-Datei herunter – und kann nichts ändern. Nur
  * lesend und auf das Neue beschränkt: Dass Kassenbuch, Übersicht und Abschluss ohne Schreibknöpfe dastehen, prüft der Test
  * der eigenen Rolle in finanzen.spec.ts; dass jede Action und jede Route ihn ablehnt, tests/integration/auditor-actions.test.ts.

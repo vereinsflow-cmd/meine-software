@@ -259,7 +259,7 @@ export type CategoryUpdateInput = z.input<typeof categoryUpdateSchema>;
 export const archiveSchema = z.object({ id, archived: z.boolean() });
 
 // ---------------------------------------------------------------------------------------------
-// DATEV-Export (ADR-0024)
+// DATEV-Export (ADR-0025)
 // ---------------------------------------------------------------------------------------------
 
 export const DATEV_ACCOUNT_LENGTHS = ["4", "5", "6", "7", "8"] as const;

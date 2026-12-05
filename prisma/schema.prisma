@@ -1450,7 +1450,7 @@ model FinanceSettings {
   retentionHoldSince       DateTime?      @db.Timestamptz(3)
   retentionHoldReason      String?
   retentionHoldById        String?
-  // --- DATEV-Export (ADR-0024) ---------------------------------------------------------------------
+  // --- DATEV-Export (ADR-0025) ---------------------------------------------------------------------
   /// Beraternummer der Kanzlei (1001–9999999) und Mandantennummer des Vereins dort (1–99999).
   datevConsultantNumber    Int?
   datevClientNumber        Int?
@@ -1479,7 +1479,7 @@ model FinanceAccount {
   bankName     String?
   /// Das Bankkonto, das der Verein für Beiträge und Lastschrift nutzt (höchstens eins, siehe Migration).
   isDefault    Boolean            @default(false)
-  /// Kontonummer im DATEV-Export (ADR-0024): nur Ziffern, so lang wie die Sachkontenlänge („18000“, „0920“).
+  /// Kontonummer im DATEV-Export (ADR-0025): nur Ziffern, so lang wie die Sachkontenlänge („18000“, „0920“).
   datevAccount String?
   sortOrder    Int                @default(0)
   archivedAt   DateTime?          @db.Timestamptz(3)
@@ -1511,7 +1511,7 @@ model FinanceCategory {
   systemKey    String?
   /// Kurze Erklärung im Auswahlfeld, z. B. „ideeller Bereich“.
   hint         String?
-  /// Gegenkonto im DATEV-Export (ADR-0024): nur Ziffern, so lang wie die Sachkontenlänge („40000“).
+  /// Gegenkonto im DATEV-Export (ADR-0025): nur Ziffern, so lang wie die Sachkontenlänge („40000“).
   datevAccount String?
   sortOrder    Int               @default(0)
   archivedAt   DateTime?         @db.Timestamptz(3)

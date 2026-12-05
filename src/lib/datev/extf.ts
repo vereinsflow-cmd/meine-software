@@ -2,7 +2,7 @@ import { berlinParts } from "@/lib/dates";
 import { toCp1252Text } from "./cp1252";
 
 /**
- * DATEV-Format „EXTF Buchungsstapel“ (ADR-0024) – reine Funktionen, ohne Datenbank und ohne Server-Code. Aufbau der Datei:
+ * DATEV-Format „EXTF Buchungsstapel“ (ADR-0025) – reine Funktionen, ohne Datenbank und ohne Server-Code. Aufbau der Datei:
  * Zeile 1 Kopfzeile (31 Felder), Zeile 2 Überschriften (125 Spalten), ab Zeile 3 je Buchungssatz eine Zeile mit 125 Feldern.
  * Semikolon als Trenner, keins am Zeilenende, CR/LF nach jeder Zeile. Textfelder stehen immer in Anführungszeichen (leer als
  * `""`), leere Zahl-, Datums- und Ja/Nein-Felder bleiben ganz leer. Header-Version 700, Kategorie 21, Formatversion 13.

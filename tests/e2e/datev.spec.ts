@@ -4,7 +4,7 @@ import { violations } from "./axe";
 import { USERS, ensureLedger, login, open } from "./helpers";
 
 /**
- * DATEV-Export im Browser (ADR-0024): Der Kassenwart trägt unter „Konten und Kategorien“ → „DATEV-Export“ Berater- und
+ * DATEV-Export im Browser (ADR-0025): Der Kassenwart trägt unter „Konten und Kategorien“ → „DATEV-Export“ Berater- und
  * Mandantennummer und die Kontonummern ein; danach lädt „DATEV-Export“ auf der Seite Berichte den Buchungsstapel des Jahres.
  * Wiederholbar und unabhängig von der Reihenfolge: Der Test bucht selbst eine Einnahme (Anfangsbestände stehen nicht im
  * Export) und überschreibt JEDES Nummernfeld – frühere Tests legen eigene Konten und Kategorien an. Format, Prüfungen und

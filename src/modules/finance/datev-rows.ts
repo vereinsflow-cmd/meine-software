@@ -4,7 +4,7 @@ import type { DatevChart } from "./datev-accounts";
 import { entryNumber } from "./ledger-format";
 
 /**
- * Vom Kassenbuch zum DATEV-Buchungssatz (ADR-0024) – reine Funktionen, ohne Datenbank testbar. Je Buchungszeile ein Satz:
+ * Vom Kassenbuch zum DATEV-Buchungssatz (ADR-0025) – reine Funktionen, ohne Datenbank testbar. Je Buchungszeile ein Satz:
  * Konto ist das Geldkonto, Gegenkonto das Konto der Kategorie; ein positiver Betrag steht im Soll des Geldkontos („S“), ein
  * negativer im Haben („H“). Ein Umbuchungspaar ergibt EINEN Satz zwischen den beiden Geldkonten. Anfangsbestände fehlen,
  * solange der Verein sie nicht ausdrücklich mit ausgibt.

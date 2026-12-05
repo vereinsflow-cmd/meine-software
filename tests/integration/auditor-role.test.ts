@@ -46,7 +46,7 @@ import { addUserToClub, contextFor, createClub, createMember } from "../helpers/
 import { loginAs, request } from "../helpers/next-request";
 
 /**
- * Standardrolle „Kassenprüfer“ (AUDITOR, ADR-0024) gegen die echte Datenbank: Er liest und exportiert die Finanzen, öffnet
+ * Standardrolle „Kassenprüfer“ (AUDITOR, ADR-0025) gegen die echte Datenbank: Er liest und exportiert die Finanzen, öffnet
  * jede Rechnungsdatei – und ändert nichts. Dazu die Migration für bestehende Vereine (deckungsgleich mit `defaults.ts`).
  * Dass JEDE Server Action und jede schreibende Route ihn ablehnt, prüft `auditor-actions.test.ts`.
  */
