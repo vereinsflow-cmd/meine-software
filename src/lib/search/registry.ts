@@ -416,7 +416,7 @@ export const SEARCH_REGISTRY: StaticRegistryEntry[] = [
     id: "page:system",
     category: "seiten",
     title: "Systemadministration",
-    description: "Vereine und Benutzerkonten der Plattform verwalten",
+    description: "Vereine anlegen und ihren ersten Administrator einladen",
     href: "/system",
     iconKey: "system",
     platformAdminOnly: true,
