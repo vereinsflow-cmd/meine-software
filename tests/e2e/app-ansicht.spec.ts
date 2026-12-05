@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { violations } from "./axe";
-import { USERS, login } from "./helpers";
+import { USERS, login, logout } from "./helpers";
 
 /**
  * App-Ansicht (Android-App als Trusted Web Activity, Home-Bildschirm auf dem iPhone): Service Worker, Offline-Seite, Digital
@@ -138,5 +138,53 @@ test.describe("App-Ansicht", () => {
     await page.getByRole("link", { name: "Erneut versuchen" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Mitglieder" })).toBeVisible();
     expect(await cachedPaths(page)).toEqual(["/offline.html"]);
+  });
+
+  test("Farbe der Statusleiste: Anmeldebühne fest nachtblau, in der Anwendung nach dem gewählten Design", async ({
+    page,
+  }) => {
+    const themeColors = () =>
+      page
+        .locator('meta[name="theme-color"]')
+        .evaluateAll((metas) =>
+          metas.map(
+            (meta) => `${meta.getAttribute("media") ?? "immer"}: ${meta.getAttribute("content")}`,
+          ),
+        );
+    const STAGE = ["immer: #0b1838"];
+
+    // Die Bühne ist in Hell und Dunkel Nacht – eine feste Farbe, damit Uhrzeit und Akku darüber lesbar bleiben (helle Schrift).
+    await page.goto("/anmelden");
+    await expect.poll(themeColors).toEqual(STAGE);
+    // Die übrigen Angaben des Fensters kommen weiter aus dem Hauptrahmen (App-Ansicht bis an den Bildschirmrand).
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /viewport-fit=cover/,
+    );
+
+    // In der Anwendung: die Kopfzeilenfarbe, hell oder dunkel nach der Einstellung des Geräts.
+    await login(page, USERS.mitglied);
+    await expect
+      .poll(themeColors)
+      .toEqual(["(prefers-color-scheme: light): #f4f4f6", "(prefers-color-scheme: dark): #0b0b0c"]);
+
+    // Fest „Dunkel“ gewählt: beide Angaben dunkel – auch nach dem Wechsel der Seite …
+    await page.evaluate(() => localStorage.setItem("theme", "dark"));
+    await page.reload();
+    const DARK = [
+      "(prefers-color-scheme: light): #0b0b0c",
+      "(prefers-color-scheme: dark): #0b0b0c",
+    ];
+    await expect.poll(themeColors).toEqual(DARK);
+    await page.getByRole("button", { name: /Benutzermenü/ }).click();
+    await page.getByRole("menuitem", { name: "Mein Profil" }).click();
+    await expect(page).toHaveURL(/\/profil$/);
+    await expect.poll(themeColors).toEqual(DARK);
+
+    // … und nach dem Weg über die Bühne (abmelden, wieder anmelden): Die Bühne behält ihre Farbe, danach gilt wieder „Dunkel“.
+    await logout(page);
+    await expect.poll(themeColors).toEqual(STAGE);
+    await login(page, USERS.mitglied);
+    await expect.poll(themeColors).toEqual(DARK);
   });
 });

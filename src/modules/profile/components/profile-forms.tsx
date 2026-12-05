@@ -102,9 +102,16 @@ export function EmailNotificationsSwitch({ enabled }: { enabled: boolean }) {
 }
 
 type PushState =
-  "loading" | "not-configured" | "unsupported" | "needs-home-screen" | "blocked" | "off" | "on";
+  | "loading"
+  | "not-configured"
+  | "unsupported"
+  | "needs-home-screen"
+  | "ios-app"
+  | "blocked"
+  | "off"
+  | "on";
 
-const PUSH_STATE_TEXT: Record<PushState, string> = {
+const PUSH_STATE_TEXT: Record<Exclude<PushState, "ios-app">, string> = {
   loading: "Einen Moment …",
   "not-configured": "Push-Benachrichtigungen sind auf diesem Server nicht eingerichtet.",
   unsupported: "Nicht unterstützt: Dieser Browser kann keine Push-Benachrichtigungen anzeigen.",
@@ -171,6 +178,9 @@ export function PushNotificationsSwitch({ publicKey }: { publicKey: string | nul
     });
   }
 
+  // iPhone-App: kein Web-Push und keine Anleitung „Zum Home-Bildschirm“ – der Schalter entfällt (die Profilseite lässt ihn
+  // dort schon auf dem Server weg; das hier greift, falls er anderswo eingebunden wird).
+  if (state === "ios-app") return null;
   const interactive = state === "on" || state === "off";
   return (
     <div className="flex items-start gap-3">

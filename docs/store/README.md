@@ -273,7 +273,7 @@ Diese Punkte sind Entscheidungen des Inhabers (oder brauchen eine Rechtsprüfung
 6. **App-Name** (`VereinsFlow` empfohlen) und der Satz mit dem Link zur Website in der Beschreibung ([eintrag.md](eintrag.md#vollständige-beschreibung-höchstens-4000-zeichen)).
 7. **Hosting-Angaben** (Anbieter, Standort, Auftragsverarbeitungsvertrag): Sie gehören in die Datenschutzerklärung und in die Beschreibung, sobald der Server feststeht.
 8. **Platzhalterseite „Finanzen – In Vorbereitung“** im Menü des Vereinsadministrators: ehrlich gekennzeichnet; den Prüfern deshalb den Vorstands-Zugang als Hauptzugang geben (so in [app-inhalte.md](app-inhalte.md) vorgesehen).
-9. **App Store für das iPhone** ist ein späterer, eigener Schritt ([iphone.md](iphone.md)).
+9. **App Store für das iPhone** ist ein eigener Schritt: Die App dafür liegt als Xcode-Projekt unter [`ios/`](../../ios/README.md), was bis zur Einreichung fehlt, steht dort und in [iphone.md](iphone.md).
 
 ## Checkliste
 

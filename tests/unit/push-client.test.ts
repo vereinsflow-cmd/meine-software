@@ -30,6 +30,8 @@ function environment(options: {
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1";
+const IOS_APP =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 VereinsFlow-iOS/1.0.0";
 const MAC_IPAD =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15";
 
@@ -57,6 +59,16 @@ describe("Push-Unterstützung erkennen", () => {
     );
     expect(detectPushSupport(environment({ userAgent: MAC_IPAD, maxTouchPoints: 0 }))).toBe(
       "supported",
+    );
+  });
+
+  it("iPhone-App: eigener Zustand – weder „Zum Home-Bildschirm“ noch Web-Push, selbst wenn die Schnittstellen da wären", () => {
+    expect(detectPushSupport(environment({ userAgent: IOS_APP, pushManager: false }))).toBe(
+      "ios-app",
+    );
+    expect(detectPushSupport(environment({ userAgent: IOS_APP }))).toBe("ios-app");
+    expect(detectPushSupport(environment({ userAgent: IOS_APP, standaloneMedia: true }))).toBe(
+      "ios-app",
     );
   });
 

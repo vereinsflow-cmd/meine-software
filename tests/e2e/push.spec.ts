@@ -160,6 +160,24 @@ test.describe("Push-Benachrichtigungen: Zustände im Profil", () => {
       await expect(pushSwitch(page)).toBeDisabled();
     });
   });
+
+  test.describe("iPhone-App (ios/)", () => {
+    test.use({
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 VereinsFlow-iOS/1.0.0",
+    });
+    test("kein Push-Schalter und keine Anleitung „Zum Home-Bildschirm“ – E-Mail-Benachrichtigungen bleiben", async ({
+      page,
+    }) => {
+      await login(page, USERS.helfer);
+      await open(page, "/profil");
+      await expect(page.getByRole("switch", { name: "E-Mail-Benachrichtigungen" })).toBeVisible();
+      await expect(pushSwitch(page)).toHaveCount(0);
+      await expect(page.getByText(/Zum Home-Bildschirm/)).toHaveCount(0);
+      // Die Liste der angemeldeten Geräte nennt die App beim Namen
+      await expect(page.getByText("VereinsFlow-App auf iOS").first()).toBeVisible();
+    });
+  });
 });
 
 test.describe("Push-Benachrichtigungen: ein- und ausschalten", () => {

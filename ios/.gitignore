@@ -1,0 +1,5 @@
+# Build-Ausgaben und persönliche Einstellungen von Xcode
+/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
