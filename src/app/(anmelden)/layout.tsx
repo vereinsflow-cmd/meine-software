@@ -1,4 +1,15 @@
+import type { Viewport } from "next";
 import { LoginStage } from "@/modules/auth/components/login-stage";
+
+/**
+ * Die Bühne ist in Hell und Dunkel Nacht – also auch die Fläche hinter Uhrzeit und Akku. Deshalb hier eine feste dunkle Farbe
+ * (der obere Rand des Himmels, siehe `.sky` in login-stage.module.css) statt der hellen Kopfzeilenfarbe der übrigen Seiten:
+ * Browser färben danach ihre Leiste, die iPhone-App wählt danach helle Schrift in der Statusleiste. Ohne `media` – daran
+ * erkennt `ThemeColorSync`, dass diese Farbe nicht dem gewählten Design folgt.
+ */
+export const viewport: Viewport = {
+  themeColor: "#0b1838",
+};
 
 /**
  * Anmelden, zweiter Schritt (Code), Passwort vergessen und neues Passwort: alle auf derselben Kinobühne über den ganzen

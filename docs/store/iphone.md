@@ -65,14 +65,16 @@ So geht es:
 
 ---
 
-## Hinweis für den Betreiber: Eine App im App Store ist ein späterer Schritt
+## Hinweis für den Betreiber: Die App für den App Store ist in Arbeit
 
-Für den Start reicht die Web-App auf dem Home-Bildschirm: Sie deckt Installation und Push ab (iOS 16.4+). Eine **App im App Store** wäre ein eigenes Vorhaben mit diesen Bausteinen:
+Solange die App nicht im App Store steht, gilt die Anleitung oben: Die Web-App auf dem Home-Bildschirm deckt Installation und Push ab (iOS 16.4+).
 
-- **Apple Developer Program:** 99 US$ pro Jahr (Privatperson oder Organisation), Xcode auf einem Mac, Verwaltung in App Store Connect.
-- **Eine native Hülle** um die Web-Anwendung (z. B. mit Capacitor oder WKWebView). Apple lehnt reine Website-Hüllen häufig nach der Richtlinie „Mindestfunktionalität“ (4.2) ab; es braucht erkennbaren Mehrwert, etwa native Benachrichtigungen.
-- **Apples Push-Dienst (APNs) im Server:** Web Push (VAPID), wie es heute läuft, gilt für Safari und Home-Bildschirm-Apps, nicht für eine eigene App-Hülle. Dort schickt der Server über APNs an Geräte-Token (Zugangsschlüssel von Apple, Registrierung und Bereinigung der Token, eigener Versandweg neben Web Push). Das ist Arbeit an der Anwendung, nicht nur Konfiguration.
-- **Apples Prüfung (App Review):** Datenschutzerklärung, Support-Adresse, Demo-Zugang für die Prüfer (wie bei Google, siehe [app-inhalte.md](app-inhalte.md#1-app-zugriff-app-access--text-auf-englisch)), Angaben zum Datenschutz („App-Privatsphäre“, ähnlich [datensicherheit.md](datensicherheit.md)), Altersfreigabe. Zwei Vorgaben sind schon erfüllt: Kontolöschung in der App und keine Preise oder Kauflinks in der App.
-- **Zeitrahmen:** die Prüfung selbst dauert meist ein bis zwei Tage, mit Rückfragen länger; der Aufwand liegt in der Hülle und im APNs-Versand.
+Seit 30.11.2026 gibt es die **iPhone-App als Xcode-Projekt** unter [`ios/`](../../ios/README.md): eine Hülle, die VereinsFlow in einer Webansicht zeigt (wie die Android-App) und ergänzt, was die Webansicht allein nicht kann – eigene Fehleranzeige, Dateivorschau, Drucken, fremde Links im Browser-Blatt. Im Simulator läuft sie; veröffentlicht ist sie nicht. Bis zum App Store fehlt:
 
-Empfehlung: erst Google Play veröffentlichen und abwarten, wie viele Vereine auf dem iPhone wirklich einen Store-Eintrag statt „Zum Home-Bildschirm“ brauchen.
+- **Apple Developer Program:** 99 US$ pro Jahr (Privatperson oder Organisation; als Privatperson ohne D-U-N-S-Nummer), Verwaltung in App Store Connect.
+- **Apples Push-Dienst (APNs) im Server und in der App:** Web Push (VAPID), wie es heute läuft, gilt für Safari und Home-Bildschirm-Apps, nicht für eine App-Hülle. Dort schickt der Server über APNs an Geräte-Token (Zugangsschlüssel von Apple, Registrierung und Bereinigung der Token, eigener Versandweg neben Web Push). Das ist Arbeit an der Anwendung, nicht nur Konfiguration. Bis dahin zeigt die iPhone-App im Profil keinen Push-Schalter.
+- **Apples Prüfung (App Review):** Datenschutzerklärung, Support-Adresse, Demo-Zugang für die Prüfer (wie bei Google, siehe [app-inhalte.md](app-inhalte.md#1-app-zugriff-app-access--text-auf-englisch)), Angaben zum Datenschutz („App-Privatsphäre“, ähnlich [datensicherheit.md](datensicherheit.md)), Altersfreigabe, Screenshots. Zwei Vorgaben sind schon erfüllt: Kontolöschung in der App und keine Preise oder Kauflinks. Apple lehnt reine Website-Hüllen häufig nach der Richtlinie „Mindestfunktionalität“ (4.2) ab; es braucht erkennbaren Mehrwert – vor allem Push.
+- **Server mit HTTPS** und ein Test auf einem echten iPhone.
+- **Zeitrahmen:** die Prüfung selbst dauert meist ein bis zwei Tage, mit Rückfragen länger.
+
+Sobald die App im App Store steht, braucht diese Seite eine neue Fassung: Dann lädt man die App dort, statt sie auf den Home-Bildschirm zu legen.

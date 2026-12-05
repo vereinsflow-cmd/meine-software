@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import {
   BuildingIcon,
   KeyRoundIcon,
@@ -15,6 +16,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PageStack } from "@/components/shared/page-section";
 import { ToneBadge } from "@/components/shared/status-badge";
 import { QrCode } from "@/components/shared/qr-code";
+import { isIosAppUserAgent } from "@/lib/app-mode";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import {
   ChangePasswordForm,
@@ -158,6 +160,7 @@ function TwoFactorSection({ overview }: { overview: TwoFactorOverview }) {
 export default async function ProfilePage() {
   const ctx = await requirePageContext();
   const session = await getCurrentSession();
+  const inIosApp = isIosAppUserAgent((await headers()).get("user-agent"));
   const [account, sessions, clubs, twoFactor] = await Promise.all([
     getOwnAccount(ctx.userId),
     listOwnSessions(ctx.userId, session?.id ?? null),
@@ -225,7 +228,8 @@ export default async function ProfilePage() {
         >
           <div className="grid gap-5">
             <EmailNotificationsSwitch enabled={account.emailNotifications} />
-            <PushNotificationsSwitch publicKey={getPublicPushKey()} />
+            {/* In der iPhone-App gibt es kein Web-Push (siehe `PushSupport` in lib/push-client.ts) – dort ohne Schalter. */}
+            {!inIosApp && <PushNotificationsSwitch publicKey={getPublicPushKey()} />}
           </div>
         </Section>
 

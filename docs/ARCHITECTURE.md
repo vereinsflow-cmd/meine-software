@@ -166,7 +166,7 @@ Mail-Transport ungleich `smtp`. `next build` benötigt keine Konfiguration – d
 - **App für Android und iPhone:** Die App ist die Web-Anwendung selbst (Trusted Web Activity bzw. Home-Bildschirm) – dieselben Seiten,
   derselbe Kontext, keine eigene Schnittstelle. Dazu gehören Manifest (`src/app/manifest.ts`), Service Worker (`public/sw.js`, registriert
   von `components/layout/service-worker.tsx`), Offline-Seite (`public/offline.html`), Digital Asset Links
-  (`app/.well-known/assetlinks.json/route.ts` mit `src/server/asset-links.ts`), die App-Erkennung `src/lib/app-mode.ts` und die für den
+  (`app/.well-known/assetlinks.json/route.ts` mit `src/server/asset-links.ts`), die App-Erkennung `src/lib/app-mode.ts` (die iPhone-App unter `ios/`, eine Hülle mit Webansicht, gibt sich im User-Agent zu erkennen) und die für den
   Play Store verlangte öffentliche Anleitung zur Kontolöschung (`app/(legal)/konto-loeschen/page.tsx`, beschreibt
   `src/server/privacy/deletion.ts`). Push ist ein weiterer Versandkanal von `Notification` (nicht ein zweites System): `notifyUsers` merkt `pushStatus = PENDING` vor, wenn die Person
   ein Gerät angemeldet hat; der Job `push` (`server/jobs/push-queue.ts`, Versand über `server/push/web-push.ts`) sendet an alle Geräte der Person, der

@@ -31,6 +31,11 @@ describe("Gerätebeschreibung", () => {
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
       "Safari auf macOS",
     ],
+    [
+      // iPhone-App (ios/): ihre Webansicht nennt keinen Browser, dafür das Zeichen der App
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 VereinsFlow-iOS/1.0.0",
+      "VereinsFlow-App auf iOS",
+    ],
     ["Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firefox/127.0", "Firefox auf Linux"],
     [
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:127.0) Gecko/20100101 Firefox/127.0",
