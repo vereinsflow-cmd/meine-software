@@ -50,7 +50,7 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
      Profil, Service Worker, Format „Declarative Web Push“ (iOS 18.4+); Betrieb: [OPERATIONS.md](OPERATIONS.md#push-benachrichtigungen), Datenschutz:
      [PRIVACY.md](PRIVACY.md#cookie-konzept). Noch offen: Gruppierung/Ersetzen mehrerer Meldungen, Push-Einstellungen je Art der Benachrichtigung.
 
-  Auf dem iPhone ist die App vorerst die Web-App auf dem Home-Bildschirm; eine eigene Hülle für den App Store folgt später. In der App gibt
+  Auf dem iPhone gibt es die Web-App auf dem Home-Bildschirm und – als Xcode-Projekt unter `ios/`, noch nicht im App Store – eine Hülle mit Webansicht ([ios/README.md](../ios/README.md)); ihr fehlt noch Push über Apples Dienst (APNs). In der App gibt
   es keine Preise und keine Kauflinks. Erst für eine **native** App (eigene Oberfläche statt Web-Anwendung) bräuchte es einen versionierten
   API-Zugang mit Token-Anmeldung, der denselben `TenantContext` aufbaut.
 
@@ -135,7 +135,7 @@ Beitragslauf ist kein Job, sondern startet von Hand (Prüfen, Vorschau, Erstelle
 ## Bekannte Grenzen (Stand heute)
 
 - Finanzen bisher mit Kassenbuch, Rechnungen, Beiträgen, Zahlungen, Kontoauszug, Lastschrift, Erinnerungen und Spenden samt Zuwendungsbestätigungen, Kassenbericht, CSV-Export und Aufbewahrungsroutine (noch kein DATEV-Format), Zwei-Faktor-Anmeldung nur freiwillig, keine öffentliche Veranstaltungsseite, kein Virenscan – siehe oben.
-- App: installierbar, mit Offline-Seite und Push-Benachrichtigungen (Web Push, Einrichtung durch den Betreiber nötig); die Android-App im Play Store und eine App-Store-Hülle fürs iPhone fehlen noch; ohne Verbindung zeigt die App bewusst keine Daten. Push ist je Gerät ein- oder ausgeschaltet, nicht je Art der Benachrichtigung; auf dem iPhone geht es nur für die Web-App auf dem Home-Bildschirm.
+- App: installierbar, mit Offline-Seite und Push-Benachrichtigungen (Web Push, Einrichtung durch den Betreiber nötig); die Android-App und die iPhone-App gibt es als Projekte (`android/`, `ios/`), in den Stores sind sie noch nicht; ohne Verbindung zeigt die App bewusst keine Daten. Push ist je Gerät ein- oder ausgeschaltet, nicht je Art der Benachrichtigung; auf dem iPhone geht es nur für die Web-App auf dem Home-Bildschirm, in der iPhone-App (`ios/`) noch gar nicht.
 - Das Docker-Image ist nicht in einer Docker-Umgebung gestartet worden (siehe [OPERATIONS.md](OPERATIONS.md)).
 - Die Oberfläche ist nur Deutsch; Zeiten stets in `Europe/Berlin` (auch für Vereine in anderen Zeitzonen).
 - Die Barrierefreiheit ist beim Bau berücksichtigt (Beschriftungen, Tastatur, Fokus, Fehlertexte, Farbe nie als einziger Hinweis) und wird automatisch mit axe

@@ -6,11 +6,18 @@
  * URL, nie in eine Meldung oder ein Protokoll.
  */
 
+import { isIosAppUserAgent } from "@/lib/app-mode";
+
 export type PushSupport =
   /** Der Browser kann kein Web-Push. */
   | "unsupported"
   /** iPhone/iPad im Browser-Tab: Push gibt es dort nur für Web-Apps auf dem Home-Bildschirm (iOS 16.4 oder neuer). */
   | "needs-home-screen"
+  /**
+   * iPhone-App (ios/): In ihrer Webansicht gibt es kein Web-Push, und die Anleitung „Zum Home-Bildschirm“ wäre dort falsch.
+   * Push über Apples Dienst (APNs) ist ein eigener Versandweg, den es noch nicht gibt – siehe ios/README.md.
+   */
+  | "ios-app"
   | "supported";
 
 interface SupportEnvironment {
@@ -35,6 +42,7 @@ function isHomeScreenApp(env: SupportEnvironment): boolean {
 }
 
 export function detectPushSupport(env: SupportEnvironment = { navigator, window }): PushSupport {
+  if (isIosAppUserAgent(env.navigator.userAgent)) return "ios-app";
   if (isIos(env.navigator) && !isHomeScreenApp(env)) return "needs-home-screen";
   const capable =
     "serviceWorker" in env.navigator && "PushManager" in env.window && "Notification" in env.window;

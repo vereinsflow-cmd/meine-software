@@ -30,6 +30,7 @@ storage
 docs
 website
 
-# Android-App und Server-Skripte – laufen außerhalb des Containers
+# Android-App, iPhone-App und Server-Skripte – laufen außerhalb des Containers
 android
+ios
 deploy
