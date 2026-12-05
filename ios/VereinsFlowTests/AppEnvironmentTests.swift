@@ -11,7 +11,7 @@ struct AppEnvironmentTests {
       processEnvironment: [AppEnvironment.overrideVariable: "http://localhost:3400"]
     )
     #expect(environment == .production)
-    #expect(environment.startURL.absoluteString == "https://app.vereins-flow.com")
+    #expect(environment.startURL.absoluteString == "https://vereins-flow.app")
     #expect(environment.origin.scheme == "https")
   }
 

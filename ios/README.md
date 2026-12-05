@@ -1,7 +1,7 @@
 # iPhone-App (Xcode-Projekt)
 
 Die iPhone-App ist eine **Hülle um die Web-Anwendung** – dasselbe Prinzip wie die [Android-App](../android/README.md): Sie zeigt
-`https://app.vereins-flow.com` bildschirmfüllend in einer Webansicht (WKWebView), ohne Adresszeile, mit eigenem Symbol. Die App
+`https://vereins-flow.app` bildschirmfüllend in einer Webansicht (WKWebView), ohne Adresszeile, mit eigenem Symbol. Die App
 enthält VereinsFlow nicht selbst – Updates der Web-Anwendung sind sofort in der App, ohne neue Store-Version. Ohne laufenden
 Server zeigt sie einen Hinweis mit „Erneut versuchen“.
 
@@ -51,7 +51,7 @@ Voraussetzung: Xcode. Ein Apple-Entwicklerkonto braucht es dafür nicht.
 Der Entwicklungs-Build (Debug) lädt `http://localhost:3000`; der Simulator erreicht den Mac unter `localhost`. Ein anderer Server
 lässt sich über die Umgebungsvariable `VF_START_URL` wählen: in Xcode unter _Product → Scheme → Edit Scheme → Run → Arguments_
 den vorbereiteten Eintrag einschalten und anpassen. Die veröffentlichte App (Release) beachtet die Variable nicht und lädt immer
-`https://app.vereins-flow.com`.
+`https://vereins-flow.app`.
 
 Auf der Kommandozeile:
 
@@ -90,7 +90,7 @@ verkleinert mit `sips -Z` auf 120, 240 und 360 px. Ändert sich das Logo, beides
 
 ## Bis zum App Store fehlt
 
-- **Server mit HTTPS** unter `app.vereins-flow.com` – wie bei der Android-App die Voraussetzung für alles Weitere
+- **Server mit HTTPS** unter `vereins-flow.app` – wie bei der Android-App die Voraussetzung für alles Weitere
   ([deploy/README.md](../deploy/README.md)).
 - **Apple Developer Program** (99 US$ pro Jahr; als Einzelperson ohne D-U-N-S-Nummer, mindestens 18 Jahre) – für TestFlight, den
   App Store und die Push-Schlüssel. Danach in Xcode das Team eintragen.

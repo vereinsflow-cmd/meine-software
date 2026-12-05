@@ -41,7 +41,7 @@ Warum ein Vorstandsmitglied und nicht der Vereinsadministrator: Es sieht fast al
 | Weitere Angaben            | siehe Kasten                            |
 
 ```text
-VereinsFlow is a closed club-management app: accounts only exist by invitation of a club, there is no public sign-up. The app opens https://app.vereins-flow.com (German user interface). On the login screen ("Anmelden") enter the e-mail address and password above and tap "Anmelden". No two-factor authentication, no e-mail/SMS code, no CAPTCHA; the login does not expire. Menu (top left): Dashboard and grouped sections such as Verein, Organisation, Kommunikation and Persönlich.
+VereinsFlow is a closed club-management app: accounts only exist by invitation of a club, there is no public sign-up. The app opens https://vereins-flow.app (German user interface). On the login screen ("Anmelden") enter the e-mail address and password above and tap "Anmelden". No two-factor authentication, no e-mail/SMS code, no CAPTCHA; the login does not expire. Menu (top left): Dashboard and grouped sections such as Verein, Organisation, Kommunikation and Persönlich.
 ```
 
 ### Zugang 2: Mitglied (eingeschränkte Rolle)
@@ -54,7 +54,7 @@ VereinsFlow is a closed club-management app: accounts only exist by invitation o
 | Weitere Angaben            | siehe Kasten                               |
 
 ```text
-Same login screen. Regular member with reduced permissions (no member administration). Account deletion: menu > Persönlich > Datenschutz > "Konto und Daten löschen" > "Konto löschen ..."; the deletion is scheduled after a 14-day grace period and can be withdrawn. Web page for account deletion without the app: https://app.vereins-flow.com/konto-loeschen
+Same login screen. Regular member with reduced permissions (no member administration). Account deletion: menu > Persönlich > Datenschutz > "Konto und Daten löschen" > "Konto löschen ..."; the deletion is scheduled after a 14-day grace period and can be withdrawn. Web page for account deletion without the app: https://vereins-flow.app/konto-loeschen
 ```
 
 Beide Kästen sind knapp gehalten (rund 400 Zeichen), weil die Konsole für „Weitere Angaben“ nur begrenzt Platz lässt – die Grenze dafür steht in Googles Hilfe nicht; kürze im Zweifel von hinten. Wenn Google nachfragt oder mehr Raum anbietet, passt diese ausführliche Fassung:
@@ -71,7 +71,7 @@ The app does not sell anything and shows no prices, no ads and no external conte
 
 ### Demo-Zugänge vorbereiten (nach dem Start des Servers)
 
-Der Demo-Verein liegt auf dem **Produktionsserver** (`app.vereins-flow.com`), nicht in einer eigenen Umgebung – Google meldet sich dort an. `npm run db:seed` gibt es in der Produktion bewusst nicht; der Verein wird von Hand angelegt:
+Der Demo-Verein liegt auf dem **Produktionsserver** (`vereins-flow.app`), nicht in einer eigenen Umgebung – Google meldet sich dort an. `npm run db:seed` gibt es in der Produktion bewusst nicht; der Verein wird von Hand angelegt:
 
 1. **Zwei Postfächer bzw. Weiterleitungen** bei IONOS anlegen, an denen du die Einladungen empfängst, z. B. `play-vorstand@vereins-flow.com` und `play-mitglied@vereins-flow.com` (Weiterleitung an `kontakt@vereins-flow.com` genügt). Die Einladung kommt **nur per E-Mail** (mit Link); ein Anzeigen oder Kopieren des Links in der Oberfläche gibt es nicht.
 2. Als Plattform-Administrator (`admin:create`, siehe [OPERATIONS.md](../OPERATIONS.md#ersten-plattform-administrator-anlegen)) anmelden → „Systemadministration“ → Verein „Demo-Verein (Google Play Prüfung)“ anlegen (Vereinsname, Kürzel, E-Mail-Adresse des ersten Administrators) und dabei eine **eigene, dir gehörende Adresse** als ersten Vereinsadministrator einladen. Das ist dein Verwaltungszugang zum Demo-Verein; er kommt nicht in die Anweisungen für Google.

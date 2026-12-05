@@ -1,6 +1,6 @@
 # Android-App (Trusted Web Activity)
 
-Die Android-App ist eine **Trusted Web Activity**: Sie öffnet `https://app.vereins-flow.com` in Chrome im Vollbild, ohne
+Die Android-App ist eine **Trusted Web Activity**: Sie öffnet `https://vereins-flow.app` in Chrome im Vollbild, ohne
 Adresszeile. Die App enthält VereinsFlow nicht selbst – Updates der Web-Anwendung sind sofort in der App, ohne neue Store-Version.
 Push-Nachrichten kommen per Web Push; Chrome leitet sie an die App weiter (Notification Delegation), sie erscheinen unter dem
 Namen und Symbol der App.

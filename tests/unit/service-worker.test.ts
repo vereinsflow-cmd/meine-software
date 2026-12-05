@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 const ROOT = path.resolve(__dirname, "../..");
 const SW_SOURCE = readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
 const OFFLINE_HTML = readFileSync(path.join(ROOT, "public/offline.html"), "utf8");
-const ORIGIN = "https://app.vereins-flow.com";
+const ORIGIN = "https://vereins-flow.app";
 
 type Listener = (event: unknown) => void;
 

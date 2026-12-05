@@ -1,6 +1,6 @@
 # Veröffentlichung im Google Play Store (und iPhone)
 
-Alles, was für die Veröffentlichung der VereinsFlow-Android-App in Google Play vorbereitet ist – und die Anleitung, wie du es Schritt für Schritt in der Play Console einträgst. Übrig bleibt technisch nur noch der **HTTPS-Server** (`https://app.vereins-flow.com`). Stand: 30.09.2026. Für den Betrieb des Servers gilt [OPERATIONS.md](../OPERATIONS.md), für das Android-Projekt [android/README.md](../../android/README.md).
+Alles, was für die Veröffentlichung der VereinsFlow-Android-App in Google Play vorbereitet ist – und die Anleitung, wie du es Schritt für Schritt in der Play Console einträgst. Übrig bleibt technisch nur noch der **HTTPS-Server** (`https://vereins-flow.app`). Stand: 30.09.2026. Für den Betrieb des Servers gilt [OPERATIONS.md](../OPERATIONS.md), für das Android-Projekt [android/README.md](../../android/README.md).
 
 ## Wo wir stehen
 
@@ -82,7 +82,7 @@ Bis der Server läuft, zeigt die App nur eine Fehlerseite („Seite nicht erreic
 
 ### 5. App-Signatur-Fingerabdruck in die Server-Konfiguration eintragen
 
-Damit Android die App **ohne Adresszeile** zeigt, muss der Server (`/.well-known/assetlinks.json`) bestätigen, dass die App zu `app.vereins-flow.com` gehört. Dafür braucht er den **SHA-256-Fingerabdruck des Zertifikats, mit dem Google die App signiert** – nicht den des Upload-Schlüssels.
+Damit Android die App **ohne Adresszeile** zeigt, muss der Server (`/.well-known/assetlinks.json`) bestätigen, dass die App zu `vereins-flow.app` gehört. Dafür braucht er den **SHA-256-Fingerabdruck des Zertifikats, mit dem Google die App signiert** – nicht den des Upload-Schlüssels.
 
 1. In der Konsole die App öffnen → **„Mit Google Play geschützt“** (englisch „Protected with Play“; in älteren Fassungen „Test und Veröffentlichung → App-Integrität“ bzw. „Einrichten → App-Signatur“) → **„Google Play Store-Vertrieb“** → **„Play App-Signatur aufrufen“**.
 2. Im Abschnitt **„App-Signaturschlüssel“** den **SHA-256-Zertifikatfingerabdruck** kopieren (Kopier-Symbol; Form `AB:12:…`, 32 Zweierblöcke). Nicht SHA-1, nicht MD5, nicht den Abschnitt „Uploadschlüssel“ (der steht schon in der Konfiguration).
@@ -98,10 +98,10 @@ Damit Android die App **ohne Adresszeile** zeigt, muss der Server (`/.well-known
 5. Sobald der Server läuft (Schritt 8), neu starten und prüfen:
 
    ```bash
-   curl -i https://app.vereins-flow.com/.well-known/assetlinks.json
+   curl -i https://vereins-flow.app/.well-known/assetlinks.json
    ```
 
-   Erwartet: `200`, `content-type: application/json`, **keine Weiterleitung**, Paket `com.vereinsflow.app` und alle Fingerabdrücke. Zur Gegenprobe zeigt Googles öffentliche Schnittstelle, was Google sieht: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://app.vereins-flow.com&relation=delegate_permission/common.handle_all_urls`.
+   Erwartet: `200`, `content-type: application/json`, **keine Weiterleitung**, Paket `com.vereinsflow.app` und alle Fingerabdrücke. Zur Gegenprobe zeigt Googles öffentliche Schnittstelle, was Google sieht: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://vereins-flow.app&relation=delegate_permission/common.handle_all_urls`.
 
 6. Auf dem Handy die Testversion (Schritt 4) **neu installieren** und öffnen. **Kein** Balken mit Adresse oben = die Verknüpfung stimmt. Erscheint oben doch eine Leiste: falscher Fingerabdruck (meist nur der Upload-Schlüssel eingetragen), Server nicht neu gestartet, `assetlinks.json` liefert eine Weiterleitung oder einen Fehler, oder die Antwort liegt noch bis zu einer Stunde im Zwischenspeicher (`max-age=3600`). App löschen, nach einer Weile neu installieren.
 
@@ -116,7 +116,7 @@ Konsole → **„Richtlinie und Programme“ → „App-Inhalte“**. Der Reiter
 | App-Zugriff                                                             | Englischer Text mit Demo-Zugängen – **erst nach Schritt 9** ([app-inhalte.md](app-inhalte.md#1-app-zugriff-app-access--text-auf-englisch)) |
 | Zielgruppe und Inhalte                                                  | 16–17 und ab 18, **deine Entscheidung** ([app-inhalte.md](app-inhalte.md#3-zielgruppe-und-inhalte))                                        |
 | Altersfreigaben                                                         | Fragebogen mit Kategorie „Kommunikation“ ([app-inhalte.md](app-inhalte.md#4-altersfreigabe-inhaltseinstufung))                             |
-| Datensicherheit                                                         | Formular in [datensicherheit.md](datensicherheit.md); Löschlink: `https://app.vereins-flow.com/konto-loeschen`                             |
+| Datensicherheit                                                         | Formular in [datensicherheit.md](datensicherheit.md); Löschlink: `https://vereins-flow.app/konto-loeschen`                                 |
 | Nachrichten-Apps, Behörden-Apps, Finanzfunktionen, Gesundheit, Werbe-ID | jeweils „Nein“ bzw. „keine“ ([app-inhalte.md](app-inhalte.md#6-nachrichten-apps-news))                                                     |
 
 Ein **Prüfpunkt** vor dem Produktionsantrag: [Nutzergenerierte Inhalte](app-inhalte.md#5-nutzergenerierte-inhalte-und-kinderschutz-richtlinie) (Nutzungsregeln und Meldefunktion für den Chat).
@@ -133,7 +133,7 @@ Konsole → **„Mehr Nutzer gewinnen“ → „App-Präsenz im Play Store“ �
 
 Dem Server-Betrieb dient [OPERATIONS.md](../OPERATIONS.md#erste-inbetriebnahme). Für Google und die App muss zusätzlich stimmen:
 
-- `APP_URL=https://app.vereins-flow.com`, gültiges Zertifikat, **keine Weiterleitung** auf den fünf Adressen `/manifest.webmanifest`, `/sw.js`, `/offline.html`, `/.well-known/assetlinks.json`, `/konto-loeschen` (Tabelle „App-Ansicht“ in OPERATIONS.md); dazu `/datenschutzerklaerung` und `/impressum` öffentlich und **ausgefüllt**.
+- `APP_URL=https://vereins-flow.app`, gültiges Zertifikat, **keine Weiterleitung** auf den fünf Adressen `/manifest.webmanifest`, `/sw.js`, `/offline.html`, `/.well-known/assetlinks.json`, `/konto-loeschen` (Tabelle „App-Ansicht“ in OPERATIONS.md); dazu `/datenschutzerklaerung` und `/impressum` öffentlich und **ausgefüllt**.
 - `ANDROID_APP_CERT_SHA256` mit **beiden** Fingerabdrücken (Schritt 5), `SUPPORT_EMAIL=kontakt@vereins-flow.com` (Anlaufstelle für Löschanfragen ohne Zugang), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (sonst kein Push), funktionierender Mailversand (Einladungen!) und der Cron-Aufruf alle 15 Minuten.
 - Nicht aus Ländern sperren: Prüfer sitzen weltweit.
 - Ende-zu-Ende auf dem Handy mit der Testversion aus dem internen Test: Vollbild ohne Adresszeile, Anmeldung, Helferplanung, Nachricht senden, **Push im Profil einschalten** (Android 13+ fragt einmal nach der Erlaubnis) und mit einem zweiten Konto eine Nachricht schicken.
@@ -199,7 +199,7 @@ About your app
 VereinsFlow is the mobile view of a club-management service for German associations: members, events and calendar, helper shifts with protection against overbooking, tasks, group messages and documents. It is used by members of clubs that have been invited; there is no public sign-up. It solves the coordination work of volunteers (who helps when, who is informed). Expected installs in the first year: [RANGE - number of clubs x members with an account].
 
 About your production readiness
-Based on the test we [CHANGES, e.g. "fixed X and Y"]. Before applying we verified sign-in, helper shifts, messages, push notifications, account deletion (in the app and at https://app.vereins-flow.com/konto-loeschen), the data safety form and the privacy policy, and we set up a demo club for reviewers. The server is monitored and backed up daily.
+Based on the test we [CHANGES, e.g. "fixed X and Y"]. Before applying we verified sign-in, helper shifts, messages, push notifications, account deletion (in the app and at https://vereins-flow.app/konto-loeschen), the data safety form and the privacy policy, and we set up a demo club for reviewers. The server is monitored and backed up daily.
 ```
 
 ### 12. Produktion veröffentlichen
@@ -287,7 +287,7 @@ Diese Punkte sind Entscheidungen des Inhabers (oder brauchen eine Rechtsprüfung
 
 **Server**
 
-- [ ] `https://app.vereins-flow.com` mit HTTPS erreichbar, fünf öffentliche Adressen ohne Weiterleitung, `/api/health` liefert `{"ok":true}`
+- [ ] `https://vereins-flow.app` mit HTTPS erreichbar, fünf öffentliche Adressen ohne Weiterleitung, `/api/health` liefert `{"ok":true}`
 - [ ] `assetlinks.json` enthält beide Fingerabdrücke; App öffnet ohne Adresszeile
 - [ ] `SUPPORT_EMAIL`, VAPID-Schlüssel, Mailversand, Cron laufen; Push im Profil getestet
 - [ ] Datenschutzerklärung und Impressum ausgefüllt (keine Platzhalter mehr)

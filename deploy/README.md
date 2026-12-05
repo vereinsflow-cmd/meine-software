@@ -1,6 +1,6 @@
 # Server-Tag: VereinsFlow auf den eigenen Server bringen
 
-Anleitung, um VereinsFlow auf einem gemieteten Server (IONOS VPS) unter **https://app.vereins-flow.com** in Betrieb zu nehmen – vom leeren Server bis zur ersten Anmeldung. Hintergrund und Einzelheiten zu Konfiguration, Reverse-Proxy, Cron und Datensicherung stehen in [docs/OPERATIONS.md](../docs/OPERATIONS.md); hier steht der Weg für den Server-Tag.
+Anleitung, um VereinsFlow auf einem gemieteten Server (IONOS VPS) unter **https://vereins-flow.app** in Betrieb zu nehmen – vom leeren Server bis zur ersten Anmeldung. Hintergrund und Einzelheiten zu Konfiguration, Reverse-Proxy, Cron und Datensicherung stehen in [docs/OPERATIONS.md](../docs/OPERATIONS.md); hier steht der Weg für den Server-Tag.
 
 > **Stand der Prüfung:** Die Skripte dieses Ordners sind in einem Ubuntu-24.04-Container und gegen den echten Docker-Stack getestet (Einrichtung, Sicherung, Wiederherstellung, Update, Fehlerfälle). Firewall, Swap, systemd-Dienste und die Zertifikatsbeschaffung von Caddy konnten dort nur mit Attrappen oder gar nicht geprüft werden. Auf einem echten IONOS-Server sind die Skripte noch nicht gelaufen – der erste Durchlauf ist der Praxistest. Deshalb: Terminal offen lassen, Meldungen lesen, bei einem Fehler nicht raten. **Jedes Skript lässt sich gefahrlos erneut starten.**
 
@@ -33,7 +33,7 @@ aber keine Tabellen ändern und die Schutz-Trigger der Finanzen und des Protokol
 
 ### Was du brauchst
 
-- Zugang zu **IONOS** (Kundenkonto, Zahlungsmittel) und zur DNS-Verwaltung von `vereins-flow.com`.
+- Zugang zu **IONOS** (Kundenkonto, Zahlungsmittel) und zur DNS-Verwaltung von `vereins-flow.app` (die Domain darf in einem anderen IONOS-Konto liegen als der Server).
 - Einen **Mac** mit Terminal (Programme → Dienstprogramme → Terminal).
 - Die vorbereitete Konfiguration `~/VereinsFlow-Schluessel/env.production` (Geheimnisse sind erzeugt, `SMTP_PASSWORD` ist noch leer). Fehlt
   darin `POSTGRES_APP_PASSWORD` (Dateien von vor dem 05.12.2026), ist das in Ordnung: Das Einrichtungsskript trägt es selbst ein.
@@ -46,8 +46,8 @@ aber keine Tabellen ändern und die Schutz-Trigger der Finanzen und des Protokol
 2. [ ] Server bei IONOS bestellen (VPS mit 8 GB RAM, Ubuntu 24.04, Deutschland)
 3. [ ] Firewall im IONOS Cloud Panel prüfen
 4. [ ] Zum ersten Mal mit dem Server verbinden
-5. [ ] DNS-Eintrag `app` bei IONOS anlegen
-6. [ ] E-Mail-Postfach `benachrichtigung@vereins-flow.com` anlegen
+5. [ ] DNS-Einträge für `vereins-flow.app` bei IONOS setzen
+6. [ ] E-Mail-Postfach `noreply@vereins-flow.app` anlegen
 7. [ ] Code auf den Server holen
 8. [ ] Konfiguration hochladen, SMTP-Passwort eintragen, prüfen
 9. [ ] Einrichtungsskript ausführen
@@ -126,34 +126,36 @@ Auf die Frage „Are you sure you want to continue connecting?“ antwortest du 
 
 Mit `exit` verlässt du den Server wieder.
 
-### 5. DNS-Eintrag `app` bei IONOS anlegen
+### 5. DNS-Einträge für `vereins-flow.app` bei IONOS setzen
 
-Damit `app.vereins-flow.com` auf den Server zeigt, braucht es einen **A-Eintrag**:
+Damit `vereins-flow.app` und `www.vereins-flow.app` auf den Server zeigen, braucht es zwei **A-Einträge**:
 
-1. IONOS-Konto → **Domains & SSL** → bei `vereins-flow.com` in der Spalte „Aktionen“ das Drei-Punkte-Menü → **DNS**.
-2. **Eintrag hinzufügen** → Typ **A**.
-3. Hostname: `app` (nur das Kürzel, nicht die ganze Domain) · Zeigt auf: `SERVER-IP` · TTL: die kleinste angebotene (oder 1 Stunde).
-4. **Speichern**.
+1. Im IONOS-Konto, in dem die Domain liegt: **Domains & SSL** → bei `vereins-flow.app` in der Spalte „Aktionen“ das Drei-Punkte-Menü → **DNS**.
+2. Den **A-Eintrag** mit Hostname `@` bearbeiten (fehlt er: **Eintrag hinzufügen** → Typ **A**, Hostname `@`) · Zeigt auf: `SERVER-IP` · TTL: die kleinste angebotene (oder 1 Stunde).
+3. Dasselbe für Hostname `www` (steht dort ein CNAME-Eintrag auf `@` oder `vereins-flow.app`, passt er schon).
+4. **AAAA-Einträge** für `@` und `www` löschen, falls IONOS welche angelegt hat: Sie zeigen sonst auf IONOS statt auf den Server, und Caddy bekommt kein Zertifikat.
+5. **Speichern**.
 
-> **Fasse die anderen Einträge nicht an** (`@`, `www` und alles andere). Sie gehören zur Werbe-Website `vereins-flow.com` auf dem IONOS-Webspace, die bleibt unverändert.
+> **Fasse die übrigen Einträge nicht an**, vor allem nicht die **MX**- und **TXT**-Einträge: Über sie läuft das E-Mail-Postfach aus Schritt 6. Die Werbe-Website `vereins-flow.com` ist eine andere Domain und bleibt unverändert.
 
 Prüfen auf dem **Mac** (kann einige Minuten bis eine Stunde dauern):
 
 ```bash
-dig +short app.vereins-flow.com
+dig +short vereins-flow.app
+dig +short www.vereins-flow.app
 ```
 
-Sobald dort deine `SERVER-IP` steht, ist der Eintrag wirksam. Das Einrichtungsskript prüft ihn noch einmal und warnt, wenn er fehlt.
+Sobald dort deine `SERVER-IP` steht, sind die Einträge wirksam. Das Einrichtungsskript prüft sie noch einmal und warnt, wenn sie fehlen.
 
-### 6. E-Mail-Postfach `benachrichtigung@vereins-flow.com` anlegen
+### 6. E-Mail-Postfach `noreply@vereins-flow.app` anlegen
 
 VereinsFlow verschickt Einladungen, Passwort-Zurücksetzen und Erinnerungen über dieses Postfach.
 
-1. Lege in deinem IONOS-Konto das Postfach `benachrichtigung@vereins-flow.com` an (im Bereich **E-Mail** des Vertrags, zu dem `vereins-flow.com` gehört) und vergib ein **starkes Passwort**.
+1. Lege in deinem IONOS-Konto das Postfach `noreply@vereins-flow.app` an (im Bereich **E-Mail** des Vertrags, zu dem `vereins-flow.app` gehört) und vergib ein **starkes Passwort**.
 2. Lege das Passwort im Passwortmanager ab – du trägst es gleich in Schritt 8 auf dem Server ein.
 3. Melde dich einmal im Webmail an, damit das Postfach sicher aktiv ist.
 
-In deiner vorbereiteten Konfiguration stehen der Mailserver `smtp.ionos.de` und der Benutzername (die vollständige Adresse) schon; es fehlt nur das Passwort. IONOS empfiehlt für den Versand Port 587 mit STARTTLS (`SMTP_PORT=587`, `SMTP_SECURE=false`).
+In deiner vorbereiteten Konfiguration stehen der Mailserver `smtp.ionos.de` und der Benutzername schon; es fehlt nur das Passwort. Prüfe in Schritt 8 dabei drei Zeilen – sie müssen zur Domain passen: `APP_URL=https://vereins-flow.app`, `SMTP_USER=noreply@vereins-flow.app` und `MAIL_FROM="VereinsFlow <noreply@vereins-flow.app>"`. IONOS empfiehlt für den Versand Port 587 mit STARTTLS (`SMTP_PORT=587`, `SMTP_SECURE=false`).
 
 ### 7. Code auf den Server holen
 
@@ -242,7 +244,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production run --rm to
   npm run admin:create -- --email DEINE@ADRESSE --first-name VORNAME --last-name NACHNAME
 ```
 
-Die Ausgabe enthält **einmalig einen Link** (24 Stunden gültig), etwa `https://app.vereins-flow.com/passwort-zuruecksetzen?token=…`. Öffne ihn im Browser und lege dein Passwort fest. Der Link kommt bewusst nicht per E-Mail; **behandle ihn wie ein Passwort**. Der Befehl ist wiederholbar: Für ein bestehendes Konto erzeugt er einen neuen Link.
+Die Ausgabe enthält **einmalig einen Link** (24 Stunden gültig), etwa `https://vereins-flow.app/passwort-zuruecksetzen?token=…`. Öffne ihn im Browser und lege dein Passwort fest. Der Link kommt bewusst nicht per E-Mail; **behandle ihn wie ein Passwort**. Der Befehl ist wiederholbar: Für ein bestehendes Konto erzeugt er einen neuen Link.
 
 Danach: anmelden, in der „Systemadministration“ den ersten Verein anlegen und dessen Administrator einladen (siehe [docs/OPERATIONS.md](../docs/OPERATIONS.md#erste-inbetriebnahme)).
 
@@ -250,12 +252,12 @@ Danach: anmelden, in der „Systemadministration“ den ersten Verein anlegen un
 
 | Was                  | Wie                                                                                                                                                                                                         | Erwartet                                                                               |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Health               | Im Browser <https://app.vereins-flow.com/api/health> öffnen – oder auf dem Mac `curl -i https://app.vereins-flow.com/api/health`                                                                            | `200` und `{"ok":true}`                                                                |
-| HTTPS-Weiterleitung  | `curl -I http://app.vereins-flow.com/`                                                                                                                                                                      | `308` mit `Location: https://app.vereins-flow.com/`                                    |
-| Sicherheits-Header   | `curl -sI https://app.vereins-flow.com/anmelden`                                                                                                                                                            | u. a. `strict-transport-security` und `content-security-policy` (kommen von der App)   |
-| Anmeldeseite         | <https://app.vereins-flow.com/anmelden> öffnen, mit dem Plattform-Administrator anmelden                                                                                                                    | Seite lädt mit Schloss-Symbol, Anmeldung klappt                                        |
-| App-Verknüpfung      | `curl -i https://app.vereins-flow.com/.well-known/assetlinks.json`                                                                                                                                          | `200`, `application/json`, **ohne** Weiterleitung; enthält Paketname und Fingerabdruck |
-| Test-Mail            | <https://app.vereins-flow.com/passwort-vergessen> öffnen, die Adresse des Administrators eingeben                                                                                                           | Die Mail kommt binnen weniger Minuten (auch im Spam-Ordner schauen)                    |
+| Health               | Im Browser <https://vereins-flow.app/api/health> öffnen – oder auf dem Mac `curl -i https://vereins-flow.app/api/health`                                                                                    | `200` und `{"ok":true}`                                                                |
+| HTTPS-Weiterleitung  | `curl -I http://vereins-flow.app/`                                                                                                                                                                          | `308` mit `Location: https://vereins-flow.app/`                                        |
+| Sicherheits-Header   | `curl -sI https://vereins-flow.app/anmelden`                                                                                                                                                                | u. a. `strict-transport-security` und `content-security-policy` (kommen von der App)   |
+| Anmeldeseite         | <https://vereins-flow.app/anmelden> öffnen, mit dem Plattform-Administrator anmelden                                                                                                                        | Seite lädt mit Schloss-Symbol, Anmeldung klappt                                        |
+| App-Verknüpfung      | `curl -i https://vereins-flow.app/.well-known/assetlinks.json`                                                                                                                                              | `200`, `application/json`, **ohne** Weiterleitung; enthält Paketname und Fingerabdruck |
+| Test-Mail            | <https://vereins-flow.app/passwort-vergessen> öffnen, die Adresse des Administrators eingeben                                                                                                               | Die Mail kommt binnen weniger Minuten (auch im Spam-Ordner schauen)                    |
 | Push (nur mit VAPID) | Angemeldet unter Profil → Benachrichtigungen den Schalter „Push-Benachrichtigungen auf diesem Gerät“ einschalten, mit einem zweiten Konto eine Nachricht senden                                             | Meldung „Neue Nachricht“ erscheint auch bei geschlossener App                          |
 | Cron-Dienst          | `cd /opt/vereinsflow`, dann `docker compose -f docker-compose.prod.yml --env-file .env.production exec cron sh -c 'curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://app:3000/api/cron/run'` | Antwort mit `"ok":true` je Job                                                         |
 | Virenscanner         | `cd /opt/vereinsflow`, dann `docker compose -f docker-compose.prod.yml --env-file .env.production run --rm tools npm run scan:check`                                                                        | „… arbeitet: harmlose Datei durchgelassen, Testvirus erkannt“                          |
@@ -296,8 +298,8 @@ Die Android-App ist eine Trusted Web Activity (Projekt: [android/README.md](../a
    bash /opt/vereinsflow/deploy/aktualisieren.sh --erzwingen
    ```
 
-4. **Prüfen** (Mac): `curl -i https://app.vereins-flow.com/.well-known/assetlinks.json` muss mit `200` antworten und beide Fingerabdrücke enthalten.
-5. Trage `https://app.vereins-flow.com/konto-loeschen` in der Play Console ein (Löschanfragen für die App). Die Seite ist ohne Anmeldung und ohne Weiterleitung erreichbar: `curl -i https://app.vereins-flow.com/konto-loeschen` muss mit `200` antworten.
+4. **Prüfen** (Mac): `curl -i https://vereins-flow.app/.well-known/assetlinks.json` muss mit `200` antworten und beide Fingerabdrücke enthalten.
+5. Trage `https://vereins-flow.app/konto-loeschen` in der Play Console ein (Löschanfragen für die App). Die Seite ist ohne Anmeldung und ohne Weiterleitung erreichbar: `curl -i https://vereins-flow.app/konto-loeschen` muss mit `200` antworten.
 
 **Geschlossener Test** in der Play Console (je nach Version unter „Test und Veröffentlichung“ → „Tests“ → „Geschlossener Test“):
 
@@ -354,7 +356,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production build --pul
 bash /opt/vereinsflow/deploy/aktualisieren.sh --erzwingen
 ```
 
-Nach einem `reboot` starten Docker, Caddy, VereinsFlow und der Sicherungs-Timer von allein; kontrollieren mit `docker compose -f docker-compose.prod.yml --env-file .env.production ps` im Ordner `/opt/vereinsflow`. Ein zusätzlicher Überwachungsdienst (z. B. UptimeRobot oder Healthchecks), der <https://app.vereins-flow.com/api/health> regelmäßig abfragt, meldet Ausfälle, bevor Vereine sie bemerken (siehe [Überwachung](../docs/OPERATIONS.md#überwachung-und-protokolle)).
+Nach einem `reboot` starten Docker, Caddy, VereinsFlow und der Sicherungs-Timer von allein; kontrollieren mit `docker compose -f docker-compose.prod.yml --env-file .env.production ps` im Ordner `/opt/vereinsflow`. Ein zusätzlicher Überwachungsdienst (z. B. UptimeRobot oder Healthchecks), der <https://vereins-flow.app/api/health> regelmäßig abfragt, meldet Ausfälle, bevor Vereine sie bemerken (siehe [Überwachung](../docs/OPERATIONS.md#überwachung-und-protokolle)).
 
 ### Protokolle und Status
 
@@ -489,34 +491,34 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d
 curl -fsS http://127.0.0.1:3000/api/health
 ```
 
-**Auf einem neuen Server** (Serverausfall): Schritte 1–9 wie beim ersten Mal (mit derselben `env.production` vom Mac – vor allem `APP_SECRET` und die VAPID-Schlüssel dürfen sich nicht ändern), die Sicherungsdateien von deiner Kopie auf den neuen Server kopieren, wie oben wiederherstellen, dann den DNS-Eintrag `app` auf die neue IP umstellen. Den Plattform-Administrator brauchst du nicht neu anzulegen – er kommt aus der Datenbank.
+**Auf einem neuen Server** (Serverausfall): Schritte 1–9 wie beim ersten Mal (mit derselben `env.production` vom Mac – vor allem `APP_SECRET` und die VAPID-Schlüssel dürfen sich nicht ändern), die Sicherungsdateien von deiner Kopie auf den neuen Server kopieren, wie oben wiederherstellen, dann die DNS-Einträge `@` und `www` von `vereins-flow.app` auf die neue IP umstellen. Den Plattform-Administrator brauchst du nicht neu anzulegen – er kommt aus der Datenbank.
 
 ## Fehlersuche
 
 Die Docker-Befehle im Ordner `/opt/vereinsflow` ausführen (Kurzform `vf` wie oben). Weiteres: [docs/OPERATIONS.md](../docs/OPERATIONS.md#fehlersuche).
 
-| Symptom                                                                          | Ursache und Lösung                                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Das Einrichtungsskript hält an: „Die Konfiguration ist noch nicht fertig“        | Es nennt jede Variable, die fehlt oder falsch ist (nie den Wert). `nano /opt/vereinsflow/.env.production`, korrigieren, das Skript erneut starten. Ohne Installation prüfen: `bash /opt/vereinsflow/deploy/server-einrichten.sh --nur-pruefen`                                                                                                                     |
-| Browser meldet „Verbindung nicht sicher“ oder das Zertifikat fehlt               | Caddy hat noch kein Zertifikat. Meist zeigt der DNS-Eintrag noch nicht auf den Server (`dig +short app.vereins-flow.com`), oder die IONOS-Firewall lässt 80/443 nicht durch (Schritt 3). Danach `systemctl restart caddy`; Ursache: `journalctl -u caddy -n 50 --no-pager`. Auch ein CAA-Eintrag der Domain, der Let's Encrypt ausschließt, verhindert Zertifikate |
-| „502 Bad Gateway“                                                                | Caddy läuft, aber die Anwendung antwortet nicht: `vf ps`, `vf logs --tail 100 app`. Während eines Updates ist das für etwa eine Minute normal                                                                                                                                                                                                                      |
-| Anwendung startet immer wieder neu, Meldung „Unsichere Produktionskonfiguration“ | Das Protokoll (`vf logs --tail 50 app`) nennt jeden Punkt: Platzhalter-Geheimnis, `APP_URL` ohne `https://`, `MAIL_TRANSPORT`, ungültiger Fingerabdruck. `.env.production` korrigieren, dann `bash /opt/vereinsflow/deploy/aktualisieren.sh --erzwingen`                                                                                                           |
-| Bauen bricht mit „Killed“ oder Speichermangel ab                                 | Zu wenig Arbeitsspeicher beim Build. `free -h` muss eine Swap-Zeile mit rund 4 GB zeigen (`swapon --show`); wenn nicht, `bash /opt/vereinsflow/deploy/server-einrichten.sh` erneut ausführen                                                                                                                                                                       |
-| `toomanyrequests` beim Herunterladen von Images                                  | Docker Hub begrenzt anonyme Abrufe je Adresse. Einige Stunden warten oder `docker login` mit einem kostenlosen Docker-Konto, dann den Befehl wiederholen                                                                                                                                                                                                           |
-| Migration scheitert mit „password authentication failed“                         | `POSTGRES_PASSWORD` wurde geändert, nachdem die Datenbank schon einmal gestartet war – es gilt nur bei der ersten Anlage. Zurück zum alten Wert. **Nur bei einer leeren Installation ohne echte Daten** geht auch `vf down -v` (löscht die Datenbank!) und ein neuer Start                                                                                         |
-| Keine E-Mails (Einladung, Passwort zurücksetzen)                                 | `vf logs --tail 100 app` nach `[mail] Versand fehlgeschlagen` durchsuchen. Meist `SMTP_PASSWORD` falsch (Anführungszeichen, siehe Schritt 8) oder Postfach nicht aktiv. Mails an Vereinsmitglieder und Erinnerungen laufen über die Warteschlange, die der Cron-Dienst alle 15 Minuten leert (`vf logs --tail 50 cron`)                                            |
-| Alle Anmeldungen: „zu viele Versuche“                                            | Das Rate-Limit sieht alle Anfragen als eine Adresse. `TRUST_PROXY=true` muss in `.env.production` stehen, und der Proxy muss `X-Forwarded-For` selbst setzen (das mitgelieferte Caddyfile tut das). Das Caddyfile daher nicht um `trusted_proxies` erweitern                                                                                                       |
-| Upload scheitert mit 413                                                         | Datei größer als das Limit: Caddy lässt höchstens 12 MB zu, die App `MAX_UPLOAD_MB` (10). Wer `MAX_UPLOAD_MB` erhöht, muss `max_size` im Caddyfile anheben und `server-einrichten.sh` erneut ausführen                                                                                                                                                             |
-| Upload: „ließ sich gerade nicht auf Viren prüfen“                                | Der Virenscanner startet noch (beim ersten Mal lädt er einige Minuten lang seine Signaturen) oder läuft nicht. `vf logs --tail 50 clamav` ansehen, dann `vf run --rm tools npm run scan:check`. Hält der Speicher nicht (`free -h`), braucht der Server 8 GB                                                                                                       |
-| `docker compose` meldet „POSTGRES_APP_PASSWORD fehlt“                            | Die Konfiguration stammt von vor dem 05.12.2026. `bash /opt/vereinsflow/deploy/server-einrichten.sh --nur-pruefen` trägt das Passwort selbst ein                                                                                                                                                                                                                   |
-| Speicher voll                                                                    | `df -h /`, `docker system df`. Das Update räumt Verwaistes selbst auf; von Hand: `docker image prune -f` und `docker builder prune -f`. Alte Sicherungen liegen in `/var/backups/vereinsflow`                                                                                                                                                                      |
-| Caddy meldet „failed to sufficiently increase receive buffer size“               | Harmlos: betrifft nur die Geschwindigkeit von HTTP/3                                                                                                                                                                                                                                                                                                               |
-| HTTP/3 funktioniert nicht                                                        | UDP 443 fehlt in der IONOS-Firewall (Schritt 3). Nur optional; HTTP/2 läuft trotzdem                                                                                                                                                                                                                                                                               |
-| Von SSH ausgesperrt                                                              | Im IONOS Cloud Panel den Server öffnen und die Konsole starten, mit dem Root-Passwort anmelden. Die Firewall des Servers: `ufw status`                                                                                                                                                                                                                             |
-| Beim ersten Lauf brach etwas ab, und im Repository liegt inzwischen ein Fix      | Solange VereinsFlow noch nie gestartet wurde, holt das Einrichtungsskript neuen Code bei jedem Lauf selbst. Lief die Datenbank schon, `cd /opt/vereinsflow && git pull` (bei einer leeren Installation ohne echte Daten gefahrlos) und das Skript erneut starten; `aktualisieren.sh` bricht ohne laufende Datenbank bei der Sicherung ab                           |
-| `aktualisieren.sh` meldet „lokale Änderungen an versionierten Dateien“           | Auf dem Server wurde im Ordner `/opt/vereinsflow` etwas außer `.env.production` verändert. Ansehen mit `git status`, Verwerfen mit `git checkout -- DATEI` (Änderungen an `.env.production` sind nicht gemeint, die Datei steht nicht in Git)                                                                                                                      |
-| `aktualisieren.sh` meldet „weicht davon ab“                                      | Der Stand auf dem Server ist kein Vorgänger des Stands auf GitHub (z. B. nach umgeschriebener Historie). Liegt auf dem Server nichts Eigenes: `cd /opt/vereinsflow && git fetch origin && git reset --hard origin/main`, danach `aktualisieren.sh` erneut                                                                                                          |
-| Die Sicherung meldet FEHLER                                                      | `journalctl -u vereinsflow-sicherung -n 50 --no-pager` nennt den Grund (Datenbank-Container aus? Datenträger voll? Verschlüsselung falsch konfiguriert?). Danach von Hand wiederholen: `bash /opt/vereinsflow/deploy/sicherung.sh`                                                                                                                                 |
+| Symptom                                                                          | Ursache und Lösung                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Das Einrichtungsskript hält an: „Die Konfiguration ist noch nicht fertig“        | Es nennt jede Variable, die fehlt oder falsch ist (nie den Wert). `nano /opt/vereinsflow/.env.production`, korrigieren, das Skript erneut starten. Ohne Installation prüfen: `bash /opt/vereinsflow/deploy/server-einrichten.sh --nur-pruefen`                                                                                                                 |
+| Browser meldet „Verbindung nicht sicher“ oder das Zertifikat fehlt               | Caddy hat noch kein Zertifikat. Meist zeigt der DNS-Eintrag noch nicht auf den Server (`dig +short vereins-flow.app`), oder die IONOS-Firewall lässt 80/443 nicht durch (Schritt 3). Danach `systemctl restart caddy`; Ursache: `journalctl -u caddy -n 50 --no-pager`. Auch ein CAA-Eintrag der Domain, der Let's Encrypt ausschließt, verhindert Zertifikate |
+| „502 Bad Gateway“                                                                | Caddy läuft, aber die Anwendung antwortet nicht: `vf ps`, `vf logs --tail 100 app`. Während eines Updates ist das für etwa eine Minute normal                                                                                                                                                                                                                  |
+| Anwendung startet immer wieder neu, Meldung „Unsichere Produktionskonfiguration“ | Das Protokoll (`vf logs --tail 50 app`) nennt jeden Punkt: Platzhalter-Geheimnis, `APP_URL` ohne `https://`, `MAIL_TRANSPORT`, ungültiger Fingerabdruck. `.env.production` korrigieren, dann `bash /opt/vereinsflow/deploy/aktualisieren.sh --erzwingen`                                                                                                       |
+| Bauen bricht mit „Killed“ oder Speichermangel ab                                 | Zu wenig Arbeitsspeicher beim Build. `free -h` muss eine Swap-Zeile mit rund 4 GB zeigen (`swapon --show`); wenn nicht, `bash /opt/vereinsflow/deploy/server-einrichten.sh` erneut ausführen                                                                                                                                                                   |
+| `toomanyrequests` beim Herunterladen von Images                                  | Docker Hub begrenzt anonyme Abrufe je Adresse. Einige Stunden warten oder `docker login` mit einem kostenlosen Docker-Konto, dann den Befehl wiederholen                                                                                                                                                                                                       |
+| Migration scheitert mit „password authentication failed“                         | `POSTGRES_PASSWORD` wurde geändert, nachdem die Datenbank schon einmal gestartet war – es gilt nur bei der ersten Anlage. Zurück zum alten Wert. **Nur bei einer leeren Installation ohne echte Daten** geht auch `vf down -v` (löscht die Datenbank!) und ein neuer Start                                                                                     |
+| Keine E-Mails (Einladung, Passwort zurücksetzen)                                 | `vf logs --tail 100 app` nach `[mail] Versand fehlgeschlagen` durchsuchen. Meist `SMTP_PASSWORD` falsch (Anführungszeichen, siehe Schritt 8) oder Postfach nicht aktiv. Mails an Vereinsmitglieder und Erinnerungen laufen über die Warteschlange, die der Cron-Dienst alle 15 Minuten leert (`vf logs --tail 50 cron`)                                        |
+| Alle Anmeldungen: „zu viele Versuche“                                            | Das Rate-Limit sieht alle Anfragen als eine Adresse. `TRUST_PROXY=true` muss in `.env.production` stehen, und der Proxy muss `X-Forwarded-For` selbst setzen (das mitgelieferte Caddyfile tut das). Das Caddyfile daher nicht um `trusted_proxies` erweitern                                                                                                   |
+| Upload scheitert mit 413                                                         | Datei größer als das Limit: Caddy lässt höchstens 12 MB zu, die App `MAX_UPLOAD_MB` (10). Wer `MAX_UPLOAD_MB` erhöht, muss `max_size` im Caddyfile anheben und `server-einrichten.sh` erneut ausführen                                                                                                                                                         |
+| Upload: „ließ sich gerade nicht auf Viren prüfen“                                | Der Virenscanner startet noch (beim ersten Mal lädt er einige Minuten lang seine Signaturen) oder läuft nicht. `vf logs --tail 50 clamav` ansehen, dann `vf run --rm tools npm run scan:check`. Hält der Speicher nicht (`free -h`), braucht der Server 8 GB                                                                                                   |
+| `docker compose` meldet „POSTGRES_APP_PASSWORD fehlt“                            | Die Konfiguration stammt von vor dem 05.12.2026. `bash /opt/vereinsflow/deploy/server-einrichten.sh --nur-pruefen` trägt das Passwort selbst ein                                                                                                                                                                                                               |
+| Speicher voll                                                                    | `df -h /`, `docker system df`. Das Update räumt Verwaistes selbst auf; von Hand: `docker image prune -f` und `docker builder prune -f`. Alte Sicherungen liegen in `/var/backups/vereinsflow`                                                                                                                                                                  |
+| Caddy meldet „failed to sufficiently increase receive buffer size“               | Harmlos: betrifft nur die Geschwindigkeit von HTTP/3                                                                                                                                                                                                                                                                                                           |
+| HTTP/3 funktioniert nicht                                                        | UDP 443 fehlt in der IONOS-Firewall (Schritt 3). Nur optional; HTTP/2 läuft trotzdem                                                                                                                                                                                                                                                                           |
+| Von SSH ausgesperrt                                                              | Im IONOS Cloud Panel den Server öffnen und die Konsole starten, mit dem Root-Passwort anmelden. Die Firewall des Servers: `ufw status`                                                                                                                                                                                                                         |
+| Beim ersten Lauf brach etwas ab, und im Repository liegt inzwischen ein Fix      | Solange VereinsFlow noch nie gestartet wurde, holt das Einrichtungsskript neuen Code bei jedem Lauf selbst. Lief die Datenbank schon, `cd /opt/vereinsflow && git pull` (bei einer leeren Installation ohne echte Daten gefahrlos) und das Skript erneut starten; `aktualisieren.sh` bricht ohne laufende Datenbank bei der Sicherung ab                       |
+| `aktualisieren.sh` meldet „lokale Änderungen an versionierten Dateien“           | Auf dem Server wurde im Ordner `/opt/vereinsflow` etwas außer `.env.production` verändert. Ansehen mit `git status`, Verwerfen mit `git checkout -- DATEI` (Änderungen an `.env.production` sind nicht gemeint, die Datei steht nicht in Git)                                                                                                                  |
+| `aktualisieren.sh` meldet „weicht davon ab“                                      | Der Stand auf dem Server ist kein Vorgänger des Stands auf GitHub (z. B. nach umgeschriebener Historie). Liegt auf dem Server nichts Eigenes: `cd /opt/vereinsflow && git fetch origin && git reset --hard origin/main`, danach `aktualisieren.sh` erneut                                                                                                      |
+| Die Sicherung meldet FEHLER                                                      | `journalctl -u vereinsflow-sicherung -n 50 --no-pager` nennt den Grund (Datenbank-Container aus? Datenträger voll? Verschlüsselung falsch konfiguriert?). Danach von Hand wiederholen: `bash /opt/vereinsflow/deploy/sicherung.sh`                                                                                                                             |
 
 ## Was das Einrichtungsskript auf dem Server verändert
 

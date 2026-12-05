@@ -50,7 +50,7 @@ const IPHONE_SAFARI =
 describe("App-Ansicht erkennen (detectAppMode)", () => {
   it("normaler Browser-Tab", () => {
     expect(detectAppMode(browser())).toBe("browser");
-    expect(detectAppMode(browser({ referrer: "https://app.vereins-flow.com/dashboard" }))).toBe(
+    expect(detectAppMode(browser({ referrer: "https://vereins-flow.app/dashboard" }))).toBe(
       "browser",
     );
     expect(isAppMode(browser())).toBe(false);
@@ -73,7 +73,7 @@ describe("App-Ansicht erkennen (detectAppMode)", () => {
     expect(
       detectAppMode(
         browser({
-          referrer: "https://app.vereins-flow.com/anmelden",
+          referrer: "https://vereins-flow.app/anmelden",
           displayMode: "standalone",
           storage,
         }),

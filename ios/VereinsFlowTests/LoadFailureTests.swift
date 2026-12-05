@@ -48,7 +48,7 @@ struct LoadFailureTests {
 
   @Test("Jeder Hinweis hat Überschrift, Erklärung und Symbol", arguments: [LoadFailure.Kind.offline, .serverUnreachable])
   func texts(kind: LoadFailure.Kind) throws {
-    let failure = LoadFailure(kind: kind, url: try #require(URL(string: "https://app.vereins-flow.com/")))
+    let failure = LoadFailure(kind: kind, url: try #require(URL(string: "https://vereins-flow.app/")))
     #expect(!failure.title.isEmpty)
     #expect(!failure.message.isEmpty)
     #expect(!failure.symbolName.isEmpty)
@@ -56,7 +56,7 @@ struct LoadFailureTests {
 
   @Test("Ohne Internet steht dort dasselbe wie auf der Offline-Seite der Web-Anwendung")
   func offlineTitle() throws {
-    let url = try #require(URL(string: "https://app.vereins-flow.com/"))
+    let url = try #require(URL(string: "https://vereins-flow.app/"))
     #expect(LoadFailure(kind: .offline, url: url).title == "Keine Verbindung")
   }
 }

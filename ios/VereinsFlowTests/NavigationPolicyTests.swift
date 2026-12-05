@@ -8,7 +8,7 @@ struct NavigationPolicyTests {
   private let policy: NavigationPolicy
 
   init() throws {
-    let appURL = try #require(URL(string: "https://app.vereins-flow.com"))
+    let appURL = try #require(URL(string: "https://vereins-flow.app"))
     let appOrigin = try #require(WebOrigin(appURL))
     policy = NavigationPolicy(appOrigin: appOrigin)
   }
@@ -16,9 +16,9 @@ struct NavigationPolicyTests {
   @Test(
     "Seiten von VereinsFlow bleiben in der App",
     arguments: [
-      "https://app.vereins-flow.com/",
-      "https://app.vereins-flow.com/dashboard?reiter=finanzen#oben",
-      "https://APP.Vereins-Flow.com:443/profil",
+      "https://vereins-flow.app/",
+      "https://vereins-flow.app/dashboard?reiter=finanzen#oben",
+      "https://Vereins-Flow.APP:443/profil",
     ])
   func appPages(address: String) throws {
     let url = try #require(URL(string: address))
@@ -31,10 +31,10 @@ struct NavigationPolicyTests {
     arguments: [
       "https://vereins-flow.com/",
       "https://www.bundesbank.de/de/aufgaben",
-      "https://app.vereins-flow.com.beispiel.example/anmelden",
-      "https://app.vereins-flow.com@beispiel.example/anmelden",
-      "https://app.vereins-flow.com:8443/",
-      "http://app.vereins-flow.com/",
+      "https://vereins-flow.app.beispiel.example/anmelden",
+      "https://vereins-flow.app@beispiel.example/anmelden",
+      "https://vereins-flow.app:8443/",
+      "http://vereins-flow.app/",
     ])
   func foreignPages(address: String) throws {
     let url = try #require(URL(string: address))
@@ -44,7 +44,7 @@ struct NavigationPolicyTests {
 
   @Test("Ein neues Fenster gibt es nicht: Auch eigene Seiten öffnen sich dann im Browser-Blatt")
   func newWindow() throws {
-    let own = try #require(URL(string: "https://app.vereins-flow.com/datenschutzerklaerung"))
+    let own = try #require(URL(string: "https://vereins-flow.app/datenschutzerklaerung"))
     let foreign = try #require(URL(string: "https://www.geonames.org"))
     #expect(policy.decision(for: own, target: .newWindow) == .openInBrowser(own))
     #expect(policy.decision(for: foreign, target: .newWindow) == .openInBrowser(foreign))
@@ -66,8 +66,8 @@ struct NavigationPolicyTests {
       "file:///etc/passwd",
       "javascript:alert(1)",
       "data:text/html,hallo",
-      "blob:https://app.vereins-flow.com/5b0d6b1e",
-      "ftp://app.vereins-flow.com/datei",
+      "blob:https://vereins-flow.app/5b0d6b1e",
+      "ftp://vereins-flow.app/datei",
       "itms-apps://apps.apple.com/app/id1",
       "vereinsflow://dashboard",
     ])
@@ -98,9 +98,9 @@ struct NavigationPolicyTests {
 struct WebOriginTests {
   @Test("Schema, Host und Port – ohne Angabe gilt der übliche Port")
   func parts() throws {
-    let origin = try webOrigin(of: "https://App.Vereins-Flow.com/pfad")
+    let origin = try webOrigin(of: "https://Vereins-Flow.App/pfad")
     #expect(origin.scheme == "https")
-    #expect(origin.host == "app.vereins-flow.com")
+    #expect(origin.host == "vereins-flow.app")
     #expect(origin.port == 443)
     #expect(try webOrigin(of: "http://localhost:3000").port == 3000)
     #expect(try webOrigin(of: "http://localhost").port == 80)
@@ -113,7 +113,7 @@ struct WebOriginTests {
 
   @Test("Der ausdrücklich genannte übliche Port ist dieselbe Herkunft")
   func standardPort() throws {
-    #expect(try webOrigin(of: "https://app.vereins-flow.com") == webOrigin(of: "https://app.vereins-flow.com:443"))
+    #expect(try webOrigin(of: "https://vereins-flow.app") == webOrigin(of: "https://vereins-flow.app:443"))
   }
 
   @Test(

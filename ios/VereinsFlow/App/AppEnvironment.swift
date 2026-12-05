@@ -20,7 +20,7 @@ nonisolated struct AppEnvironment: Equatable, Sendable {
   // Beide Adressen stehen fest im Quelltext und sind gültige Webadressen – deshalb die Ausrufezeichen.
 
   /// Die veröffentlichte App spricht immer mit dem Produktionsserver.
-  static let production = AppEnvironment(startURL: URL(string: "https://app.vereins-flow.com")!)!
+  static let production = AppEnvironment(startURL: URL(string: "https://vereins-flow.app")!)!
   /// Entwicklung: VereinsFlow auf diesem Mac (`Start-VereinsFlow.command`). Der Simulator erreicht den Mac unter `localhost`.
   static let development = AppEnvironment(startURL: URL(string: "http://localhost:3000")!)!
 
