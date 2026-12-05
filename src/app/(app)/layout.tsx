@@ -66,9 +66,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {/* Schmale, dunkle Symbolleiste (Standard) oder breit mit Text; „Persönlich“ (mit Hilfe & Support) bleibt unten erreichbar. */}
           <Sidebar groups={groups} userName={name} />
 
-          <div className="flex min-w-0 flex-col">
+          {/* App-Ansicht: Die Kopfzeile reicht bis unter die Statusleiste (`--safe-top`), ihr Inhalt beginnt darunter; unten hält der
+              Rahmen den Home-Indikator frei (`--safe-bottom`). Im Browser sind beide 0 (siehe globals.css). */}
+          <div className="flex min-w-0 flex-col pb-(--safe-bottom)">
             {/* Kopfzeile wie in der Vorlage „Vertix“ (18.10.2026): ohne eigene Fläche und Linie, die Teile als weiße Pillen. */}
-            <header className="sticky top-0 z-30 flex h-(--app-header-height) items-center gap-2 bg-background/90 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 sm:px-6 xl:px-8 print:hidden">
+            <header className="sticky top-0 z-30 flex h-(--app-header-offset) items-center gap-2 bg-background/90 px-3 pt-(--safe-top) backdrop-blur supports-[backdrop-filter]:bg-background/75 sm:px-6 xl:px-8 print:hidden">
               <MobileNav
                 groups={groups}
                 clubName={ctx.club.name}

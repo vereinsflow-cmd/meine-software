@@ -35,6 +35,11 @@ const BILDER = {
   // q 86) steht auf keiner Seite mehr; bei Bedarf hier wieder eintragen.
   // Kapitel 5 · Helferplanung: der Helferplan des Sommerfests (Neue Schicht, Drucken, Tagesablauf, Eintragen)
   "helferplan-light": { datei: "rechner-helferplanung-hell.png", breiten: [720, 1080, 1440, 2048], q: 86 },
+  // Kapitel 5 am Handy (unter 600 px, seit 29.11.2026; dort wäre die Schrift im Rechnerbild nur 3–4 px groß): derselbe
+  // Helferplan am Smartphone, hell, aus Sicht des Helfers – oben bis knapp unter die erste Schicht (Sommerfest 2026,
+  // Drucken, Tagesablauf „9 von 21“, Schicht Aufbau mit Zeit, Treffpunkt und Verantwortlicher). Kein Logo im Bild.
+  // Gezeigt 288 CSS-Pixel breit (1-, 2- und 3-fach), die App-Schrift also etwa 0,74-fach (16 px → 11,8 px).
+  "handy-helferplan-light": { datei: "handy-schichten-hell.png", aus: [0, 0, 1170, 1950], breiten: [288, 576, 864], q: 86 },
   // Kapitel 6 · großes Telefon (dunkel): Tagesablauf, dann die Schichtliste
   "handy-tagesablauf-dark": { datei: "handy-schichten-dunkel.png", breiten: [390, 585, 780], q: 86 },
   "handy-schichtliste-dark": { datei: "handy-schichten-liste-dunkel.png", breiten: [390, 585, 780], q: 86 },

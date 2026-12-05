@@ -82,6 +82,18 @@ export async function chooseTab(page: Page, name: string): Promise<void> {
 }
 
 /**
+ * Folgt einem Link und prüft, dass die Zieladresse erreicht ist. Im Entwicklungsserver geht ein Seitenwechsel gelegentlich
+ * verloren – etwa wenn der Browser gerade die Verbindung für die Live-Aktualisierung neu aufbaut. Dann wird der Klick wiederholt
+ * (nur solange die Adresse noch nicht stimmt), wie bei `chooseTab`.
+ */
+export async function followLink(page: Page, link: Locator, url: RegExp): Promise<void> {
+  await expect(async () => {
+    if (!url.test(page.url())) await link.click({ timeout: 2_000 });
+    await expect(page).toHaveURL(url, { timeout: 3_000 });
+  }).toPass({ timeout: 15_000 });
+}
+
+/**
  * Öffnet eine Seite und wartet, bis sie interaktiv ist. Im Entwicklungsmodus lädt die erste Anfrage einer Route
  * langsam; setzt man Formularwerte VOR der Hydration, überschreibt React Hook Form sie danach mit den Startwerten.
  */

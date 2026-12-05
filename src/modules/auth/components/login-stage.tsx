@@ -110,6 +110,8 @@ export function LoginStage({ children }: { children: React.ReactNode }) {
         <footer className={styles.foot}>
           <Link href="/impressum">Impressum</Link>
           <Link href="/datenschutzerklaerung">Datenschutz</Link>
+          {/* Öffentliche Anleitung zur Kontolöschung – Google Play verlangt sie ohne Anmeldung erreichbar. */}
+          <Link href="/konto-loeschen">Konto löschen</Link>
         </footer>
       </div>
     </StageScene>

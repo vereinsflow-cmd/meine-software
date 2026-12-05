@@ -387,8 +387,15 @@
     },
     { passive: true },
   );
-  // nach dem Messen auch die Schwellen des Telefons (seine Lage hängt am Layout, nicht nur am Scrollstand)
+  // nach dem Messen auch die Schwellen des Telefons (seine Lage hängt am Layout, nicht nur am Scrollstand). Hat
+  // „Bewegung reduzieren“ schon gewirkt, ehe sein Ereignis kam (Chromium legt mitunter zuerst das neue Layout an und
+  // meldet die Größe hier), erst umschalten – mit der Lage von vorher; neu gemessen hätte umschalten nichts mehr zu
+  // verschieben, die Leseposition spränge um die eingeklappte Strecke (seit 29.11.2026).
   const neuMessen = () => {
+    if (an() !== aktiv) {
+      umschalten();
+      return;
+    }
     messen();
     tfPruefen();
     anfordern();

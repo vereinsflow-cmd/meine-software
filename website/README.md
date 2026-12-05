@@ -12,23 +12,25 @@ Die Website liegt als Ordner `website/` im VereinsFlow-Repository, neben der Anw
 Werkzeuge und Prüfungen: Die Anwendung ignoriert `website/` (Prettier, ESLint, Docker, CI), die Website prüft sich selbst
 (`node tools/check-site.mjs`, in der CI als `website.yml`).
 
-> **Stand:** Die Seite ist **noch nicht veröffentlicht**. Alle Angaben sind eingetragen (siehe unten). Auf dem Branch
-> `website-pro` läuft der Umbau auf die Pro-Gestaltung: Grundgerüst in der Endlage fertig (16.11.2026), die neuen
-> Bewegungen (Explosion, Aussage, Metall-Zahlen, großes Telefon) folgen.
+> **Stand:** Die Seite ist **seit 26.11.2026 live** unter `https://vereins-flow.com`, in der Gestaltung „Pro“ mit allen
+> Bewegungen (Explosion, Aussage, Metall-Zahlen, großes Telefon). Hochgeladen wird das Paket `upload/vereinsflow-website.zip`
+> mit dem Helfer `upload/entpacken.php` (siehe „Veröffentlichen“). Was sich am 29.11.2026 geändert hat, steht kurz unter
+> „Verbesserungen vom 29.11.2026“ (Gestaltung und Bewegung). Die Punkte unter „Vor der Veröffentlichung“ gelten weiter für
+> den Betrieb; welche davon bei IONOS erledigt sind, ist hier nicht vermerkt.
 
 ## Inhalt
 
 | Datei / Ordner                        | Zweck                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `index.html`                          | Startseite in elf Kapiteln: Einstieg „Ihr Verein in einer App.“, Ausgangslage, die Geräte von heute, Funktionen, Helferplanung, Unterwegs, Finanzen, Sicherheit, So starten Sie, Fragen, Kontakt (mit der Anmeldung „Beim Start benachrichtigen“) – siehe „Gestaltung und Bewegung“ |
-| `ueber-uns.html`                      | Über uns: „Mission & Leitbild“ und „Wer wir sind“, verlinkt in der Fußzeile                 |
+| `ueber-uns.html`                      | Über uns: „Mission & Leitbild“ und „Wer wir sind“, verlinkt in der Fußzeile; Vorschau beim Teilen (Open Graph, Twitter) wie die Startseite, mit eigener Adresse und eigenem Titel |
 | `impressum.html`, `datenschutz.html`  | Rechtstexte (ausgefüllt, Stand 26.09.2026)                                                 |
 | `404.html`                            | Fehlerseite                                                                                 |
 | `assets/css/site.css`                 | Die ganze Gestaltung, eine Datei für alle Seiten; Farben, Schrift, Abstände und Kurven als Variablen oben in `:root`, das Inhaltsverzeichnis im Kopfkommentar. Laptop und Telefon stehen darin **wörtlich** wie im Stand `c112a20` (zwischen den Markern `@@geraete-…`, Keyframes am Dateiende) |
 | `assets/js/frueh.js`                  | Nur Startseite: setzt `html.js` vor dem ersten Zeichnen – die Strecken der gepinnten Bühnen haben dann schon ihre Höhe, wenn der Browser die Scrollposition wiederherstellt (keine Verschiebung) |
 | `assets/js/bewegung.js`               | Nur Startseite: startet die selbstlaufende Explosion (Schwellen 20 / 4 px, vor- und rückwärts, umkehrbar), meldet „zerlegt in Ruhe“ (`.ist-zerlegt`, nur dann heben sich die Ebenen mit der Maus heraus) und begleitet die Bewegung beim Scrollen (die Bewegung selbst steht in `site.css`): Bilder vorab dekodieren, `will-change` nur nahe am Fenster, Rückfall für Browser ohne scroll-driven animations (`currentTime` je Bild), Leseposition beim Umschalten von „Bewegung anhalten“ bzw. „Bewegung reduzieren“ halten |
-| `assets/js/funktionen.js`             | Nur Startseite: Kapitel 4 „Funktionen“ als Reiter (WAI-ARIA Tabs, automatische Aktivierung): Klick, Pfeiltasten mit Umlauf, Pos1/Ende; nur der gewählte Reiter ist mit Tab erreichbar, danach sein Feld; die übrigen Felder sind `inert`. Überblenden in `site.css` (Abschnitt 17), bei „Bewegung reduzieren“ und „Bewegung anhalten“ sofortiger Wechsel. Ohne Skript stehen alle dreizehn Felder untereinander |
-| `assets/js/site.js`                   | Alle Seiten: Menü (unter 900 px, mit `inert`, Esc, Fokus zurück), aktiver Abschnitt in Kopfleiste und Menü (`aria-current`), Einblenden (`.erscheint`), Frage per Sprungmarke öffnen, E-Mail-Adresse kopieren, Schalter „Bewegung anhalten“ (`html.ist-ruhig`, Ereignis `vf:ruhe`); dazu wörtlich der Start der Geräte-Bewegung (Zeilen 107–140 aus `c112a20`). Ohne Skript bleibt alles nutzbar |
+| `assets/js/funktionen.js`             | Nur Startseite: Kapitel 4 „Funktionen“ als Reiter (WAI-ARIA Tabs, automatische Aktivierung): Klick, Pfeiltasten mit Umlauf, Pos1/Ende; nur der gewählte Reiter ist mit Tab erreichbar, danach sein Feld; die übrigen Felder sind `inert`. Überblenden in `site.css` (Abschnitt 17), bei „Bewegung reduzieren“ und „Bewegung anhalten“ sofortiger Wechsel. Bilder der nicht gewählten Felder lädt es erst beim Wählen (seit 29.11.2026; vorgeladen beim Überfahren oder Fokus des Reiters, gewechselt wird nach dem Dekodieren, höchstens 300 ms). Ohne Skript stehen alle dreizehn Felder untereinander, mit allen Bildern |
+| `assets/js/site.js`                   | Alle Seiten: Menü (unter 900 px, mit `inert`, Esc, Fokus zurück), aktiver Abschnitt in Kopfleiste und Menü (`aria-current`), Einblenden (`.erscheint`), Frage per Sprungmarke öffnen (eine beschädigte Sprungmarke wird ignoriert), E-Mail-Adresse kopieren, Schalter „Bewegung anhalten“ (`html.ist-ruhig`, Ereignis `vf:ruhe`); dazu wörtlich der Start der Geräte-Bewegung (Zeilen 107–140 aus `c112a20`). Ohne Skript bleibt alles nutzbar |
 | `assets/img/app/`                     | Aufnahmen der Anwendung: in den Geräten von heute die hellen Bilder vom 22.10.2026 (`…-light-…`, `tools/capture-screenshots.mjs`), dazu die Bilder der Pro-Gestaltung aus den Original-Aufnahmen vom 16.11.2026 (Ebenen der Explosion, Helferplan, dunkle Telefonbilder; `tools/bilder-pro.mjs`) – je Bild die Breiten, die die Seite zeigt (siehe „Hinweise zu den Aufnahmen“) |
 | `assets/img/`, `assets/brand/`        | Logo (Seite, `logo.svg`), Logo für die Bestätigungs-E-Mail (`logo-mail.png`, `@2x`), Logo-Vorlagen (Presse, Präsentationen) und Vorschaubild `og-image.png` – alles aus dem Logo-Paket (siehe „Logo“) |
 | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest` | Symbole für Browser-Tab, Lesezeichen und Startbildschirm (aus dem Logo-Paket); das Web-Manifest nennt Name und Symbole |
@@ -118,7 +120,7 @@ Der Ordner (ohne `tools/`, `upload/`, `README.md`, `Vorschau-starten.cmd` und `V
   Darum nie Stildatei oder Skripte vom Webspace zurück in den Ordner kopieren.
   Wurden `assets/css/site.css` oder die Skripte in `assets/js/` geändert, vorher die Versionsnummer an ihren Links in allen
   HTML-Dateien und in `newsletter.php` (`VF_STYLESHEET`, `VF_SKRIPT`) erhöhen (`?v=` mit dem Datum und einer laufenden
-  Nummer, derzeit `?v=2026112906` an der Stildatei und an `bewegung.js`, `?v=2026112805` an `funktionen.js`, `?v=2026111602` an `site.js`, `?v=20260927-2` an `frueh.js`; Module, die andere
+  Nummer, derzeit `?v=2026112907` an der Stildatei, an `bewegung.js`, `funktionen.js` und `site.js`, `?v=20260927-2` an `frueh.js`; Module, die andere
   Module importieren, tragen die Nummer auch dort). Sonst liefern Browser und der Zwischenspeicher von
   IONOS bis zu einen Tag lang die alte Datei aus (sie dürfen CSS und JS einen Tag lang zwischenspeichern, siehe `.htaccess`).
   HTML-Seiten fragt der Browser dagegen bei jedem Aufruf nach (`Cache-Control: no-cache`, unverändert kommt nur „304“) –
@@ -153,7 +155,7 @@ fehlt Edge, nimmt `capture-screenshots.mjs` das Chromium von Playwright).
 | `node tools/paket-bauen.mjs`               | Baut `upload/vereinsflow-website.zip` für den Webspace Explorer (Stildatei und Skripte ohne Kommentare; ohne Abhängigkeiten) |
 | `node tools/hochladen.mjs <Server> <Benutzer>` | Lädt die Website per SFTP nach `/public` – dieselben Dateien wie das Paket, die Stildatei ebenso bereinigt (Passwort wird im Terminal abgefragt, auf dem Server wird nichts gelöscht) |
 | `node tools/demo-vorbereiten.mjs`          | Füllt den Demo-Verein der Aufnahme-Datenbank `vf_website` für die Bilder auf (siehe unten); `--entfernen` nimmt alles wieder heraus. Arbeitet mit keiner anderen Datenbank |
-| `node tools/bilder-pro.mjs`                | Erzeugt die Bilder der Pro-Gestaltung (Ebenen der Explosion, Helferplan, dunkle Telefonbilder) als WebP in den Breiten der Seite aus den Original-Aufnahmen (PNG) des Entwurfs `apple-pro/_bilder` (`--quelle`, `VF_BILDER`); Ausschnitte der Ebenen wie im Entwurf 02; `--nur <Name>`, `--pruefen` |
+| `node tools/bilder-pro.mjs`                | Erzeugt die Bilder der Pro-Gestaltung (Ebenen der Explosion, Helferplan, am Handy seit 29.11.2026 der Helferplan als helle Telefon-Aufnahme `handy-helferplan-light`, dunkle Telefonbilder) als WebP in den Breiten der Seite aus den Original-Aufnahmen (PNG) des Entwurfs `apple-pro/_bilder` (`--quelle`, `VF_BILDER`); Ausschnitte der Ebenen wie im Entwurf 02; `--nur <Name>`, `--pruefen` |
 | `node tools/capture-screenshots.mjs`       | Nimmt die Anwendungsbilder neu auf (Demo-App muss laufen: `npm run dev:all` oder eine zweite Instanz, siehe unten, mit `VF_APP_URL`; Demo vorbereitet; `--only dashboard`; Bilder, die die Seite nicht zeigt, nur mit `--only <Name>`; `--scheme dark` nimmt dunkel auf, wird derzeit nicht verwendet). Die Seite zeigt davon seit 16.11.2026 nur noch `dashboard`, `phone-schichten` (182–624) und `laptop-finanzen-uebersicht` in den Geräten |
 | `node tools/make-logo-assets.mjs <Logo-Paket>` | Übernimmt Logo-Dateien, Favicons, Vorschaubild und Mail-Logo aus dem Logo-Paket (Ordner `02-website`) und prüft Bildgrößen und die `width`/`height` der Logo-`<img>` (siehe „Logo“); `--pruefen` nur prüfen; ohne Abhängigkeiten |
 | `node tools/make-og-image.mjs <ziel.png>`  | Erzeugt eine zweite Fassung des Vorschaubilds mit den beiden Telefonen (`tools/og-template.html`, mit `site.css`, dem Logo und den Telefonbildern); `--ersetzen` statt eines Ziels ersetzt `assets/img/og-image.png` aus dem Logo-Paket. Braucht `phone-dashboard` und `phone-helferplanung`, die die Seite seit 16.11.2026 nicht mehr zeigt – vorher mit `capture-screenshots.mjs --only …` erzeugen; die Vorlage nutzt noch Klassen der Gestaltung B4 |
@@ -161,9 +163,9 @@ fehlt Edge, nimmt `capture-screenshots.mjs` das Chromium von Playwright).
 | `node tools/geraete-css.mjs [--pruefen]`   | Setzt Laptop und Telefon **wörtlich** aus dem Stand `c112a20` in `assets/css/site.css` ein (sieben Bereiche zwischen den Markern `@@geraete-…`, Keyframes am Dateiende); `--pruefen` prüft nur. Die Bewegung der Geräte bleibt so unverändert, die Gestaltung legt nur die Hüllen `.geraet`, `.pose` und `.k03-buehne` fest |
 | `node tools/geraete-pruefen.mjs`           | Prüft, dass Laptop und Telefon sich wie in `c112a20` bewegen: Bereiche und 51 Keyframes wörtlich, 162 Transformwerte gleich, keine eigene Regel bewegt die Geräte, kein Skript in `assets/js/` bewegt sie (außer den wörtlichen Zeilen 107–140 in `site.js`), Markup der Geräte gleich, dazu die Matrizen zur Laufzeit in Chromium und WebKit (Kapitel 3: Laptop und Telefon, Kapitel 7: Laptop der Finanzen; Playwright aus dem Hauptordner) |
 | `node tools/geraete-standbild.mjs`         | (Seit 16.11.2026 nicht mehr auf der Seite.) Rendert das Schlussbild des früheren Finales aus dem Markup der Startseite und der wörtlichen Gerätebewegung: Laptop zugeklappt bei 1,08 s, Telefon in der Endlage mit ausgeschaltetem Bildschirm, durchsichtiger Hintergrund, WebP mit Alpha in 720, 1080 und 1440 px (jede Breite eigens gezeichnet); meldet die Lage des Zeichens auf dem Deckel in Prozent (für `.zeichen-ziel`/`.zeichen-licht` in `site.css`). `--vorschau <Ordner>` schreibt nur PNG-Bilder |
-| `node tools/kopf-fuss-pruefen.mjs`         | Prüft, dass Kopfleiste und Fußzeile auf allen fünf Seiten gleich sind (bis auf Pfade, `data-navi`/`data-kapitel` und den Schalter „Bewegung anhalten“ der Startseite), die Symbole dafür in jeder Seite stehen und im Markup von `newsletter.php` kein Hochkomma steht |
+| `node tools/kopf-fuss-pruefen.mjs`         | Prüft, dass Kopfleiste und Fußzeile auf allen fünf Seiten gleich sind (bis auf Pfade, `data-navi`/`data-kapitel` und die Schalter „Bewegung anhalten“ der Startseite – dort muss es genau zwei geben, unten im Menü und in der Fußzeile, mit gleichem Markup, auf den übrigen Seiten keinen), die Symbole dafür in jeder Seite stehen, im Markup von `newsletter.php` kein Hochkomma steht und in `404.html` jeder interne Verweis mit „/“ beginnt (seit 29.11.2026; die Fehlerseite kommt unter beliebigen Adressen) |
 | `node tools/fahrt-messen.mjs`              | Misst, wie flüssig die gepinnten Bühnen laufen (Explosion in Kapitel 1, großes Telefon in Kapitel 6; `--strecke explosion\|telefon\|beide`): Chrome (headless mit GPU, Spur über CDP; der Energiesparmodus von Chrome ist im Messprofil aus, sonst 30 Bilder/s im Akkubetrieb unter 20 %) und WebKit, kalter und warmer Zwischenspeicher. Explosion (selbstlaufend): ein kleiner Anstoß mit dem Mausrad, dann die gezeigten Bilder, bis der Ablauf fertig ist (`anstoss`, rückwärts `anstoss-zurueck`, mit Weiterscrollen `anstoss-weiter`). Telefon (selbstlaufend seit 29.11.2026): Mausrad wie ein Trackpad und schnell, Gesten des Browsers (`geste`, `geste-schnell`) und rückwärts (`trackpad-zurueck`, `schnell-zurueck`), je von kurz bevor sein Raum ins Fenster tritt bis hinter das Lösen der Bühne – unterwegs läuft es von selbst ab, gemessen wird, bis der Ablauf fertig ist. Tabellen: gezeigte Bilder und Lücken > 16,7 / 33 / 100 ms, verpasste Bilder je Abschnitt (Phasen wie die Keyframes, nach der Zeit des Ablaufs) und je Ursache, Hauptthread je Bild (BeginMainFrame, PrePaint), Long Animation Frames, Rasterung, Dekodierung, Pipeline-Kompilierung im GPU-Prozess, Ebenen mit Gründen, Neuzeichnen und Neurastern nach einem ersten Durchgang (Explosion: auch nach dem Ende des Ablaufs), Animationen der Bühnen außerhalb des Compositors. Die Gegenprobe `ohnebewegung` lässt in der Explosion statt ihrer einen winzigen Taktgeber gleicher Dauer laufen (sonst zeichnete der Browser nach dem Anstoß nichts). `--gegenprobe a,b` (Liste: `--gegenproben`) misst zusätzlich mit abgeschalteter Wirkung, nur im eingebauten Server; weitere Schalter (`--browser`, `--fenster 1280x740@2`, `--runden`, `--json`, `--trace`) im Kopfkommentar |
-| `node tools/b4-pruefen.mjs [schnell]`      | Browserprüfung der Startseite in Chromium, WebKit und „ohne scroll-driven Animationen“, mit und ohne „Bewegung reduzieren“, 320 bis 1920 px: Konsole und CSP, seitliches Scrollen, Text im Fenster bzw. Kasten (je Zeile, auch auf den Unterseiten und in Zwischenstufen der Bewegung), je Kapitel genau ein passender Eintrag mit `aria-current` in der Kopfleiste, Geräte in Ruhe, CLS, eine h1; die selbstlaufende Explosion (oben zerlegt mit Beschriftung, nach kleinem Scrollen nach 1 s dazwischen und im Gleichschritt, danach zusammengesetzt, gelöst hinter der kurzen Strecke, oben rückwärts wieder zerlegt, Richtungswechsel mitten im Ablauf ohne Sprung, Laden mitten auf der Seite sofort zusammengesetzt, Bühne klebt unter der Kopfleiste); das selbstlaufende Telefon, Rechner und Handy (vor der Schwelle gedreht, über ihr läuft es von selbst: nach 0,7 s dazwischen und im Gleichschritt, je Bild mitgeschrieben: Glocke erst, wenn es fast gerade steht, nie über dem Text; danach gerade mit Schichtliste und Glocke, Dauer 2,2–2,6 s; am Rechner kurz gepinnt und dahinter gelöst; Hysterese zwischen den Schwellen; fast ganz unter dem Fensterrand rückwärts und beim nächsten Hinscrollen erneut; Sprünge und Laden unterhalb gleich am Ziel, `#unterwegs` läuft kurz nach dem Laden ab, wenn das Telefon dort zur Hälfte im Fenster steht); die Bewegung beim Scrollen an mehreren Stellen jeder Zeitleiste (Wörter der Aussage hellen nacheinander auf; Metall-„13“ neigt sich); Endlage und eingeklappte Strecken bei „Bewegung reduzieren“ und ohne JavaScript (ohne JavaScript dazu Kapitel 4 ohne Reiter, alle 13 Felder sichtbar); die Reiter in Kapitel 4 je Browser in 320, 390 und 1440 px (13 Reiter und 13 Felder, ARIA-Verweise und `aria-orientation`, genau ein gewählter Reiter mit `tabindex` 0 und genau sein Feld sichtbar, die übrigen `inert`; jeder Bereich per Klick ohne Überlauf; Pfeiltasten mit Umlauf, Pos1/Ende, sichtbarer Fokus, Tab ins Feld und zurück; Überblenden mit Bewegung, sofortiger Wechsel bei „Bewegung anhalten“ und „Bewegung reduzieren“); „Bewegung anhalten“ und „Bewegung reduzieren“ zur Laufzeit an mehreren Stellen ohne Sprung; dazu die Größe aller Skripte in `assets/js/` und der Stildatei im Paket (über dem Ziel ein Fehler) |
+| `node tools/b4-pruefen.mjs [schnell]`      | Browserprüfung der Startseite in Chromium, WebKit und „ohne scroll-driven Animationen“, mit und ohne „Bewegung reduzieren“, 320 bis 1920 px: Konsole und CSP, seitliches Scrollen, Text im Fenster bzw. Kasten (je Zeile, auch auf den Unterseiten und in Zwischenstufen der Bewegung), je Kapitel genau ein passender Eintrag mit `aria-current` in der Kopfleiste, Geräte in Ruhe, CLS, eine h1; die selbstlaufende Explosion (oben zerlegt mit Beschriftung, nach kleinem Scrollen nach 1 s dazwischen und im Gleichschritt, danach zusammengesetzt, gelöst hinter der kurzen Strecke, oben rückwärts wieder zerlegt, Richtungswechsel mitten im Ablauf ohne Sprung, Laden mitten auf der Seite sofort zusammengesetzt, Bühne klebt unter der Kopfleiste); das selbstlaufende Telefon, Rechner und Handy (vor der Schwelle gedreht, über ihr läuft es von selbst: nach 0,7 s dazwischen und im Gleichschritt, je Bild mitgeschrieben: Glocke erst, wenn es fast gerade steht, nie über dem Text; danach gerade mit Schichtliste und Glocke, Dauer 2,2–2,6 s; am Rechner kurz gepinnt und dahinter gelöst; Hysterese zwischen den Schwellen; fast ganz unter dem Fensterrand rückwärts und beim nächsten Hinscrollen erneut; Sprünge und Laden unterhalb gleich am Ziel, `#unterwegs` läuft kurz nach dem Laden ab, wenn das Telefon dort zur Hälfte im Fenster steht); die Bewegung beim Scrollen an mehreren Stellen jeder Zeitleiste (Wörter der Aussage hellen nacheinander auf; Metall-„13“ neigt sich); Endlage und eingeklappte Strecken bei „Bewegung reduzieren“ und ohne JavaScript (ohne JavaScript dazu Kapitel 4 ohne Reiter, alle 13 Felder sichtbar); die Reiter in Kapitel 4 je Browser in 320, 390 und 1440 px (13 Reiter und 13 Felder, ARIA-Verweise und `aria-orientation`, genau ein gewählter Reiter mit `tabindex` 0 und genau sein Feld sichtbar, die übrigen `inert`; jeder Bereich per Klick ohne Überlauf; Pfeiltasten mit Umlauf, Pos1/Ende, sichtbarer Fokus, Tab ins Feld und zurück; Überblenden mit Bewegung, sofortiger Wechsel bei „Bewegung anhalten“ und „Bewegung reduzieren“); „Bewegung anhalten“ (Schalter in der Fußzeile; danach zeigen alle Schalter, auch der im Menü, denselben Zustand) und „Bewegung reduzieren“ zur Laufzeit an mehreren Stellen ohne Sprung; dazu die Größe aller Skripte in `assets/js/` und der Stildatei im Paket (über dem Ziel ein Fehler) |
 
 Hinweise zu den Aufnahmen:
 
@@ -219,8 +221,10 @@ Hinweise zu den Aufnahmen:
   - Die Bilder der Pro-Gestaltung kommen aus den Original-Aufnahmen des Entwurfs `apple-pro/_bilder` vom 16.11.2026
     (Seed-Daten ohne `demo-vorbereiten.mjs`: 24 Mitglieder, „Sommerfest 2026“ am 28.11.2026, „9 von 21 Plätzen besetzt“;
     Namen wie unten nur im Bild ersetzt), erzeugt mit `tools/bilder-pro.mjs`: die fünf Ebenen und die Grundplatte der
-    Explosion (`ebene-*-light`, `uebersicht-light`), der Helferplan (Kapitel 5) und die dunklen Telefonbilder
-    (`handy-tagesablauf-dark`, `handy-schichtliste-dark`, Kapitel 6). Lossy WebP (Qualität 82 bzw. 86), leicht
+    Explosion (`ebene-*-light`, `uebersicht-light`), der Helferplan (Kapitel 5; unter 600 px seit 29.11.2026 dieselbe
+    Seite am Smartphone, hell, aus Sicht des Helfers, oben bis unter die erste Schicht: `handy-helferplan-light` aus
+    `handy-schichten-hell.png`, 288/576/864 px, ohne Logo im Bild) und die dunklen Telefonbilder
+    (`handy-tagesablauf-dark`, `handy-schichtliste-dark`, Kapitel 6; dieselbe Seite wie am Handy in Kapitel 5, dunkel). Lossy WebP (Qualität 82 bzw. 86), leicht
     nachgeschärft. Die Schichtkarte (`schichtkarte-light`, bis 28.11.2026 die große Kachel in Kapitel 4) steht auf keiner
     Seite mehr; ihre drei Dateien sind am 28.11.2026 aus dem Ordner genommen (im Git-Verlauf vorhanden, in
     `tools/bilder-pro.mjs` als Kommentar wieder eintragbar).
@@ -256,7 +260,7 @@ Hinweise zu den Aufnahmen:
 - Nach neuen Aufnahmen nachziehen: (1) die Zahlen im Text mit den Bildern abgleichen (Kontostand „13.944,47 €“ neben dem
   Finanz-Laptop, „Sommerfest 2026“ und „21 Plätze“ in Kapitel 5 und am großen Telefon, Glockenfeld in Kapitel 6) und die
   Alt-Texte; (2) ändert sich der Helferplan, die Lage der drei Marken darauf (`.bp-1` bis `.bp-3` in `site.css`, Prozent
-  der Aufnahme); ändern sich die Ausschnitte der Ebenen, stimmen die Beschriftungen der Explosion trotzdem (sie hängen
+  der Aufnahme; für die Telefon-Aufnahme unter 600 px eine eigene Lage im Block `@media (max-width: 599px)`); ändern sich die Ausschnitte der Ebenen, stimmen die Beschriftungen der Explosion trotzdem (sie hängen
   nur an der Geometrie); (2a) zeigen die Bilder Fotos der Abteilungen, deren Fotografen in `THIRD-PARTY-NOTICES.md`
   nennen; (3) `width`/`height`, wenn sich ein Ausschnitt geändert hat; (4) an allen Bild-Links in `index.html` `?v=`
   erhöhen: Browser dürfen Bilder 7 Tage zwischenspeichern (siehe `.htaccess`) und zeigen unter gleicher Adresse sonst
@@ -402,22 +406,32 @@ der Beispiel-Verein TSV Musterstadt 1898 e.V.; die 21 Plätze sind ausdrücklich
 
 | Kap. | Anker | Inhalt | Bewegung beim Scrollen → Endlage |
 | --- | --- | --- | --- |
-| 1 Einstieg | `#top` | h1 „Ihr Verein in einer App.“; die App als sechs Glas-Ebenen aus echten Aufnahmen (01 Mitglieder, 02 Termine, 03 Helferschichten, 04 Finanzen, 05 Nachrichten, 06 Übersicht – beschriftet, am Handy als Legende), die sich zum Laptop `.rechner` zusammensetzen; „Alles greift ineinander.“; darunter „Demo anfragen“, „Beim Start benachrichtigen“ und der Hinweis auf die Demodaten | selbstlaufend (seit 26.11.2026): oben zerlegt; sobald man ein kleines Stück scrollt, läuft der Zusammenbau von selbst ab (2,5 s: Beschriftung aus, Ebenen fahren zusammen – isometrisch → frontal –, Laptop entsteht, „Alles greift ineinander.“ erscheint), ganz oben wieder rückwärts auseinander; die Bühne klebt dabei eine halbe Fensterhöhe lang unter der Kopfleiste → zusammengesetzt. Zerlegt in Ruhe, mit Maus und ab 900 px (seit 28.11.2026): Zeiger auf einer Ebene oder ihrer Beschriftung hebt sie heraus, die Ebenen darüber rücken nach oben, die übrigen werden dunkler (`site.css` Abschnitt 17, „Herausheben“) |
+| 1 Einstieg | `#top` | h1 „Ihr Verein in einer App.“, darunter „Vereinsverwaltung mit Helferplanung – für Vorstand, Abteilungen und Helfer.“ (wie im Fuß) und die Knöpfe „Demo anfragen“ und „Beim Start benachrichtigen“ (seit 29.11.2026 oben im Kopf statt unter der Bühne: in jeder Fenstergröße im ersten Bildschirm; am Rechner nebeneinander, in Fenstern bis 780 px Höhe kompakter, 44 px; am Handy untereinander, höchstens 320 px breit; der Kopf liegt über der Szene, Stapel, Beschriftung, Treffer-Flächen und Herausheben verdecken sie nie); die App als sechs Glas-Ebenen aus echten Aufnahmen (01 Mitglieder, 02 Termine, 03 Helferschichten, 04 Finanzen, 05 Nachrichten, 06 Übersicht – beschriftet, am Handy als Legende), die sich zum Laptop `.rechner` zusammensetzen; „Alles greift ineinander.“; unter der Bühne der Hinweis auf die Demodaten | selbstlaufend (seit 26.11.2026): oben zerlegt; sobald man ein kleines Stück scrollt, läuft der Zusammenbau von selbst ab (2,5 s: Beschriftung aus, Ebenen fahren zusammen – isometrisch → frontal –, Laptop entsteht, „Alles greift ineinander.“ erscheint), ganz oben wieder rückwärts auseinander; die Bühne klebt dabei eine halbe Fensterhöhe lang unter der Kopfleiste → zusammengesetzt. Unter 900 px (seit 29.11.2026) steht der Laptop zusammengesetzt höchstens etwa 53 px unter den Knöpfen und 24 px über „Alles greift ineinander.“ (vorher blieb bei 390 × 844 eine Lücke von 233 px), siehe „Bewegung“. Zerlegt in Ruhe, mit Maus und ab 900 px (seit 28.11.2026): Zeiger auf einer Ebene oder ihrer Beschriftung hebt sie heraus, die Ebenen darüber rücken nach oben, die übrigen werden dunkler (`site.css` Abschnitt 17, „Herausheben“) |
 | 2 Ausgangslage | `#ausgangslage` | „Vereinsarbeit ist Ehrenamt. Die Verwaltung sollte es nicht schwerer machen. Aus Listen, Chats und Rundmails …“ als große Aussage | Wörter (`.aw`) hellen auf → alle hell |
 | 3 Die Geräte von heute | (Tafel `#im-detail`) | „Bringt Vereinsarbeit in Fluss.“, Laptop und Telefon wörtlich (drehen sich ins Bild, sobald sie zur Hälfte sichtbar sind, dann ihre Pose −17° bzw. −24°), drei Aussagen, Tafel „Zahlen, die dem Vorstand helfen“ | wie bisher (CSS-Animationen, `site.js`) |
 | 4 Funktionen | `#funktionen` | Metall-„13“, „Bereiche, die zusammenarbeiten.“; seit 28.11.2026 „Nahaufnahme“ (Variante 3 der Entwürfe vom 28.11.2026): links die 13 Bereiche als Pillen (Reiter), rechts eine Bühne aus Glas mit Name, Zeile und Aufnahme, Ausschnitt oder Symbol des gewählten Bereichs; am Handy alle Pillen umbrochen über der Bühne; ohne Skript alle dreizehn Felder untereinander (`assets/js/funktionen.js`) | Neigung und Glanz der Zahl → ruhig; beim Wählen blendet das Feld über (0,4–0,6 s, ganze Aufnahmen setzen sich leicht vergrößert → Normalgröße) → bei „Bewegung reduzieren“ / „Bewegung anhalten“ sofortiger Wechsel |
-| 5 Helferplanung | `#helferschichten` | Metall-„21“ „Plätze beim Sommerfest.“ (Beispiel aus der Demo), der Helferplan mit drei Marken (Neue Schicht, Eintragen, Drucken), drei Schritte | wie Kapitel 4 |
+| 5 Helferplanung | `#helferschichten` | Metall-„21“ „Plätze beim Sommerfest.“ (Beispiel aus der Demo), der Helferplan mit drei Marken (Neue Schicht, Eintragen, Drucken; unter 600 px seit 29.11.2026 derselbe Helferplan am Smartphone in einem schlichten Rahmen, 300 px breit, App-Schrift etwa 11–12 px statt 3–4 px, die Marken dort auf Schicht, Tagesablauf und Drucken), drei Schritte, darunter die Knopfzeile „Demo anfragen ›“ · „Beim Start benachrichtigen ›“ (siehe unten) | wie Kapitel 4 |
 | 6 Unterwegs | `#unterwegs` | großes Telefon `.telefon` mit dunklen Aufnahmen, „Ein Tipp. Eingetragen.“ und der Text von heute, das aufgeklappte Feld der Glocke (eine Benachrichtigung **in** VereinsFlow, keine Mitteilung des Telefons); Metall-„24“ „Stunden vorher: die Erinnerung.“ mit dem Hinweis auf Glocke und E-Mail | läuft von selbst ab (2,4 s), sobald das Telefon zur Hälfte im Fenster ist: Telefon richtet sich auf, Bildschirm wechselt zur Schichtliste, dann klappt das Feld der Glocke auf; fast ganz unter dem Fensterrand rückwärts; am Rechner kurz gepinnt (Bühne + 50 vh), am Handy ohne Pinnen |
-| 7 Finanzen | `#finanzen` | Laptop der Finanzen wörtlich (dreht sich ins Bild, steht frontal), Text, Kontostand, vier Punkte | wie bisher |
-| 8 Sicherheit | `#sicherheit`, `#rollen` | „Mitgliederdaten verdienen mehr als einen Passwortschutz.“, Datenblatt (vier Punkte), Metall-„5“ mit den fünf Rollen und ihrer Reichweite, „Mehr dazu“ | wie Kapitel 4 |
+| 7 Finanzen | `#finanzen` | Laptop der Finanzen wörtlich (dreht sich ins Bild, steht frontal), Text, Kontostand, vier Punkte; darunter die Knopfzeile | wie bisher |
+| 8 Sicherheit | `#sicherheit`, `#rollen` | „Mitgliederdaten verdienen mehr als einen Passwortschutz.“, Datenblatt (vier Punkte), Metall-„5“ mit den fünf Rollen und ihrer Reichweite, „Mehr dazu“; darunter die Knopfzeile | wie Kapitel 4 |
 | 9 So starten Sie | `#ablauf` | Metall-„3“ „Schritte bis zur ersten Einladung.“ und die drei Schritte | wie Kapitel 4 |
 | 10 Fragen | `#faq` (`#ausprobieren`) | fünf Fragen; eine Sprungmarke öffnet die Frage (`site.js`) | – |
-| 11 Kontakt | `#kontakt`, `#benachrichtigen` | „Eine Demo für Ihren Verein.“, Demo-Knopf (E-Mail, vorausgefüllt), Anruf, Adresse kopieren; darunter die Anmeldung „Beim Start benachrichtigt werden“ | – |
+| 11 Kontakt | `#kontakt`, `#benachrichtigen` | „Eine Demo für Ihren Verein.“, Demo-Knopf „Demo per E-Mail anfragen“ (E-Mail, vorausgefüllt; seit 29.11.2026 sagt er, dass er das E-Mail-Programm öffnet), Anruf, Adresse kopieren; darunter die Anmeldung „Beim Start benachrichtigt werden“ | – |
 
 **Kopfleiste:** eine Glasleiste über die ganze Breite (`backdrop-filter`), Marke, die Links „Helferplanung“ (Kapitel 5–6),
 „Funktionen“ (4), „Finanzen“ (7), „Sicherheit“ (8), „Fragen“ (9–10) und die Pille „Demo anfragen“ (11); die Marke steht für
 1–3. Das Kapitel unter der Mitte des Fensters (Band bei 45 %) markiert seinen Eintrag mit `aria-current` (`data-navi` ↔
-`data-kapitel`, `site.js`). Unter 900 px Marke, „Demo“ und Menüknopf; das Menü bedeckt das Fenster. **Fußzeile:** Marke,
+`data-kapitel`, `site.js`). Unter 900 px Marke, „Demo“ und Menüknopf; das Menü bedeckt das Fenster, unten darin die Knöpfe
+„Demo anfragen“ und „Beim Start benachrichtigen“, die Telefonnummer und – seit 29.11.2026, nur auf der Startseite wie in
+der Fußzeile – der Schalter „Bewegung anhalten“ (ruhige Glas-Pille, 44 px; `site.js` hält alle `[data-ruhe-knopf]` gleich:
+`aria-pressed` und Text wechseln zusammen, das Menü bleibt dabei offen). **Knopfzeilen** (seit 29.11.2026): Am Ende von
+Kapitel 5, 7 und 8 steht je eine ruhige, zentrierte Zeile mit zwei Textlinks in Himmelblau samt Pfeil (`#i-chevron-right`),
+„Demo anfragen“ → `#kontakt` und „Beim Start benachrichtigen“ → `#benachrichtigen`, ohne Satz davor (`.weiter-links` in
+`site.css` Abschnitt 3: Tippfläche 44 px, sichtbarer Fokus, unter 520 px untereinander; Abstand 36–56 px zum Inhalt
+davor). In Kapitel 7 steht die Zeile im Raster direkt unter dem Hinweis „Beispiel-Verein …“ und ab 1024 px linksbündig in
+der Textspalte neben dem Laptop (`.k07-weiter`, Abschnitt 11) – nicht erst unter der fensterhohen Bühne, sonst lägen am
+Rechner 150–240 px Leere davor; passt sie nicht in die Spalte (bis etwa 1350 px), stehen die Links untereinander.
+**Fußzeile:** Marke,
 Kontakt, „Social Media“ (Knöpfe zu Instagram `vereinsflow.de` und TikTok `@vereinsflow`: reine Links in einem neuen Tab, Rand und Symbol in den Farben
 der Apps, Verlauf `#ig-verlauf` im Symbol-Sprite jeder Seite; `check-site.mjs` lässt genau diese Profile als Links nach
 außen zu), Spalten Produkt/Kontakt/Über uns (Über uns → `ueber-uns.html#mission-leitbild` und `#wer-wir-sind`), Impressum und
@@ -470,7 +484,22 @@ Startseite – der Schalter „Bewegung anhalten“.
   Fenster). Die Wörter der Aussage bekommen dort statt der Spanne eine Verzögerung.
 - **`bewegung.js`** außerdem: dekodiert die Bilder der Explosion vorab (`img.decode()`), die des Telefons, sobald es nahe
   ist; `will-change` nur an Bühnen nahe am Fenster (`.ist-nah`); hält beim Umschalten zur Laufzeit die Leseposition
-  (Explosion und Telefon stehen danach ohne Ablauf in dem Zustand, der zur Leseposition passt).
+  (Explosion und Telefon stehen danach ohne Ablauf in dem Zustand, der zur Leseposition passt) – seit 29.11.2026 auch,
+  wenn Chromium bei „Bewegung reduzieren“ das neue Layout schon vor dem Ereignis `change` anlegt und dem
+  `ResizeObserver` meldet: Dann schaltet `neuMessen` zuerst um, mit der Lage von vorher.
+- **Einstieg am Handy und Tablet (seit 29.11.2026):** Unter 900 px ist die Bühne in jedem Zustand ein Raster (wechselte
+  sie beim Umschalten zwischen Raster und Flexbox, liefen in WebKit die Animationen im Stapel weiter), mit Bewegung in Fensterhöhe:
+  der Kopf mit den Knöpfen, die Szene, darunter in derselben Zeile die Legende (zerlegt) und „Alles greift ineinander.“
+  (zusammengesetzt); was in hohen Fenstern übrig bleibt, liegt zu einem Drittel über dem Kopf, zu zwei Dritteln ganz
+  unten. Die Szene ist höchstens so hoch, wie der Laptop der Endlage mit 52 px darüber und 24 px darunter braucht (in
+  niedrigen Fenstern weniger). Zerlegt füllt der Stapel die Szene (12 px Rand, höchstens so breit wie bisher);
+  zusammengesetzt rückt der Laptop nur per `transform` an seinen Platz – `--ex-ye` (Lage) und `--ex-ke` (Maßstab, aus
+  `tan(atan2())` als Zahl berechnet; ohne diese Funktionen 1) im Endbild von `ex-stapel` –, das Raster ändert sich nie
+  (CLS 0, kein Springen vor und zurück). Gemessen (Chromium und WebKit gleich): bei 390 × 844 vorher 233 px zwischen
+  Unterzeile und Laptop, jetzt 53 px zwischen Knöpfen und Laptop; Laptop 313 statt 300 px breit, der zerlegte Stapel
+  etwa 6 % kleiner. In niedrigen Handys (bis 640 px Höhe, etwa 320 × 568) sind Unterzeilen und Knöpfe etwas kleiner.
+  Am Rechner ist die Szene seit 29.11.2026 540 statt 560 Entwurfs-Pixel hoch (der Laptop füllt sie etwas mehr), Stapel
+  und Laptop sind mit den Knöpfen im Kopf 3–8 % kleiner als vorher.
 - **„Bewegung reduzieren“, „Bewegung anhalten“ (`html.ist-ruhig`, Ereignis `vf:ruhe`) und ohne Skript:** keine Bewegung, die
   Endlage – Explosion zusammengesetzt, Telefon gerade, Zahlen ruhig, Aussage hell –, die Strecken sind eingeklappt (kein
   leerer Scrollweg). Am Handy ist der Einstieg dann so hoch wie sein Inhalt (Laptop direkt über „Alles greift
@@ -482,7 +511,9 @@ Startseite – der Schalter „Bewegung anhalten“.
   0,9 s (Maßstab 1,03 → 1), Symbole erscheinen in 0,8 s (`fn-symbol`). Sonst wechselt das Feld sofort. Die Übergänge
   gelten erst ab `.ist-bereit`, das `funktionen.js` nach dem Ereignis `load` setzt: Safari wendet die Stildatei mitunter
   erst nach den verzögerten Skripten an, und mit Übergängen von Anfang an liefen beim Laden alle Felder einmal durch (alle
-  13 kurz übereinander sichtbar).
+  13 kurz übereinander sichtbar). Seit 29.11.2026 wartet der Wechsel, bis die Bilder des neuen Felds dekodiert sind
+  (höchstens 300 ms); ein Bild, das danach noch lädt (langsames Netz), steht bis dahin unsichtbar (`.ist-ladend`) und blendet
+  in 0,5 s ein.
 - Kurven `--ease-out`, `--ease-in-out`; Dauern: Druck 120 ms, Hover 150 ms, Pose 0,9 s.
 
 ### Laptop und Telefon
@@ -504,16 +535,58 @@ Startseite – der Schalter „Bewegung anhalten“.
 ### Leistung und Größen
 
 - Bilder mit `width`/`height` und `srcset`/`sizes` in den gezeigten Breiten, `loading="lazy"` außer im ersten Bildschirm
-  (dort die Grundplatte mit `fetchpriority="high"`; die fünf Glas-Ebenen braucht erst die Bewegung).
+  (dort die Grundplatte mit `fetchpriority="high"`; die fünf Glas-Ebenen braucht erst die Bewegung). Die `sizes` der
+  Grundplatte folgen seit 29.11.2026 dem Laptop der Endlage: am Handy `min(85vw - 20px, 640px)` (am Telefon bleibt es bei
+  derselben Datei, Tablets bekommen ein schärferes Bild), am Rechner `min(48.6vw, (100svh - 430px) * 1.3)`.
+- **Kapitel 4 (seit 29.11.2026):** Die Bilder der zwölf nicht gewählten Felder lädt `funktionen.js` erst beim Wählen
+  (src/srcset in `data-src`/`data-srcset`, vorgeladen beim Überfahren oder Fokus des Reiters). Gemessen am Handy
+  (390 × 844, 3-fach, Chromium, ohne Zwischenspeicher, von oben bis Kapitel 5): vorher 1.024 KB Bilder, davon 574 KB aus
+  ungeöffneten Reitern, jetzt 468 KB. Ohne JavaScript und beim Drucken stehen alle Bilder da.
 - `backdrop-filter` nur an der Kopfleiste; die Tiefe der Metall-Zahlen ist fest vorberechnet (16 Schatten in em), bewegt
   wird nur ihre Neigung (transform) und die Deckkraft der Glanz-Lagen.
 - Flüssigkeit: `node tools/fahrt-messen.mjs` (Messwerte vom 16.11.2026 im Protokoll des Umbaus): Die Bewegung läuft in
   Chromium auf dem Compositor (Hauptthread je Bild um 1 ms, keine Long Animation Frames), nach einem ersten Durchgang wird
   beim Scrollen keine große Ebene neu gerastert.
-- **Größen** (28.11.2026, mit Bewegung, Hover und Reitern in Kapitel 4): Skripte 30 KB Quelltext, im Paket 16,0 KB, übertragen (gzip) 5,8 KB; Stildatei
-  275 KB Quelltext, im Paket 179 KB, übertragen 34 KB (davon gut 95 KB im Paket die wörtlichen Gerätebereiche).
+- **Größen** (29.11.2026, laut `tools/b4-pruefen.mjs`, mit Bewegung, Hover, Reitern in Kapitel 4 und dem Laden ihrer
+  Bilder beim Wählen): Skripte 38,9 KB Quelltext, im Paket 19,4 KB, übertragen (gzip) 6,8 KB; Stildatei 285 KB Quelltext,
+  im Paket 182 KB, übertragen 34 KB (davon gut 95 KB im Paket die wörtlichen Gerätebereiche).
   `tools/b4-pruefen.mjs` meldet einen Fehler, wenn das Paket die Ziele überschreitet (Skripte 80 / 26 KB, Stildatei
   215 / 45 KB).
+
+### Verbesserungen vom 29.11.2026
+
+Aus der Prüfung „Verbesserungsvorschläge (29.11.2026)“ (Befunde mit Datei, Zeile und Messung in
+`VereinsFlow-Medien/website-entwurf/verbesserungen-2026-11-29/LIESMICH.md`), vom Inhaber freigegeben (Punkte 1–8). Bewusst
+**nicht** angefasst, weil Entscheidungen ausstehen: die h1 „Ihr Verein in einer App.“, ein Startzeitpunkt, Preise und Dauer
+bzw. Auslöser von Explosion (2,5 s) und Telefon (2,4 s). Laptop und Telefon in Kapitel 3 und 7 bleiben wörtlich.
+
+1. **Einstieg** (G-01): Unterzeile wie im Fuß, die Knöpfe „Demo anfragen“ und „Beim Start benachrichtigen“ oben im Kopf –
+   in jeder Fenstergröße im ersten Bildschirm (siehe Tabelle der Kapitel).
+2. **Lücke am Handy** (G-07): unter 900 px ein festes Raster, der Laptop kommt nur per `transform` an seinen Platz (siehe
+   „Einstieg am Handy und Tablet“); dazu hält `bewegung.js` die Leseposition auch, wenn Chromium das neue Layout schon vor
+   dem Ereignis `change` meldet.
+3. **Knopfzeilen** (I-05) am Ende von Kapitel 5, 7 und 8 (siehe „Kopfleiste“).
+4. **„Bewegung anhalten“ auch im Menü** (G-08); `kopf-fuss-pruefen.mjs` und `b4-pruefen.mjs` kennen beide Schalter.
+5. **Tippziele am Handy** (G-03), unter 900 px und an Touch-Geräten (`pointer: coarse`) mindestens 44 px hoch: die Pille
+   „Demo“ in der Kopfleiste (optisch weiter 32 px, eine unsichtbare Fläche `::after` macht sie 44 px hoch antippbar, auf
+   allen Breiten), die Pillen in Kapitel 4 (vorher 38 px), die Links der Fußzeile (36 px), „Impressum“ und „Datenschutz“
+   (22 px), „Bewegung anhalten“ und „Adresse kopieren“ (40 px), der Rückweg „Zur Startseite“ der Unterseiten (40 px).
+   Fließtext-Links sind ausgenommen.
+6. **Helferplan am Handy** (G-05): siehe Kapitel 5 und „Was die Seite zeigt“. Ab 600 px bleibt das Rechnerbild.
+7. **Kleinigkeiten:** Fehlerseite mit Wurzelpfaden auch zu „Über uns“, geprüft von `kopf-fuss-pruefen.mjs` (T-03); „Über
+   uns“ mit Vorschau beim Teilen (T-04); Links im Fließtext aller Seiten dezent unterstrichen (Himmelblau mit 45 %
+   Deckkraft, 1 px, 3 px Abstand, beim Überfahren voll; `.lead`, `.hinweis`, `.kopier-zeile`, `.notify-note`, `.prose`,
+   `.mail-help`, Kontakt auf „Über uns“ – Navigation, Pillen, Knopfzeilen und Fußzeile ohne Linie; axe meldet kein
+   „link-in-text-block“ mehr, T-05/G-11); eine beschädigte Sprungmarke legt `site.js` nicht mehr lahm (T-09); „am Rechner
+   auch mit Strg K, am Mac ⌘K“ (die Anwendung reagiert auf beides und zeigt am Mac ⌘K, wie der Laptop daneben); unter
+   „Mehr dazu“ sind Argon2id (nur ein Prüfwert, aus dem sich das Passwort nicht zurückrechnen lässt) und die
+   Authenticator-App (wechselnder Code auf dem Handy) erklärt (I-09); auf „Über uns“ heißt Luis Heidecker wie im Impressum
+   „Geschäftsführender Gesellschafter“; der Hauptknopf in Kapitel 11 heißt „Demo per E-Mail anfragen“ (I-06; die übrigen
+   „Demo anfragen“ führen zu `#kontakt`).
+8. **Bilder in Kapitel 4 erst beim Wählen** (T-01): siehe „Leistung und Größen“.
+
+Versionsnummern: `?v=2026112907` an Stildatei, `site.js`, `bewegung.js` und `funktionen.js` (alle Seiten und
+`newsletter.php`), `?v=2026112901` an `handy-helferplan-light`.
 
 ### Prüfen
 
@@ -533,7 +606,8 @@ die Meldung „Refused to apply a stylesheet …“ kommt dann vom Werkzeug, nic
 - **Ansprache:** „Sie“ (die Anwendung selbst duzt). Texte stehen direkt in den HTML-Dateien.
 - **Handlungsaufforderung:** „Demo anfragen“ per E-Mail – die Plattform ist geschlossen, neue Vereine richtet der Betreiber ein
   (siehe `/registrieren` der Anwendung). Ein Kontaktformular gibt es bewusst nicht; das einzige Formular ist die Anmeldung
-  „Beim Start benachrichtigen“ (siehe unten).
+  „Beim Start benachrichtigen“ (siehe unten). Beide Wege stehen in der Kopfleiste (Pille „Demo anfragen“), oben im
+  Einstieg, als Knopfzeile am Ende von Kapitel 5, 7 und 8, in Kapitel 11, im Menü und in der Fußzeile.
 - **Schrift:** Systemschrift des Geräts (auf Apple-Geräten SF Pro, unter Windows Segoe UI). Die Wortmarke des Logos (Manrope
   ExtraBold, gerade) liegt als Vektorgrafik vor.
 - **Farben:** Vereinsblau `#3A6BEA` (auch im Logo) und Himmel `#8FB0FF` (Signalorange gehörte zum alten Logo, es kommt nicht mehr vor) –

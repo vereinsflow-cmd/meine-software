@@ -24,6 +24,11 @@ RUN npm ci
 FROM deps AS build
 COPY . .
 ENV BUILD_STANDALONE=1
+# Speichergrenze für Node beim Build (MB). Ohne sie richtet Node die Grenze nach dem Arbeitsspeicher und zählt Swap
+# nicht mit: Auf einem Server mit 2 GB RAM bricht der TypeScript-Check von "next build" dann mit
+# "JavaScript heap out of memory" ab. Mit Swap (z. B. 4 GB) klappt der Build so, nur langsamer. Gilt nur für den Build.
+ARG BUILD_NODE_MEMORY_MB=3072
+ENV NODE_OPTIONS=--max-old-space-size=${BUILD_NODE_MEMORY_MB}
 # Der Build braucht weder Konfiguration noch Datenbank: Der Datenbank-Client entsteht erst beim ersten Zugriff.
 RUN npm run build
 

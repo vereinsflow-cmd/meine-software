@@ -29,8 +29,9 @@ export function SetupShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 flex h-(--app-header-height) items-center gap-3 border-b bg-card/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6 xl:px-8 print:hidden">
+    // Sichere Bereiche der App-Ansicht (Statusleiste, Home-Indikator) wie im Vereinsbereich; im Browser 0.
+    <div className="flex min-h-dvh flex-col pb-(--safe-bottom)">
+      <header className="sticky top-0 z-30 flex h-(--app-header-offset) items-center gap-3 border-b bg-card/95 px-3 pt-(--safe-top) backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6 xl:px-8 print:hidden">
         <Brand href={null} className="hidden sm:inline-flex" />
         <span aria-hidden="true" className="hidden h-6 w-px bg-border sm:block" />
         {clubs.length > 1 ? (

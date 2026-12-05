@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { ThemeProvider } from "next-themes";
+import { ServiceWorkerRegistration } from "@/components/layout/service-worker";
 import { ThemeColorSync } from "@/components/layout/theme-color-sync";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
   description: "Vereinsverwaltung für Mitglieder, Veranstaltungen und Helferplanung.",
   applicationName: "VereinsFlow",
   // Name unter dem Symbol, wenn man VereinsFlow auf iPhone oder iPad zum Home-Bildschirm hinzufügt (sonst der Seitentitel,
-  // etwa „Dashboard · VereinsFlow“). Bewusst nicht über `appleWebApp`: Das schaltet zugleich den Vollbild-App-Modus ein.
+  // etwa „Dashboard · VereinsFlow“). Die App-Ansicht selbst schaltet allein das Manifest ein (`display: "standalone"`, siehe
+  // manifest.ts – so verlangt es iOS ab 16.4 auch für Web-Push); `appleWebApp` bräuchte es dafür nicht, es ergänzte nur ältere
+  // Apple-Meta-Angaben. Die Statusleiste bleibt dadurch undurchsichtig über der Seite (Stil „default“).
   // Die Symbole selbst sind Dateien in diesem Ordner (favicon.ico, icon.svg, apple-icon.png) und in public/ (app-icon-*.png).
   other: { "apple-mobile-web-app-title": "VereinsFlow" },
   // Interne Anwendung mit personenbezogenen Daten: nicht von Suchmaschinen indexieren lassen.
@@ -21,6 +24,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Die Seite reicht bis an den Bildschirmrand – auch hinter Kamera-Aussparung und Home-Indikator. Was dort nicht verdeckt werden
+  // darf, rückt über die sicheren Bereiche (`--safe-*` in globals.css) ein; im normalen Browser sind sie 0, dort ändert sich nichts.
+  viewportFit: "cover",
   // Android: Die Tastatur verkleinert die Seite, damit das Eingabefeld im Chat sichtbar bleibt.
   interactiveWidget: "resizes-content",
   colorScheme: "light dark",
@@ -39,7 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh antialiased">
         <a
           href="#inhalt"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-[calc(0.5rem+var(--safe-top))] focus:left-[calc(0.5rem+var(--safe-left))] focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
         >
           Zum Inhalt springen
         </a>
@@ -58,12 +64,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             closeButton
             position="top-right"
             mobileOffset={{
-              top: "calc(var(--app-header-height) + 8px)",
-              left: "16px",
-              right: "16px",
+              top: "calc(var(--app-header-offset) + 8px)",
+              left: "calc(16px + var(--safe-left))",
+              right: "calc(16px + var(--safe-right))",
             }}
           />
         </ThemeProvider>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

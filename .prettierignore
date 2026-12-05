@@ -28,3 +28,7 @@ docs/brand/alt-2026-10-logo-paket
 docs/recht/*.html
 # Das Werbevideo ist ein eigenständiges Werkzeug mit erzeugten Dateien (drehbuch.js, lage.js) – siehe werbevideo/README.md.
 werbevideo
+# Build-Ausgaben der Android-App (nur lokal, stehen in android/.gitignore)
+android/build
+android/app/build
+android/.gradle

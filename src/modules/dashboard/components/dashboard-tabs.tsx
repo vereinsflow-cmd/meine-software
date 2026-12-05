@@ -187,7 +187,7 @@ export function DashboardTabs({
       ref={root}
       value={active}
       onValueChange={(value) => select(value as DashboardTabId)}
-      className="scroll-mt-16 gap-6"
+      className="scroll-mt-[calc(4rem+var(--safe-top))] gap-6"
     >
       {/* Leiste: bleibt beim Scrollen unter der Kopfzeile stehen (`sticky`) und schwebt dann als Leiste über dem Inhalt
           (hell deckend, damit die gedämpfte Schrift auch über den farbigen Kennzahlen lesbar bleibt). Auf kleinen Bildschirmen
@@ -196,7 +196,7 @@ export function DashboardTabs({
           Rand hin aus (Hinweis „hier geht es weiter“). `scroll-px-12` hält den gewählten Reiter beim Hereinholen aus dem Verlauf
           heraus; der kleine Innenabstand der scrollenden Fläche lässt Rand und Schatten der Schiene sichtbar. Am Handy und auf
           Touchgeräten ist die Schiene etwas höher – jeder Reiter mindestens 44 px, gut mit dem Finger zu treffen. */}
-      <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:mx-0 lg:w-fit [@media(max-height:820px)]:top-14">
+      <div className="sticky top-(--app-header-offset) z-20 -mx-4 sm:-mx-6 lg:mx-0 lg:w-fit">
         <div
           ref={bar}
           onScroll={updateFade}

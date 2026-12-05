@@ -273,7 +273,7 @@ export default async function MembersPage({
         className={cn(
           "grid grid-cols-[minmax(0,1fr)] gap-6",
           hasItems &&
-            "lg:h-[calc(100dvh-var(--app-header-height)-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]",
+            "lg:h-[calc(100dvh-var(--app-header-offset)-var(--safe-bottom)-10rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(18rem,21rem)_minmax(0,1fr)]",
         )}
       >
         <section

@@ -51,8 +51,6 @@ next-env.d.ts
 # lokale Daten (eingebettete Datenbank, E-Mail-Ausgang, Dateiablage) – niemals committen
 /.local
 /storage
-# verschlüsselte Sicherungen auf dem Server (Compose-Dienst backup, docs/OPERATIONS.md)
-/backups
 .next-e2e
 .next-leer
 # zweite Instanz für die Website-Bilder (website/README.md): Tailwind liest nicht ignorierte Ordner mit
