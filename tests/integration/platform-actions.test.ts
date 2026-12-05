@@ -10,9 +10,20 @@ vi.mock("@/server/mail", () => ({
 vi.mock("next/headers", async () => (await import("../helpers/next-request")).nextHeadersMock());
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import { createClubAction, setClubStatusAction } from "@/modules/platform/actions";
+import { PLATFORM_TWO_FACTOR_REQUIRED } from "@/modules/platform/access";
+import {
+  createClubAction,
+  reinviteClubAdminAction,
+  setClubStatusAction,
+} from "@/modules/platform/actions";
 import { prisma } from "@/server/db/client";
-import { addUserToClub, createClub, createUser, unique } from "../helpers/factories";
+import {
+  addUserToClub,
+  createClub,
+  createPlatformAdmin,
+  createUser,
+  unique,
+} from "../helpers/factories";
 import { loginAs, request } from "../helpers/next-request";
 
 /**
@@ -71,8 +82,33 @@ describe("Systemverwaltung (Server Actions)", () => {
     expect(mail.sent).toHaveLength(0);
   });
 
-  it("ein entzogenes Superadmin-Recht gilt sofort – auch bei bestehender Sitzung", async () => {
+  it("Superadministrator ohne Zwei-Faktor-Anmeldung: FORBIDDEN mit Hinweis – vor jeder Eingabeprüfung", async () => {
     const admin = await createUser({ isPlatformAdmin: true });
+    await loginAs(admin.id);
+    const club = await createClub("Wartet auf Zwei-Faktor");
+    const denied = {
+      ok: false,
+      error: { code: "FORBIDDEN", message: PLATFORM_TWO_FACTOR_REQUIRED },
+    };
+
+    const input = newClubInput();
+    expect(await createClubAction(input)).toMatchObject(denied);
+    expect(await createClubAction({ name: "" })).toMatchObject(denied);
+    expect(await setClubStatusAction({ clubId: club.id, active: false })).toMatchObject(denied);
+    expect(
+      await reinviteClubAdminAction({ clubId: club.id, adminEmail: "neu@example.test" }),
+    ).toMatchObject(denied);
+    expect(await prisma.club.count({ where: { slug: input.slug } })).toBe(0);
+    expect((await prisma.club.findUniqueOrThrow({ where: { id: club.id } })).status).toBe("ACTIVE");
+    expect(mail.sent).toHaveLength(0);
+
+    // Eingeschaltet (in derselben Sitzung): Jetzt geht es.
+    await prisma.user.update({ where: { id: admin.id }, data: { totpEnabledAt: new Date() } });
+    expect(await createClubAction(input)).toMatchObject({ ok: true });
+  });
+
+  it("ein entzogenes Superadmin-Recht gilt sofort – auch bei bestehender Sitzung", async () => {
+    const admin = await createPlatformAdmin();
     await loginAs(admin.id);
     await prisma.user.update({ where: { id: admin.id }, data: { isPlatformAdmin: false } });
 
@@ -83,7 +119,7 @@ describe("Systemverwaltung (Server Actions)", () => {
   });
 
   it("Superadministratoren legen Vereine an und (de)aktivieren sie; Eingaben werden geprüft", async () => {
-    const admin = await createUser({ isPlatformAdmin: true });
+    const admin = await createPlatformAdmin();
     await loginAs(admin.id);
 
     expect(await createClubAction({ name: "", slug: "A B", adminEmail: "kein" })).toMatchObject({

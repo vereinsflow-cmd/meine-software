@@ -9,7 +9,8 @@ import { recordSystemAudit } from "@/server/audit/audit";
 import { issueInvitation } from "@/server/auth/invitations";
 import { prisma } from "@/server/db/client";
 import { env } from "@/server/env";
-import { conflict, forbidden, notFound, validationFailed } from "@/server/errors";
+import { conflict, notFound, validationFailed } from "@/server/errors";
+import { assertPlatformAccess } from "./access";
 import { provisionClub } from "./provision";
 
 /**
@@ -20,12 +21,8 @@ import { provisionClub } from "./provision";
  * lassen – das ist protokolliert und für den Verein sichtbar.
  */
 async function assertPlatformAdmin(actor: SessionUser): Promise<void> {
-  // Frisch aus der Datenbank prüfen (nicht nur dem Sitzungsobjekt vertrauen): Entzogene Rechte gelten sofort.
-  const user = await prisma.user.findUnique({
-    where: { id: actor.id },
-    select: { isPlatformAdmin: true, disabledAt: true, deletedAt: true },
-  });
-  if (!user?.isPlatformAdmin || user.disabledAt || user.deletedAt) throw forbidden();
+  // Frisch aus der Datenbank (entzogene Rechte gelten sofort) – und nur mit Zwei-Faktor-Anmeldung (Pflicht, siehe access.ts).
+  await assertPlatformAccess(actor.id);
 }
 
 export interface PlatformClubRow {

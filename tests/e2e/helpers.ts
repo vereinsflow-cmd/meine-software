@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
@@ -11,6 +12,7 @@ import pg from "pg";
 import { databaseUrlFor } from "../setup/env";
 import { fromToday, seedDay } from "./dates";
 import { E2E_DATABASE, appUrlPattern } from "./environment";
+import { TestAuthenticator } from "./totp";
 
 /** Passwort der Demo-Benutzer (aus .env, siehe SEED_PASSWORD). Nur für lokale Test-Daten. */
 export const DEMO_PASSWORD = process.env.SEED_PASSWORD ?? "Vereinsflow-Demo-2026!";
@@ -285,6 +287,80 @@ export function outboxMailsTo(address: string): OutboxMail[] {
       }
     })
     .filter((mail): mail is OutboxMail => mail !== null && mail.to === address);
+}
+
+export interface PlatformAdmin {
+  email: string;
+  name: string;
+}
+
+/**
+ * Legt in der Test-Datenbank einen frischen Plattform-Administrator ohne Verein an – wie nach `npm run admin:create` und dem
+ * Festlegen des Passworts (Passwort wie die Demo-Benutzer: der Hash wird vom Demo-Superadministrator übernommen). Noch ohne
+ * Zwei-Faktor-Anmeldung: Die Systemadministration schickt ihn deshalb zuerst zu „Mein Konto“. Jeder Aufruf ein eigenes Konto –
+ * so ändert kein Test die Demo-Konten der anderen.
+ */
+export async function createPlatformAdmin(): Promise<PlatformAdmin> {
+  const id = randomBytes(3).toString("hex");
+  const email = `plattform-${id}@e2e.test`;
+  const [firstName, lastName] = ["Paula", `Plattform${id}`];
+  const db = new pg.Client({ connectionString: databaseUrlFor(E2E_DATABASE) });
+  await db.connect();
+  try {
+    const { rowCount } = await db.query(
+      `INSERT INTO "User" (id, email, "emailVerifiedAt", "passwordHash", "firstName", "lastName", "isPlatformAdmin",
+         "termsAcceptedAt", "termsVersion", "updatedAt")
+       SELECT gen_random_uuid()::text, $1, "emailVerifiedAt", "passwordHash", $2, $3, true, "termsAcceptedAt",
+         "termsVersion", now()
+       FROM "User" WHERE email = $4`,
+      [email, firstName, lastName, USERS.superadmin],
+    );
+    expect(rowCount).toBe(1);
+  } finally {
+    await db.end();
+  }
+  return { email, name: `${firstName} ${lastName}` };
+}
+
+/**
+ * Schaltet auf der offenen Seite („Mein Konto“ oder „Mein Profil“) die Zwei-Faktor-Anmeldung ein: Schlüssel ablesen, Passwort
+ * und erster Code, Wiederherstellungscodes „gespeichert“. Liefert die Authenticator-App für spätere Anmeldungen.
+ */
+export async function enableTwoFactor(
+  page: Page,
+  password = DEMO_PASSWORD,
+): Promise<TestAuthenticator> {
+  const section = page.getByRole("region", { name: "Zwei-Faktor-Anmeldung", exact: true });
+  const start = section.getByRole("button", { name: "Zwei-Faktor-Anmeldung einrichten" });
+  const key = section.locator("code");
+  // Ein Klick vor der Hydration geht verloren – dann noch einmal (der Knopf verschwindet, sobald die Einrichtung läuft).
+  await expect(async () => {
+    if (await start.isVisible()) await start.click();
+    await expect(key).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  const app = new TestAuthenticator((await key.textContent())!);
+  await section.getByLabel("Passwort").fill(password);
+  await section.getByLabel("Code aus der App").fill(await app.freshCode());
+  await section.getByRole("button", { name: "Einschalten" }).click();
+  const codes = section.getByRole("list", { name: "Wiederherstellungscodes" });
+  await expect(codes.getByRole("listitem")).toHaveCount(10);
+  await section.getByRole("button", { name: "Ich habe sie gespeichert" }).click();
+  await expect(section.getByText("Eingeschaltet")).toBeVisible();
+  return app;
+}
+
+/**
+ * Meldet einen frischen Plattform-Administrator an und schaltet zuerst seine Zwei-Faktor-Anmeldung ein – ohne sie öffnet sich die
+ * Systemadministration nicht (Pflicht seit 05.12.2026, siehe system-konto.spec.ts). Danach steht sie offen.
+ */
+export async function loginPlatformAdmin(
+  page: Page,
+): Promise<PlatformAdmin & { app: TestAuthenticator }> {
+  const admin = await createPlatformAdmin();
+  await login(page, admin.email);
+  await expect(page).toHaveURL(/\/system\/konto$/);
+  await page.waitForLoadState("networkidle");
+  return { ...admin, app: await enableTwoFactor(page) };
 }
 
 /** Wartet, bis React das (erste) Formular der Seite übernommen hat – vorher eingetippte Werte gingen verloren. */

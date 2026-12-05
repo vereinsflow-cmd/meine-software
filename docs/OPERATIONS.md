@@ -107,6 +107,11 @@ Der Befehl legt das Konto an und gibt **einmalig einen Link** aus (24 Stunden g�
 nicht per E-Mail verschickt – so klappt der Start auch, bevor der Mailserver eingerichtet ist. Behandle die Ausgabe wie ein Passwort.
 Der Befehl ist wiederholbar: Für ein bestehendes Konto erzeugt er einen neuen Link (z. B. nach vergessenem Passwort vor dem Mailversand).
 
+**Zwei-Faktor-Anmeldung ist für Plattform-Administratoren Pflicht.** Nach der ersten Anmeldung landest du deshalb auf „Mein Konto“
+(`/system/konto`): Dort richtest du sie mit einer Authenticator-App auf dem Handy ein (etwa zwei Minuten), erst danach öffnet sich die
+Systemadministration. Bewahre die Wiederherstellungscodes sicher auf – sind Handy und Codes weg, hilft nur `admin:reset-2fa` (unten).
+Auf „Mein Konto“ änderst du auch dein Passwort und siehst die Geräte, auf denen du angemeldet bist.
+
 ### Zwei-Faktor-Anmeldung zurücksetzen
 
 Hat jemand Handy **und** Wiederherstellungscodes verloren, setzt normalerweise der Vereinsadministrator die Zwei-Faktor-Anmeldung

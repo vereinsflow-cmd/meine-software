@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { appUrlPattern } from "./environment";
-import { USERS, login, open, openNavGroup, outboxMailsTo } from "./helpers";
+import { USERS, login, loginPlatformAdmin, open, openNavGroup, outboxMailsTo } from "./helpers";
 
 /**
  * Helferplanung im Browser. Tests, die Daten verändern, legen eigene Schichten mit eindeutigem Namen an und räumen
@@ -449,7 +449,7 @@ async function newClubAdmin(page: Page, browser: Browser): Promise<Page> {
   const id = randomBytes(3).toString("hex");
   const name = `Schichtverein ${id}`;
   const email = `schicht-${id}@e2e.test`;
-  await login(page, USERS.superadmin);
+  await loginPlatformAdmin(page);
   await open(page, "/system");
   await page.getByRole("button", { name: "Verein anlegen" }).click();
   const create = page.getByRole("dialog", { name: "Neuen Verein anlegen" });

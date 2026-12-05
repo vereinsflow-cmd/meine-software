@@ -136,7 +136,8 @@ Embedded-PostgreSQL.
    | Superadministrator (Plattform)     | `superadmin@vereinsflow.local` |
 
    Diese Zugänge sind **ausschließlich für die lokale Entwicklung**. Das Seed-Skript verweigert die Ausführung in
-   Produktion.
+   Produktion. Der Superadministrator richtet vor der Systemadministration die Zwei-Faktor-Anmeldung ein (Pflicht für
+   Plattform-Administratoren, dafür braucht es eine Authenticator-App).
 
 Mit `docker compose up -d` läuft zusätzlich **Mailpit**: Setze in `.env` `MAIL_TRANSPORT=smtp`, dann erscheinen alle
 E-Mails (Einladungen, Passwort-Reset, Erinnerungen) unter <http://localhost:8025>. Mit dem Standard `log` stehen sie in der

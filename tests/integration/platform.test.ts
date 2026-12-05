@@ -21,12 +21,14 @@ import {
   setClubActive,
 } from "@/server/platform/clubs";
 import { loadTenantContext } from "@/server/tenancy/context-core";
+import { PLATFORM_TWO_FACTOR_REQUIRED } from "@/modules/platform/access";
 import { createClubSchema } from "@/modules/platform/schemas";
 import {
   addUserToClub,
   createClub,
   createEvent,
   createMember,
+  createPlatformAdmin,
   createUser,
   unique,
 } from "../helpers/factories";
@@ -68,7 +70,7 @@ describe("Systemadministration", () => {
   });
 
   it("prüft die Berechtigung frisch aus der Datenbank – entzogene Rechte gelten sofort", async () => {
-    const admin = await createUser({ isPlatformAdmin: true });
+    const admin = await createPlatformAdmin();
     const staleSession = asSession(admin); // Sitzungsobjekt sagt noch "Superadmin"
     await expect(getPlatformStats(staleSession)).resolves.toBeDefined();
 
@@ -82,8 +84,37 @@ describe("Systemadministration", () => {
     await expect(getPlatformStats(staleSession)).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
+  it("ohne Zwei-Faktor-Anmeldung kein Zugriff (Pflicht) – Ausschalten wirkt sofort, auch bei bestehender Sitzung", async () => {
+    const withoutTwoFactor = asSession(await createUser({ isPlatformAdmin: true }));
+    const denied = { code: "FORBIDDEN", message: PLATFORM_TWO_FACTOR_REQUIRED };
+    await expect(getPlatformStats(withoutTwoFactor)).rejects.toMatchObject(denied);
+    await expect(listPlatformClubs(withoutTwoFactor)).rejects.toMatchObject(denied);
+    const slug = unique("ohne-2fa");
+    await expect(
+      createClubWithAdmin(withoutTwoFactor, {
+        name: "Ohne Zwei-Faktor e.V.",
+        slug,
+        adminEmail: `${unique("chef")}@example.test`,
+      }),
+    ).rejects.toMatchObject(denied);
+    expect(await prisma.club.count({ where: { slug } })).toBe(0);
+    const club = await createClub();
+    await expect(setClubActive(withoutTwoFactor, club.id, false)).rejects.toMatchObject(denied);
+    await expect(
+      reinviteClubAdmin(withoutTwoFactor, { clubId: club.id, adminEmail: "neu@example.test" }),
+    ).rejects.toMatchObject(denied);
+    expect((await prisma.club.findUniqueOrThrow({ where: { id: club.id } })).status).toBe("ACTIVE");
+    expect(mail.sent).toHaveLength(0);
+
+    const admin = await createPlatformAdmin();
+    const session = asSession(admin);
+    await expect(getPlatformStats(session)).resolves.toBeDefined();
+    await prisma.user.update({ where: { id: admin.id }, data: { totpEnabledAt: null } });
+    await expect(getPlatformStats(session)).rejects.toMatchObject(denied);
+  });
+
   it("legt einen Verein mit Systemrollen an und lädt den ersten Administrator ein", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const slug = unique("neuer-verein");
     const adminEmail = `${unique("chef")}@example.test`;
 
@@ -141,7 +172,7 @@ describe("Systemadministration", () => {
   });
 
   it("„Erneut senden“ und „Neu einladen“: nur die neueste Einladung gilt – auch bei korrigierter Adresse", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const typo = `${unique("vertippt")}@example.test`;
     const { clubId } = await createClubWithAdmin(
       superadmin,
@@ -207,7 +238,7 @@ describe("Systemadministration", () => {
   });
 
   it("„Neu einladen“ nur bei Vereinen, die noch nie jemanden hatten – so bleiben Mitgliederdaten außer Reichweite", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const someone = () => ({ adminEmail: `${unique("plattform")}@example.test` });
 
     const withUser = await createClub("Verein mit Benutzer");
@@ -270,7 +301,7 @@ describe("Systemadministration", () => {
   });
 
   it("zählt angemeldete Personen – jede nur einmal, abgelaufene und ruhende Sitzungen nicht", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const before = (await getPlatformStats(superadmin)).signedIn;
     const session = (userId: string, now?: Date) =>
       createSessionRecord({ userId, activeClubId: null, userAgent: null, ipPrefix: null, now });
@@ -296,7 +327,7 @@ describe("Systemadministration", () => {
   });
 
   it("verweigert doppelte Kürzel und ungültige Eingaben", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const existing = await createClub();
     await expect(
       createClubWithAdmin(superadmin, {
@@ -333,7 +364,7 @@ describe("Systemadministration", () => {
   });
 
   it("Deaktivieren sperrt alle Mitglieder sofort; Reaktivieren stellt den Zugang wieder her", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const club = await createClub();
     const { user } = await addUserToClub(club, "MEMBER");
     const { token } = await createSessionRecord({
@@ -364,7 +395,7 @@ describe("Systemadministration", () => {
   });
 
   it("zählt Mitglieder, Benutzer und Veranstaltungen je Verein – Archiviertes, Gelöschtes und Gesperrtes nicht", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const a = await createClub("Zählverein A");
     const b = await createClub("Zählverein B");
     const empty = await createClub("Zählverein leer");
@@ -414,7 +445,7 @@ describe("Systemadministration", () => {
   });
 
   it("liefert nur Kennzahlen – keine personenbezogenen Daten von Mitgliedern", async () => {
-    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const superadmin = asSession(await createPlatformAdmin());
     const club = await createClub("Datenschutzverein");
     const { user: admin } = await addUserToClub(club, "CLUB_ADMIN");
     const member = await createMember(club.id, {

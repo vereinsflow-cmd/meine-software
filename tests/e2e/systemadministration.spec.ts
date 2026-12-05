@@ -4,7 +4,7 @@ import pg from "pg";
 import { databaseUrlFor } from "../setup/env";
 import { violations } from "./axe";
 import { E2E_DATABASE } from "./environment";
-import { USERS, login, open, outboxMailsTo } from "./helpers";
+import { USERS, loginPlatformAdmin, open, outboxMailsTo } from "./helpers";
 
 /**
  * Systemadministration als „Ruhige Liste“ (05.12.2026): ein Satz mit den Zahlen statt Kacheln, „Das steht an“ für Vereine,
@@ -62,7 +62,7 @@ async function expireInvitation(slug: string): Promise<void> {
 test("Übersicht: ein Satz mit den Zahlen, jeder Verein mit seinem Stand – keine Mitgliederdaten, hell und dunkel barrierefrei", async ({
   page,
 }) => {
-  await login(page, USERS.superadmin);
+  await loginPlatformAdmin(page);
   await open(page, "/system");
 
   await expect(page.getByRole("heading", { level: 1, name: "Vereine" })).toBeVisible();
@@ -95,7 +95,7 @@ test("Verein anlegen: Kürzel wird vorgeschlagen, offene Einladung steht an und 
   const name = `Prüfverein ${id} e.V.`;
   const typo = `tippfehler-${id}@e2e.test`;
   const correct = `richtig-${id}@e2e.test`;
-  await login(page, USERS.superadmin);
+  await loginPlatformAdmin(page);
   await open(page, "/system");
 
   // Das Kürzel folgt dem Namen – bis man es selbst ändert.
@@ -149,7 +149,7 @@ test("Abgelaufene Einladung steht mit „Neu einladen“ an; Deaktivieren über 
   const id = randomBytes(3).toString("hex");
   const name = `Ablaufverein ${id}`;
   const adminEmail = `ablauf-${id}@e2e.test`;
-  await login(page, USERS.superadmin);
+  await loginPlatformAdmin(page);
   await open(page, "/system");
   await createClub(page, name, adminEmail);
   await expireInvitation(`ablaufverein-${id}`);
@@ -206,7 +206,7 @@ test("Abgelaufene Einladung steht mit „Neu einladen“ an; Deaktivieren über 
 });
 
 test("Vereine mit Mitgliedern: kein „Neu einladen“ – nur Deaktivieren", async ({ page }) => {
-  await login(page, USERS.superadmin);
+  await loginPlatformAdmin(page);
   await open(page, "/system");
   const name = "TSV Musterstadt 1898 e.V.";
   await expect(taskRow(page, name)).toHaveCount(0);

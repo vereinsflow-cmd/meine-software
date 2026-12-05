@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { violations } from "./axe";
 import { appUrlPattern } from "./environment";
-import { USERS, login, open, outboxMailsTo } from "./helpers";
+import { loginPlatformAdmin, open, outboxMailsTo } from "./helpers";
 
 /**
  * Ein neuer Verein von Anfang an: Die Plattformverwaltung legt ihn an, der erste Administrator nimmt die Einladung an
@@ -36,7 +36,7 @@ test("neuer Verein: Einladung annehmen und Schritt für Schritt einrichten", asy
     return url!;
   }
 
-  await login(page, USERS.superadmin);
+  await loginPlatformAdmin(page);
   const invitationUrl = await createClub(clubName, `neuverein-${id}`);
 
   const context = await browser.newContext();

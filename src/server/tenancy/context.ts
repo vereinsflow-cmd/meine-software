@@ -3,9 +3,11 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
+import { PLATFORM_ACCOUNT_PATH } from "@/modules/platform/access";
 import { getCurrentSession } from "@/server/auth/session";
 import { setSessionActiveClub, type SessionUser } from "@/server/auth/session-core";
 import { forbidden, unauthenticated } from "@/server/errors";
+import { assertPlatformAccess, getPlatformAccess } from "@/server/platform/access";
 import { getRequestMeta } from "@/server/security/request";
 import { loadTenantContext, type TenantContext } from "./context-core";
 import { enforceSetupGate } from "./setup-gate";
@@ -77,15 +79,30 @@ export async function requirePageUser(): Promise<SessionUser> {
   return session.user;
 }
 
-/** Nur für Superadministratoren. Für alle anderen wirkt die Seite, als gäbe es sie nicht. */
-export async function requirePlatformAdminPage(): Promise<SessionUser> {
+/**
+ * Nur für Superadministratoren. Für alle anderen wirkt die Seite, als gäbe es sie nicht. Ohne Zwei-Faktor-Anmeldung (Pflicht,
+ * siehe server/platform/access.ts) geht es weiter zur Konto-Seite, um sie einzurichten.
+ *
+ * `twoFactorGate: false` nur für den Rahmen und die Konto-Seite selbst: Das Layout umschließt auch die Konto-Seite und leitet
+ * deshalb nicht um (wie beim `setupGate` oben) – jede andere Seite der Systemadministration ruft diese Prüfung selbst auf.
+ */
+export async function requirePlatformAdminPage({
+  twoFactorGate = true,
+} = {}): Promise<SessionUser> {
   const user = await requirePageUser();
   if (!user.isPlatformAdmin) notFound();
+  if (twoFactorGate) {
+    const access = await getPlatformAccess(user.id);
+    if (access === "denied") notFound();
+    if (access === "two-factor-missing") redirect(PLATFORM_ACCOUNT_PATH);
+  }
   return user;
 }
 
+/** Für Server Actions der Systemadministration: Recht frisch geprüft, Zwei-Faktor-Anmeldung Pflicht – sonst `FORBIDDEN`. */
 export async function requirePlatformAdmin(): Promise<SessionUser> {
   const user = await requireUser();
   if (!user.isPlatformAdmin) throw forbidden();
+  await assertPlatformAccess(user.id);
   return user;
 }
