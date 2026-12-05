@@ -86,6 +86,7 @@ describe("Systemadministration", () => {
 
     const roles = await prisma.role.findMany({ where: { clubId } });
     expect(roles.map((r) => r.key).sort()).toEqual([
+      "AUDITOR",
       "BOARD",
       "CLUB_ADMIN",
       "DEPARTMENT_LEAD",

@@ -12,6 +12,7 @@ export const SYSTEM_ROLE_KEYS = [
   "DEPARTMENT_LEAD",
   "HELPER",
   "MEMBER",
+  "AUDITOR",
 ] as const;
 export type SystemRoleKey = (typeof SYSTEM_ROLE_KEYS)[number];
 
@@ -31,6 +32,25 @@ const OWN: PermissionScope = "OWN";
 const everything = Object.fromEntries(
   PERMISSION_KEYS.map((key) => [key, CLUB]),
 ) as PermissionGrants;
+
+/** Rechte der Rolle Helfer – zugleich die Grundlage der Rolle Kassenprüfer (siehe dort). */
+const helperGrants: PermissionGrants = {
+  "club:read": CLUB,
+  "members:read": OWN,
+  "members:read_contact": OWN,
+  "members:read_private": OWN,
+  "departments:read": CLUB,
+  "events:read": CLUB,
+  "events:participate": CLUB,
+  "shifts:read": CLUB,
+  "shifts:signup": CLUB,
+  "tasks:read": OWN,
+  "tasks:update": OWN,
+  "messages:read": OWN,
+  // Schreiben wie in einer WhatsApp-Gruppe: nur in Gruppen, zu denen man gehört – ohne Ankündigung und E-Mail.
+  "messages:send": OWN,
+  "documents:read": CLUB,
+};
 
 export const SYSTEM_ROLES: readonly RoleDefinition[] = [
   {
@@ -129,23 +149,7 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
     name: "Helfer",
     description:
       "Sieht Veranstaltungen, trägt sich in Helferschichten ein und sieht die eigenen Aufgaben.",
-    permissions: {
-      "club:read": CLUB,
-      "members:read": OWN,
-      "members:read_contact": OWN,
-      "members:read_private": OWN,
-      "departments:read": CLUB,
-      "events:read": CLUB,
-      "events:participate": CLUB,
-      "shifts:read": CLUB,
-      "shifts:signup": CLUB,
-      "tasks:read": OWN,
-      "tasks:update": OWN,
-      "messages:read": OWN,
-      // Schreiben wie in einer WhatsApp-Gruppe: nur in Gruppen, zu denen man gehört – ohne Ankündigung und E-Mail.
-      "messages:send": OWN,
-      "documents:read": CLUB,
-    },
+    permissions: helperGrants,
   },
   {
     key: "MEMBER",
@@ -165,6 +169,21 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "messages:read": OWN,
       "messages:send": OWN, // wie beim Helfer: nur in die eigenen Gruppen
       "documents:read": CLUB,
+    },
+  },
+  {
+    // Steht bewusst am Ende: Die Rollenliste sortiert nach Anlagezeit, und bestehende Vereine bekommen die Rolle
+    // nachträglich per Migration (prisma/migrations/20261205110000_auditor_role – Rechteliste deckungsgleich halten).
+    key: "AUDITOR",
+    name: "Kassenprüfer",
+    description:
+      "Prüft die Kasse: sieht alle Finanzen und exportiert sie für die Prüfung, ändert an den Finanzen aber nichts.",
+    // Ein Benutzer hat genau eine Rolle. Die Helfer-Rechte sind die Grundlage, damit ein Helfer, der Kassenprüfer
+    // wird, seine eigenen Aufgaben behält. Dazu nur Lesen und Exportieren der Finanzen – kein `finance:manage`.
+    permissions: {
+      ...helperGrants,
+      "finance:read": CLUB,
+      "finance:export": CLUB,
     },
   },
 ];

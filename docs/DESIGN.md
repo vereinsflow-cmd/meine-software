@@ -551,7 +551,7 @@ Bildern (Ben: „nimm nummer 3“). Zugang nur mit `finance:read` **vereinsweit*
     Seite viel kürzer (bei 1440 px 919 statt rund 2545 px), wer nur ansehen darf, hat eine statt vier Aktionen. Das Gerüst
     kommt ohne Abfrage und kann das nicht wissen; die Seite ohne Kassenbuch lädt dafür so schnell, dass es kaum zu sehen ist.
   - Geprüft in `tests/e2e/finanzen.spec.ts` (Leerzustand beim zweiten Verein, Verlauf mit Tabelle, Karten, Buchen über die
-    Schnellaktion, Rolle „Kassenprüfung“ nur mit `finance:read`, schmales Handy: vier Aktionen bei 320 px im Kopf,
+    Schnellaktion, eigene Rolle „Nur Finanzen ansehen“ nur mit `finance:read`, schmales Handy: vier Aktionen bei 320 px im Kopf,
     siebenstellige Jahreszahlen bei 360 px in der Karte), `tests/integration/finance-overview.test.ts` und
     `tests/unit/finance-{balance-curve,account-cards,hero-look}.test.ts`. Die fünf Probeseiten liegen im Archiv
     (`~/VereinsFlow-Medien/app-entwuerfe/finanzen/`).

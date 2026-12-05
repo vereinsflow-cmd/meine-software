@@ -65,7 +65,9 @@ Rollen sind Bündel von Rechten; jedes Recht hat eine **Reichweite**:
 - `OWN` – nur eigene Daten.
 
 Der Rechte-Katalog steht im Code (`src/server/permissions/catalog.ts`, mit deutschen Bezeichnungen), die Standardrollen in
-`defaults.ts` (Vereinsadmin, Vorstand, Abteilungsleiter, Helfer, Mitglied). Diensten stehen `can`, `scopeOf`, `assertCan` und
+`defaults.ts` (Vereinsadmin, Vorstand, Abteilungsleiter, Helfer, Mitglied, Kassenprüfer – in dieser Reihenfolge; bestehende
+Vereine bekommen eine neue Standardrolle per Daten-Migration, deren Rechteliste ein Test mit `defaults.ts` vergleicht). Ein
+Benutzer hat je Verein genau eine Rolle. Diensten stehen `can`, `scopeOf`, `assertCan` und
 `scopeFilter` zur Verfügung – letzteres übersetzt die Reichweite in einen Datenbankfilter, damit Listen von vornherein nur
 Erlaubtes enthalten. **Die Prüfung geschieht immer im Dienst**, nie nur in der Oberfläche; ausgeblendete Schaltflächen sind Komfort,
 kein Schutz. Der Superadministrator ist ein Plattform-Merkmal am Benutzer, keine Vereinsrolle: Er verwaltet Vereine, sieht aber

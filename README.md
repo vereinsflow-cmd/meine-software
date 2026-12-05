@@ -6,8 +6,8 @@ Dokumente und **Finanzen** (Kassenbuch, Rechnungen, Mitgliedsbeiträge) – mit 
 DSGVO-Funktionen. Oberfläche durchgehend Deutsch, mobil nutzbar, barrierefrei gebaut.
 
 > **Stand:** Das erste Ziel (MVP) ist erreicht und in weiten Teilen darüber hinaus ausgebaut. Ehrlich benannt sind die
-> Lücken unter [Bekannte Grenzen](#bekannte-grenzen) – vor allem: In den **Finanzen** fehlen noch DATEV-Export und eine Rolle
-> für Kassenprüfer, die **Zwei-Faktor-Anmeldung** ist freiwillig (ein Verein kann sie noch nicht vorschreiben), und eine
+> Lücken unter [Bekannte Grenzen](#bekannte-grenzen) – vor allem: Der **DATEV-Export** ist noch nicht mit einer
+> Kanzlei erprobt, die **Zwei-Faktor-Anmeldung** ist freiwillig (ein Verein kann sie noch nicht vorschreiben), und eine
 > **öffentliche Veranstaltungsseite** fehlt. Für den Betrieb auf einem eigenen Server: [deploy/README.md](deploy/README.md).
 
 ## Funktionsumfang
@@ -17,7 +17,7 @@ DSGVO-Funktionen. Oberfläche durchgehend Deutsch, mobil nutzbar, barrierefrei g
 | Anmeldung, Konto, Einladungen      | fertig    | Sitzungen mit Inaktivitäts- und Höchstdauer, Passwort-Reset, Einladungen per Link, Rate-Limits, Profil und Sitzungsübersicht                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Zwei-Faktor-Anmeldung (TOTP)**   | fertig    | Freiwillig je Konto mit Code aus einer Authenticator-App und 10 Wiederherstellungscodes; jeder Code gilt nur einmal, Rate-Limits; zurücksetzen durch den Verein oder den Betreiber                                                                                                                                                                                                                                                                                                                                                                                              |
 | **Vereinslogo**                    | fertig    | Eigenes Logo je Verein neben dem Namen (Kopfzeile, Vereinswechsler, Menü, Profil), auf dem gedruckten Helferplan oben rechts; PNG/JPEG/WebP bis 1 MB, Inhalts- und Größenprüfung, sonst Anfangsbuchstaben                                                                                                                                                                                                                                                                                                                                                                       |
-| Mandanten, Rollen, Rechte          | fertig    | Superadministrator (Plattform) sowie Vereinsadmin, Vorstand, Abteilungsleiter, Helfer, Mitglied; Rechte mit Reichweite Verein / Abteilung / nur eigene Daten                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Mandanten, Rollen, Rechte          | fertig    | Superadministrator (Plattform) sowie Vereinsadmin, Vorstand, Abteilungsleiter, Helfer, Mitglied und Kassenprüfer (Finanzen nur ansehen und exportieren); Rechte mit Reichweite Verein / Abteilung / nur eigene Daten                                                                                                                                                                                                                                                                                                                                                            |
 | Mitglieder                         | fertig    | Anlegen, Bearbeiten, Archivieren, Papierkorb, Suche/Filter/Sortierung, CSV-Import mit Vorschau, CSV-Export, Statistik, Notizen, Einwilligungen, Änderungshistorie                                                                                                                                                                                                                                                                                                                                                                                                               |
 | **Ehrungen**                       | fertig    | Runde Mitgliedsjubiläen (10, 25, 40, 50, 60, 70, 75 Jahre) je Jahr, gerechnet ab dem Eintritt; Druckliste für die Versammlung, CSV-Export, Dashboard-Karte „Jubiläen“                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Qualifikationen**                | fertig    | Lizenzen und Nachweise je Mitglied (Übungsleiter- und Trainerlizenz, Erste Hilfe, Juleica, Rettungsschwimmer, Schiedsrichter, Sonstige) mit Nummer, Aussteller und Gültigkeit; Hinweis „läuft in N Tagen ab“ bzw. „abgelaufen“, Rechte wie beim Mitglied                                                                                                                                                                                                                                                                                                                        |
@@ -36,7 +36,7 @@ DSGVO-Funktionen. Oberfläche durchgehend Deutsch, mobil nutzbar, barrierefrei g
 | Änderungsprotokoll                 | fertig    | Unveränderlich (Datenbank-Trigger), filterbar; sensible Werte nur als „geändert“                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Datenschutz (DSGVO)                | fertig    | Datenexport, Löschantrag mit Bedenkzeit, Einwilligungen, Anonymisierung, Aufbewahrungsfristen je Verein; öffentliche Anleitung „Konto löschen“ (`/konto-loeschen`, ohne Anmeldung – für Google Play)                                                                                                                                                                                                                                                                                                                                                                            |
 | **App für Android und iPhone**     | in Arbeit | Installierbar mit eigenem App-Fenster (Manifest `standalone`), sichere Bereiche für Kamera-Aussparung und Home-Indikator, Offline-Seite per Service Worker (speichert keine Daten), Digital Asset Links für die Android-App, **Push-Benachrichtigungen** (Web Push, je Gerät im Profil einschaltbar; ohne Namen und Inhalte). Android-App als Projekt in [`android/`](android/README.md) (Trusted Web Activity, API 36), iPhone-App als Xcode-Projekt in [`ios/`](ios/README.md) (Hülle mit Webansicht, noch ohne Push); die Veröffentlichung in Play Store und App Store folgt |
-| **Finanzen**                       | im Aufbau | Übersicht („Cockpit“), Kassenbuch mit Belegen, Storno und Umbuchung, Rechnungen („Offene Zahlungen“), Monatsabschluss und Kassensturz, Beiträge mit Familien und Beitragslauf, Spenden erfassen; weitere Stufen im [Bauplan](docs/ROADMAP.md#finanzen--entwurf)                                                                                                                                                                                                                                                                                                                 |
+| **Finanzen**                       | im Aufbau | Übersicht („Cockpit“), Kassenbuch mit Belegen, Storno und Umbuchung, Rechnungen („Offene Zahlungen“), Monatsabschluss und Kassensturz, Beiträge mit Familien und Beitragslauf, Spenden erfassen, Kassenbericht, CSV- und DATEV-Export für den Steuerberater, Rolle „Kassenprüfer“ (alles ansehen und exportieren, nichts ändern); weitere Stufen im [Bauplan](docs/ROADMAP.md#finanzen--entwurf)                                                                                                                                                                                |
 
 ## Technik im Überblick
 
@@ -124,16 +124,17 @@ Embedded-PostgreSQL.
 7. **Anmelden** unter <http://localhost:3000> mit einem der Demo-Zugänge (Passwort: Wert von `SEED_PASSWORD` in `.env`,
    Vorlage: `Vereinsflow-Demo-2026!`):
 
-   | Rolle                              | E-Mail                         |
-   | ---------------------------------- | ------------------------------ |
-   | Vereinsadmin                       | `admin@demo-verein.local`      |
-   | Vorstand                           | `vorstand@demo-verein.local`   |
-   | Abteilungsleiter (Fußball)         | `abteilung@demo-verein.local`  |
-   | Helfer                             | `helfer@demo-verein.local`     |
-   | Mitglied                           | `mitglied@demo-verein.local`   |
-   | Mitglied in zwei Vereinen          | `mehrfach@demo-verein.local`   |
-   | Vereinsadmin eines anderen Vereins | `admin@anderer-verein.local`   |
-   | Superadministrator (Plattform)     | `superadmin@vereinsflow.local` |
+   | Rolle                               | E-Mail                            |
+   | ----------------------------------- | --------------------------------- |
+   | Vereinsadmin                        | `admin@demo-verein.local`         |
+   | Vorstand                            | `vorstand@demo-verein.local`      |
+   | Abteilungsleiter (Fußball)          | `abteilung@demo-verein.local`     |
+   | Helfer                              | `helfer@demo-verein.local`        |
+   | Mitglied                            | `mitglied@demo-verein.local`      |
+   | Kassenprüfer (ohne Mitgliedsprofil) | `kassenpruefer@demo-verein.local` |
+   | Mitglied in zwei Vereinen           | `mehrfach@demo-verein.local`      |
+   | Vereinsadmin eines anderen Vereins  | `admin@anderer-verein.local`      |
+   | Superadministrator (Plattform)      | `superadmin@vereinsflow.local`    |
 
    Diese Zugänge sind **ausschließlich für die lokale Entwicklung**. Das Seed-Skript verweigert die Ausführung in
    Produktion.
@@ -262,8 +263,12 @@ Diese Punkte sind bekannt und bewusst offen – sie stehen nicht „still“ in 
 „in Vorbereitung“ gekennzeichnet oder hier beschrieben:
 
 - **Finanzen** – gebaut sind alle 22 Stufen der Roadmap (Kassenbuch, Rechnungen, Abschluss, Beiträge, Zahlungen, Kontoauszug,
-  Lastschrift, Erinnerungen, Spenden mit Zuwendungsbestätigungen, Berichte, Töpfe, „Mein Beitrag“, Aufbewahrung). Offen sind ein
-  Export im DATEV-Format und eine eigene Rolle für Kassenprüfer.
+  Lastschrift, Erinnerungen, Spenden mit Zuwendungsbestätigungen, Berichte, Töpfe, „Mein Beitrag“, Aufbewahrung). Dazu kommt der
+  **DATEV-Export** (Buchungsstapel je Kalenderjahr): ohne Steuerschlüssel (die Kanzlei setzt sie), nur Kalenderjahr,
+  Vorschläge nur für SKR 42; nicht gegen ein echtes DATEV geprüft – vor dem ersten Einsatz mit der Kanzlei testen. Die
+  Rolle **Kassenprüfer** sieht alle Finanzen und exportiert sie, ändert aber nichts ([ADR-0024](docs/adr/0024-datev-export-kassenpruefer.md)).
+  Dabei gibt es keinen digitalen Prüfvermerk (unterschrieben wird der gedruckte Kassenbericht) und kein vollständiges
+  Zählprotokoll des Kassensturzes; jede Person hat genau eine Rolle – wer Kassenprüfer wird, gibt die bisherige ab.
 - **Zwei-Faktor-Anmeldung** – freiwillig je Konto; ein Verein kann sie (noch) nicht für alle oder für Administratoren
   vorschreiben. Reine Plattform-Administratoren ohne Verein können sie in der Oberfläche noch nicht einrichten.
 - **Öffentliche Veranstaltungsseite** – die Sichtbarkeit „öffentlich“ kennzeichnet Veranstaltungen nur; eine Seite für Gäste

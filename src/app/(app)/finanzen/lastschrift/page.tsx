@@ -23,6 +23,8 @@ import { FinanceHeader } from "@/modules/finance/components/finance-header";
 import { financeTabCounts } from "@/modules/finance/overview";
 import { CreateBatchButton } from "@/modules/sepa/components/debit-controls";
 import { listDebitBatches, planDebits } from "@/modules/sepa/debits";
+import { MemberLink } from "@/modules/finance/components/member-link";
+import { scopeOf } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Lastschrift" };
@@ -45,6 +47,8 @@ export default async function DirectDebitPage({
   const params = await searchParams;
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
+  // Links zur Mitgliederseite nur für den, der sie öffnen darf (der Kassenprüfer sieht die Namen ohne Link).
+  const memberLinks = scopeOf(ctx, "members:read") === "CLUB";
   const canManage = canFinance(ctx, "finance:manage");
   const [plan, batches, counts] = await Promise.all([
     planDebits(ctx, param(params, "am")),
@@ -122,12 +126,13 @@ export default async function DirectDebitPage({
                       {plan.items.map((item) => (
                         <TableRow key={item.chargeId}>
                           <TableCell className="whitespace-normal">
-                            <Link
-                              href={`/mitglieder/${item.payerMemberId}`}
+                            <MemberLink
+                              memberId={item.payerMemberId}
+                              linked={memberLinks}
                               className="font-medium underline-offset-4 hover:underline"
                             >
                               {item.payerName}
-                            </Link>
+                            </MemberLink>
                             <span className="block text-sm text-muted-foreground sm:hidden">
                               {item.number}
                             </span>
@@ -176,12 +181,13 @@ export default async function DirectDebitPage({
                 <ul className="grid gap-1">
                   {plan.problems.map((problem) => (
                     <li key={problem.chargeId}>
-                      <Link
-                        href={`/mitglieder/${problem.payerMemberId}`}
+                      <MemberLink
+                        memberId={problem.payerMemberId}
+                        linked={memberLinks}
                         className="underline-offset-4 hover:underline"
                       >
                         {problem.payerName}
-                      </Link>{" "}
+                      </MemberLink>{" "}
                       <span className="text-muted-foreground">
                         · {problem.number} · {formatEuroFromCents(problem.amountCents)} –
                       </span>{" "}

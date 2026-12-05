@@ -260,7 +260,8 @@ export default async function DashboardPage({
           {shifts && <HelperHours hours={shifts.hours} density={kpiSize} />}
         </KpiCarousel>
       ),
-      // Offene Zahlungen nur für Berechtigte (Vereinsadministrator, Vorstand) – vor „Für dich“, weil Fristen drängen.
+      // Offene Zahlungen nur für Berechtigte (Vereinsadministrator, Vorstand; Kassenprüfer nur lesend) – vor „Für dich“,
+      // weil Fristen drängen.
       ...(payments
         ? {
             zahlungen: (

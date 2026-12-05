@@ -38,6 +38,7 @@ const USERS = {
   abteilung: "abteilung@demo-verein.local",
   helfer: "helfer@demo-verein.local",
   mitglied: "mitglied@demo-verein.local",
+  kassenpruefer: "kassenpruefer@demo-verein.local",
   mehrfach: "mehrfach@demo-verein.local",
 };
 

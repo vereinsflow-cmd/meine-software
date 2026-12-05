@@ -30,6 +30,8 @@ import { listChargePayments, payerBalance } from "@/modules/fees/payments";
 import { WriteOffDialog } from "@/modules/fees/components/reminder-controls";
 import { REMINDER_LEVEL_LABEL } from "@/modules/fees/reminder-text";
 import { listChargeReminders } from "@/modules/fees/reminders";
+import { MemberLink } from "@/modules/finance/components/member-link";
+import { scopeOf } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Beitrag" };
@@ -39,6 +41,8 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
   const { chargeId } = await params;
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
+  // Links zur Mitgliederseite nur für den, der sie öffnen darf (der Kassenprüfer sieht die Namen ohne Link).
+  const memberLinks = scopeOf(ctx, "members:read") === "CLUB";
   const canManage = canFinance(ctx, "finance:manage");
   const [charge, counts, payments, reminders] = await Promise.all([
     getCharge(ctx, chargeId),
@@ -61,23 +65,25 @@ export default async function ChargePage({ params }: { params: Promise<{ chargeI
           {charge.debtorName}
         </Link>
       ) : (
-        <Link
-          href={`/mitglieder/${charge.memberId}`}
+        <MemberLink
+          memberId={charge.memberId}
+          linked={memberLinks}
           className="underline-offset-4 hover:underline"
         >
           {charge.debtorName}
-        </Link>
+        </MemberLink>
       ),
     ],
     [
       "Zahler",
-      <Link
+      <MemberLink
         key="payer"
-        href={`/mitglieder/${charge.payerMemberId}`}
+        memberId={charge.payerMemberId}
+        linked={memberLinks}
         className="underline-offset-4 hover:underline"
       >
         {charge.payerName}
-      </Link>,
+      </MemberLink>,
     ],
     [
       "Zeitraum",

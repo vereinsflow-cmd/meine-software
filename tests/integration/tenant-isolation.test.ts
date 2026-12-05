@@ -154,7 +154,7 @@ describe("Mandantentrennung (Datenzugriff)", () => {
 
   it("Rollen und Berechtigungen sind je Verein getrennt", async () => {
     const roles = await dbA.role.findMany();
-    expect(roles.length).toBe(5);
+    expect(roles.length).toBe(6);
     expect(roles.every((role) => role.clubId === clubA.id)).toBe(true);
   });
 });

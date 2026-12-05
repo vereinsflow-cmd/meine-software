@@ -4,6 +4,7 @@ import { recordAudit } from "@/server/audit/audit";
 import { badRequest } from "@/server/errors";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { assertFinance } from "./access";
+import { enforceExportLimit } from "./datev";
 import { entryNumber, SPHERE_LABEL } from "./ledger-format";
 
 /**
@@ -49,6 +50,8 @@ export async function exportJournalCsv(
   year: number,
 ): Promise<{ csv: string; filename: string; count: number }> {
   assertFinance(ctx, "finance:export");
+  // Abrufgrenze nach der Rechteprüfung (gemeinsam mit dem DATEV-Export): Jeder Abruf schreibt einen Protokolleintrag.
+  await enforceExportLimit(ctx);
   const today = todayCalendarDate();
   if (!Number.isInteger(year) || year < 2000 || year > today.getUTCFullYear())
     throw badRequest("Bitte wähle ein gültiges Jahr.");

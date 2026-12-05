@@ -51,7 +51,16 @@ der Kassenwart sie heraussuchen muss. Beiträge, die ein anderer zahlt, stehen b
 **Kassenbericht und Export:** Der Kassenbericht enthält nur Summen. Das Buchungsjournal als CSV-Datei enthält je Buchung
 auch den Namen des Gegenübers (Zahler, Empfänger) – herunterladen darf es nur, wer „Finanzen exportieren“ hat, und jeder
 Export steht im Änderungsprotokoll. Die Datei liegt danach beim Exportierenden; der Verein regelt, wer sie bekommt
-(Kassenprüfer, Steuerberater).
+(Kassenprüfer, Steuerberater). Dasselbe gilt für den **DATEV-Export**: Der Buchungstext jeder Zeile enthält den Namen des
+Gegenübers (z. B. „Max Mustermann: Mitgliedsbeitrag“), und die Datei geht an die Kanzlei. Berater- und Mandantennummer
+stehen nur in den Einstellungen und in der Datei, nicht im Änderungsprotokoll.
+
+**Kassenprüfer:** Die Rolle „Kassenprüfer“ sieht alle Finanzen des Vereins, ohne etwas zu ändern – und damit
+personenbezogene Daten: Namen der Zahler und Spender, bei Spendern die Anschrift, den vollständigen Text ausgestellter
+Zuwendungsbestätigungen, Mandatsreferenzen (IBAN nur maskiert), Umsätze vom Kontoauszug mit Gegenüber und
+Verwendungszweck, alle Dokumente der Stufe „Nur Finanzen“ und die Dateien aller Rechnungen. Er sieht keine
+Mitglieder-Stammdaten und keine E-Mail-Adressen oder Anschriften der Zahler. Der Verein vergibt die Rolle nur an gewählte
+Kassenprüfer und nimmt sie nach der Prüfung wieder zurück; wer sie wann bekam, steht im Änderungsprotokoll.
 
 **Nicht erhoben:** keine besonderen Kategorien (Art. 9) als eigene Felder, kein Tracking, keine Analyse- oder Werbedienste, keine
 Einbindung externer Inhalte (Schriften, Karten, Skripte). Die Anwendung lädt nichts von Drittanbietern nach.

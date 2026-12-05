@@ -22,6 +22,12 @@ import { cn } from "@/lib/utils";
 import { donationYears, YearSwitch } from "@/modules/donations/components/year-switch";
 import { canFinance } from "@/modules/finance/access";
 import { FinanceHeader } from "@/modules/finance/components/finance-header";
+import {
+  DATEV_SETTINGS_HREF,
+  getDatevStatus,
+  isDatevYear,
+  type DatevStatus,
+} from "@/modules/finance/datev";
 import { getLedgerSetup } from "@/modules/finance/ledger";
 import { formatSignedEuro } from "@/modules/finance/ledger-format";
 import { financeTabCounts } from "@/modules/finance/overview";
@@ -69,6 +75,9 @@ export default async function ReportsPage({
   const { years, year } = donationYears(setup.ledgerStartDate, today, param(params, "jahr"));
   const report = (await getCashReport(ctx, year))!;
   const canExport = canFinance(ctx, "finance:export");
+  // Das Kassenbuch kann vor 2000 beginnen, der DATEV-Export nicht – der Kassenbericht bleibt dann trotzdem erreichbar.
+  const datev = canExport && isDatevYear(year) ? await getDatevStatus(ctx, year) : null;
+  const datevReady = datev !== null && datev.problems.length === 0 && datev.rowCount > 0;
   const yearHref = (target: number) =>
     target === today.getUTCFullYear() ? BASE : `${BASE}?jahr=${target}`;
 
@@ -89,6 +98,13 @@ export default async function ReportsPage({
               <Button asChild variant="outline">
                 <a href={`/api/finanzen/export?jahr=${year}`} download>
                   <DownloadIcon /> Buchungsjournal (CSV)
+                </a>
+              </Button>
+            )}
+            {datevReady && (
+              <Button asChild variant="outline">
+                <a href={`/api/finanzen/export/datev?jahr=${year}`} download>
+                  <DownloadIcon /> DATEV-Export
                 </a>
               </Button>
             )}
@@ -238,7 +254,91 @@ export default async function ReportsPage({
           </CardContent>
         </Card>
       </PageSection>
+
+      {datev ? (
+        <DatevCard
+          status={datev}
+          year={year}
+          ready={datevReady}
+          canManage={canFinance(ctx, "finance:manage")}
+        />
+      ) : (
+        canExport && (
+          <PageSection title="Für den Steuerberater (DATEV)">
+            <p className="text-sm text-muted-foreground">Für {year} gibt es keinen DATEV-Export.</p>
+          </PageSection>
+        )
+      )}
     </PageStack>
+  );
+}
+
+/**
+ * „Für den Steuerberater (DATEV)“ – nur mit `finance:export`: entweder der Hinweis zur Datei oder die Liste dessen, was für
+ * den Export noch fehlt (dann gibt es oben auch keinen Knopf).
+ */
+function DatevCard({
+  status,
+  year,
+  ready,
+  canManage,
+}: {
+  status: DatevStatus;
+  year: number;
+  ready: boolean;
+  canManage: boolean;
+}) {
+  return (
+    <PageSection
+      title="Für den Steuerberater (DATEV)"
+      description={`Die Buchungen ${year} als DATEV-Buchungsstapel für die Kanzlei.`}
+    >
+      <Card className="max-w-3xl">
+        <CardContent className="grid gap-2 text-sm">
+          {ready ? (
+            <>
+              <p>
+                „DATEV-Export“ oben lädt {status.rowCount}{" "}
+                {status.rowCount === 1 ? "Buchungssatz" : "Buchungssätze"} herunter. Die Datei nicht
+                in Excel öffnen und speichern – DATEV erkennt sie sonst nicht mehr.
+              </p>
+              {status.hints.map((hint) => (
+                <p key={hint} className="text-amber-800 dark:text-amber-300">
+                  {hint}
+                </p>
+              ))}
+            </>
+          ) : status.problems.length === 0 ? (
+            <p className="text-muted-foreground">
+              In {year} gibt es keine Buchungen für den Export.
+            </p>
+          ) : (
+            <>
+              <p>Der Export ist noch nicht eingerichtet. Es fehlt:</p>
+              <ul className="grid list-disc gap-1 pl-5">
+                {status.problems.map((problem) => (
+                  <li key={problem.text}>{problem.text}</li>
+                ))}
+              </ul>
+              {canManage ? (
+                <p>
+                  <Link
+                    href={DATEV_SETTINGS_HREF}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    DATEV-Export einrichten
+                  </Link>
+                </p>
+              ) : (
+                <p className="text-muted-foreground">
+                  Das richtet der Kassenwart unter „Konten und Kategorien“ ein.
+                </p>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </PageSection>
   );
 }
 

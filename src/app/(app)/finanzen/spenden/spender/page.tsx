@@ -31,6 +31,7 @@ import { canFinance } from "@/modules/finance/access";
 import { FinanceHeader } from "@/modules/finance/components/finance-header";
 import { getLedgerSetup } from "@/modules/finance/ledger";
 import { financeTabCounts } from "@/modules/finance/overview";
+import { can } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Spender" };
@@ -86,6 +87,8 @@ export default async function DonorsPage({
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
   const canManage = canFinance(ctx, "finance:manage");
+  // „Adresse eintragen“ führt bei Mitgliedern zur Mitgliederseite – nur zeigen, wenn man dort auch ändern darf.
+  const canEditMembers = can(ctx, "members:update");
   const today = todayCalendarDate();
   const all = param(params, "alle") === "1";
   const editId = param(params, "bearbeiten");
@@ -198,7 +201,7 @@ export default async function DonorsPage({
                         )}
                       </TableCell>
                       <TableCell label="Anschrift" className="align-top whitespace-normal">
-                        <Address donor={donor} lines={lines} />
+                        <Address donor={donor} lines={lines} canEditMember={canEditMembers} />
                       </TableCell>
                       <TableCell label="Bestätigung" className="align-top">
                         {state ? (
@@ -227,7 +230,8 @@ export default async function DonorsPage({
                             openEdit={highlighted}
                             donor={{
                               ...dialogDonor(donor),
-                              memberEditHref: donor.memberId ? donor.editHref : null,
+                              memberEditHref:
+                                donor.memberId && canEditMembers ? donor.editHref : null,
                               donationsHref: donor.count > 0 ? donationsHref(donor) : null,
                               actions: donor.actions,
                             }}
@@ -253,9 +257,19 @@ export default async function DonorsPage({
 
 /**
  * Anschrift in Zeilen – oder rot „Adresse fehlt“ mit „Adresse eintragen“: bei Mitgliedern ein Link zum Mitglied, bei
- * anderen Spendern das Fenster „Anschrift ändern“ (nur mit `finance:manage`).
+ * anderen Spendern das Fenster „Anschrift ändern“ (nur mit `finance:manage`). Wer Mitglieder nicht bearbeiten darf
+ * (z. B. der Kassenprüfer), sieht nur „Adresse fehlt“.
  */
-function Address({ donor, lines }: { donor: DonorRowDto; lines: string[] }) {
+function Address({
+  donor,
+  lines,
+  canEditMember,
+}: {
+  donor: DonorRowDto;
+  lines: string[];
+  /** Darf ich Mitglieder bearbeiten (`members:update`)? Sonst steht nur „Adresse fehlt“ da, ohne Link. */
+  canEditMember: boolean;
+}) {
   if (donor.addressComplete)
     return (
       <span className="block break-words">
@@ -270,16 +284,16 @@ function Address({ donor, lines }: { donor: DonorRowDto; lines: string[] }) {
     <span className="block">
       {lines.length > 0 && <span className="block break-words">{lines.join(", ")}</span>}
       <span className="block font-medium text-red-700 dark:text-red-400">Adresse fehlt</span>
-      {donor.memberId && !donor.restricted ? (
-        <Link
-          href={donor.editHref}
-          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Adresse eintragen<span className="sr-only"> für {donor.name}</span>
-        </Link>
-      ) : (
-        donor.actions.edit && <DonorAddressButton donor={dialogDonor(donor)} />
-      )}
+      {donor.memberId && !donor.restricted
+        ? canEditMember && (
+            <Link
+              href={donor.editHref}
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Adresse eintragen<span className="sr-only"> für {donor.name}</span>
+            </Link>
+          )
+        : donor.actions.edit && <DonorAddressButton donor={dialogDonor(donor)} />}
     </span>
   );
 }

@@ -38,6 +38,8 @@ import { RunSteps, Tile, calculationText } from "@/modules/fees/components/run-p
 import { PAYMENT_METHOD_LABEL } from "@/modules/fees/schemas";
 import { analyzeFeeRun } from "@/modules/fees/run";
 import { billingPeriod, getFeeSettings, nextPeriod, previousPeriod } from "@/modules/fees/service";
+import { MemberLink } from "@/modules/finance/components/member-link";
+import { scopeOf } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Beitragslauf" };
@@ -70,6 +72,8 @@ export default async function FeeRunPage({
   const params = await searchParams;
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
+  // Links zur Mitgliederseite nur für den, der sie öffnen darf (der Kassenprüfer sieht die Namen ohne Link).
+  const memberLinks = scopeOf(ctx, "members:read") === "CLUB";
   const canManage = canFinance(ctx, "finance:manage");
   const due = parseCalendarDate(param(params, "faellig") ?? "") ?? undefined;
   // Zähler der Reiter laufen parallel zu Einstellungen → Zeitraum → Prüfung des Laufs (kein Wasserfall).
@@ -307,13 +311,18 @@ export default async function FeeRunPage({
                           <li
                             key={`${warning.familyId ?? warning.memberId}-${warning.code}-${index}`}
                           >
-                            {warning.text}{" "}
-                            <Link
-                              href={warningLink(warning)}
-                              className="font-medium text-primary underline-offset-4 hover:underline"
-                            >
-                              {warning.familyId ? "Familie öffnen" : "Mitglied öffnen"}
-                            </Link>
+                            {warning.text}
+                            {(warning.familyId || memberLinks) && (
+                              <>
+                                {" "}
+                                <Link
+                                  href={warningLink(warning)}
+                                  className="font-medium text-primary underline-offset-4 hover:underline"
+                                >
+                                  {warning.familyId ? "Familie öffnen" : "Mitglied öffnen"}
+                                </Link>
+                              </>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -466,16 +475,18 @@ export default async function FeeRunPage({
                       {rows.map((charge) => (
                         <TableRow key={charge.key}>
                           <TableCell className="align-top whitespace-normal">
-                            <Link
+                            <MemberLink
+                              memberId={charge.memberId}
+                              linked={memberLinks}
                               href={
                                 charge.family
                                   ? `/finanzen/beitraege/familien#familie-${charge.family.id}`
-                                  : `/mitglieder/${charge.memberId}`
+                                  : null
                               }
                               className="font-medium underline-offset-4 hover:underline"
                             >
                               {charge.memberName}
-                            </Link>
+                            </MemberLink>
                             {charge.family && (
                               <span className="block text-sm text-muted-foreground">
                                 {charge.family.members.map((m) => m.name.split(" ")[0]).join(", ")}

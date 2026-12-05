@@ -17,13 +17,17 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
 
 ## 2. Rollen und Rechte
 
-- **Finanzen ansehen** (`finance:read`): Kontostände, Buchungen, Belege, Abschlüsse sehen. Standard: Vorstand,
-  Vereinsadministration.
+- **Finanzen ansehen** (`finance:read`): Kontostände, Buchungen, Belege, Rechnungen samt Datei, Abschlüsse sehen.
+  Standard: Vorstand, Vereinsadministration, Kassenprüfer.
 - **Finanzen bearbeiten** (`finance:manage`): buchen, stornieren, Belege anhängen, Kassensturz, Monatsabschluss, Konten
   und Kategorien pflegen, Spenden erfassen und zuordnen, Spender und Finanzamt-Angaben pflegen. Standard: Vorstand
   (Kassenwart), Vereinsadministration.
-- **Finanzen exportieren** (`finance:export`): das Buchungsjournal als CSV-Datei herunterladen. Standard: Vorstand,
-  Vereinsadministration.
+- **Finanzen exportieren** (`finance:export`): das Buchungsjournal als CSV-Datei und den DATEV-Buchungsstapel
+  herunterladen. Standard: Vorstand, Vereinsadministration, Kassenprüfer.
+- **Kassenprüfer** (eigene Standardrolle): sieht alle Finanzen und exportiert sie, kann aber nichts buchen, stornieren,
+  abschließen oder einstellen. So bleibt die Prüfung von der Kassenführung getrennt. Der **Prüfvermerk** bleibt auf
+  Papier: Der gedruckte Kassenbericht hat dafür die Zeile „Geprüft: Ort, Datum, Unterschrift Kassenprüfer“; einen
+  digitalen Prüfvermerk gibt es nicht.
 - Die Rechte gelten nur vereinsweit; Abteilungsleitungen und Mitglieder sehen die Finanzen nicht. Wer welche Rolle hat,
   legt der Verein unter „Mitglieder“ fest.
 
@@ -104,6 +108,18 @@ Steuerberater prüfen. Technische Einzelheiten: [ADR-0010](adr/0010-finanzen-kas
   Außenprüfung lässt sich das Buchungsjournal eines Jahres als CSV-Datei herunterladen (maschinell auswertbar, je
   Buchungszeile eine Zeile mit Storno-Verweis und Zahl der Belege) – nur mit dem Recht „Finanzen exportieren“; jeder Export
   steht im Änderungsprotokoll.
+- **DATEV-Export für die Kanzlei** ([ADR-0024](adr/0024-datev-export-kassenpruefer.md)): Dieselben Buchungen eines
+  Kalenderjahres gibt es als DATEV-Buchungsstapel (Format EXTF, Windows-1252) – je Buchungszeile ein Buchungssatz mit dem
+  Geldkonto als Konto und dem Konto der Kategorie als Gegenkonto, eine Umbuchung als ein Satz zwischen den beiden
+  Geldkonten, ein Storno als eigene Gegenbuchung mit Verweis auf das Original. Die Kontonummern pflegt der Kassenwart unter
+  „Konten und Kategorien“ → „DATEV-Export“; sie stehen an Konten und Kategorien, nicht an den Buchungen. **Eine geänderte
+  Zuordnung wirkt deshalb auch auf einen neuen Export früherer Jahre** – die Buchungen selbst ändern sich nie. Die Datei
+  ist **nicht festgeschrieben** (Festschreibung 0), damit die Kanzlei Steuerschlüssel nachtragen kann; der Abschluss in
+  VereinsFlow gilt unabhängig davon. Anfangsbestände stehen nur in der Datei, wenn der Verein das einschaltet (sonst
+  stünden sie bei einer Kanzlei, die die Eröffnungswerte führt, doppelt). Fehlt eine Angabe oder eine Kontonummer, gibt es
+  keine Datei, sondern eine Liste dessen, was fehlt. Jeder gelungene Export und jede Änderung der DATEV-Einstellungen
+  steht im Änderungsprotokoll (Jahr und Zahl der Buchungssätze bzw. Kontenrahmen und Zahl der Nummern – ohne Berater- und
+  Mandantennummer).
 
 ## 8. Spenden (Aufzeichnung nach § 50 Abs. 7 EStDV)
 
@@ -185,3 +201,5 @@ bleibt die einzige Aufzeichnung des Geldes.
 | 7       | 29.11.2026 | Zuwendungsbestätigungen: Doppel, Storno, Zweitschrift.         |
 | 8       | 29.11.2026 | Kassenbericht, Export des Buchungsjournals.                    |
 | 9       | 29.11.2026 | Bereinigen nach Ablauf der Aufbewahrungsfrist, Anhalten.       |
+| 10      | 05.12.2026 | DATEV-Export (Buchungsstapel), Kontonummern, Festschreibung 0. |
+| 11      | 05.12.2026 | Rolle Kassenprüfer (ansehen, exportieren); Prüfvermerk Papier. |

@@ -62,6 +62,24 @@ describe("Mandantenkontext", () => {
     expect(can(ctx, "members:read", { ownerMemberId: "jemand-anderes" })).toBe(false);
   });
 
+  it("Kassenprüfer liest und exportiert die Finanzen vereinsweit – ohne sie zu ändern und ohne Mitgliederliste", async () => {
+    const club = await createClub();
+    const auditor = await addUserToClub(club, "AUDITOR");
+    const ctx = await contextFor(auditor.user.id, club.id);
+
+    expect(ctx.roleKey).toBe("AUDITOR");
+    expect(ctx.permissions.get("finance:read")).toBe("CLUB");
+    expect(ctx.permissions.get("finance:export")).toBe("CLUB");
+    expect(can(ctx, "finance:manage")).toBe(false);
+    expect(ctx.permissions.get("members:read")).toBe("OWN");
+    expect(can(ctx, "members:read", { ownerMemberId: "jemand-anderes" })).toBe(false);
+    expect(can(ctx, "audit:read")).toBe(false);
+    expect(can(ctx, "users:read")).toBe(false);
+    // Die Helfer-Grundlage: eigene Aufgaben bleiben.
+    expect(ctx.permissions.get("tasks:read")).toBe("OWN");
+    expect(ctx.permissions.size).toBe(16);
+  });
+
   it("liefert keinen Kontext für Benutzer ohne Mitgliedschaft", async () => {
     const user = await createUser();
     expect(await loadTenantContext(toSessionUser(user), null)).toBeNull();

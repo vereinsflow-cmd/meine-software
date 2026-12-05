@@ -18,6 +18,8 @@ import {
 } from "@/modules/fees/components/family-dialogs";
 import { FeesNav } from "@/modules/fees/components/fees-nav";
 import { familyFormOptions, listFamilies, type FamilyMemberDto } from "@/modules/fees/families";
+import { MemberLink } from "@/modules/finance/components/member-link";
+import { scopeOf } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Familien" };
@@ -37,6 +39,8 @@ function rangeText(member: FamilyMemberDto, today: Date): string {
 export default async function FamiliesPage() {
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
+  // Links zur Mitgliederseite nur für den, der sie öffnen darf (der Kassenprüfer sieht die Namen ohne Link).
+  const memberLinks = scopeOf(ctx, "members:read") === "CLUB";
   const canManage = canFinance(ctx, "finance:manage");
   const [families, options, counts] = await Promise.all([
     listFamilies(ctx),
@@ -130,12 +134,13 @@ export default async function FamiliesPage() {
                       )}
                       <p>
                         <span className="text-muted-foreground">Zahler: </span>
-                        <Link
-                          href={`/mitglieder/${family.payer.id}`}
+                        <MemberLink
+                          memberId={family.payer.id}
+                          linked={memberLinks}
                           className="font-medium underline-offset-4 hover:underline"
                         >
                           {family.payer.name}
-                        </Link>
+                        </MemberLink>
                         {family.payer.inactive && (
                           <span className="text-amber-700 dark:text-amber-400">
                             {" "}
@@ -147,12 +152,13 @@ export default async function FamiliesPage() {
                         {ongoing.map((member) => (
                           <li key={member.id} className="flex items-start justify-between gap-2">
                             <span>
-                              <Link
-                                href={`/mitglieder/${member.memberId}`}
+                              <MemberLink
+                                memberId={member.memberId}
+                                linked={memberLinks}
                                 className="underline-offset-4 hover:underline"
                               >
                                 {member.name}
-                              </Link>
+                              </MemberLink>
                               <span className="block text-xs text-muted-foreground">
                                 {rangeText(member, todayDate)}
                               </span>

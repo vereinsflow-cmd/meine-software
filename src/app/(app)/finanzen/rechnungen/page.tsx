@@ -227,7 +227,7 @@ export default async function InvoicesPage({
                       <TableCell className="whitespace-normal">
                         {invoice.canOpen ? (
                           <a
-                            href={`/api/dokumente/${invoice.documentId}/download`}
+                            href={`/api/finanzen/rechnungen/${invoice.id}/datei`}
                             className="inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline"
                           >
                             <span className="min-w-0 wrap-anywhere">{invoice.name}</span>

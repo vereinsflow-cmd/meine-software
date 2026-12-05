@@ -22,6 +22,8 @@ export const USERS = {
   abteilung: "abteilung@demo-verein.local",
   helfer: "helfer@demo-verein.local",
   mitglied: "mitglied@demo-verein.local",
+  /** Standardrolle „Kassenprüfer“ – nur Benutzerkonto, kein Mitgliedsprofil (prisma/seed.ts). */
+  kassenpruefer: "kassenpruefer@demo-verein.local",
   mehrfach: "mehrfach@demo-verein.local",
   otherAdmin: "admin@anderer-verein.local",
 } as const;
@@ -414,14 +416,15 @@ export async function chooseNewDonor(dialog: Locator): Promise<void> {
   await expect(name).toBeVisible();
 }
 
-/** Anmeldung der Kassenprüferin (eigene Rolle „Kassenprüfung“, siehe `ensureFinanceReader`). */
-export const FINANCE_READER = "kassenpruefung@demo-verein.local";
+/** Anmeldung der Finanzleserin (eigene Rolle „Nur Finanzen ansehen“, siehe `ensureFinanceReader`). */
+export const FINANCE_READER = "finanzleser@demo-verein.local";
 
 /**
- * Legt in der Test-Datenbank eine eigene Rolle „Kassenprüfung“ an – was ein Mitglied darf, dazu nur „Finanzen ansehen“
- * (vereinsweit), nicht „bearbeiten“ – und eine Benutzerin mit dieser Rolle (Passwort wie die Demo-Benutzer: der Hash wird
- * vom Mitglied übernommen). Eine solche Rolle gibt es unter den Systemrollen nicht; der Seed kennt sie deshalb nicht, und in
- * der Oberfläche lassen sich Rollen (noch) nicht bearbeiten. Mehrfach aufrufbar.
+ * Legt in der Test-Datenbank eine eigene Rolle „Nur Finanzen ansehen“ an – was ein Mitglied darf, dazu nur „Finanzen
+ * ansehen“ (vereinsweit), weder „bearbeiten“ noch „exportieren“ – und eine Benutzerin mit dieser Rolle (Passwort wie die
+ * Demo-Benutzer: der Hash wird vom Mitglied übernommen). Das ist bewusst NICHT die Standardrolle „Kassenprüfer“ (die
+ * exportieren darf und im Seed ein eigenes Konto hat, `USERS.kassenpruefer`): Hier wird eine eigene Rolle ohne Export
+ * geprüft. Der Seed kennt sie nicht, und in der Oberfläche lassen sich Rollen (noch) nicht bearbeiten. Mehrfach aufrufbar.
  */
 export async function ensureFinanceReader(): Promise<string> {
   const db = new pg.Client({ connectionString: databaseUrlFor(E2E_DATABASE) });
@@ -435,12 +438,12 @@ export async function ensureFinanceReader(): Promise<string> {
     const { clubId, roleId: memberRole } = rows[0]!;
     await db.query(
       `INSERT INTO "Role" (id, "clubId", key, name, description, "isSystem", "updatedAt")
-       VALUES (gen_random_uuid()::text, $1, 'custom:Kassenprüfung', 'Kassenprüfung', 'Sieht die Finanzen, ändert nichts', false, now())
+       VALUES (gen_random_uuid()::text, $1, 'custom:Nur Finanzen ansehen', 'Nur Finanzen ansehen', 'Sieht die Finanzen, ändert und exportiert nichts', false, now())
        ON CONFLICT ("clubId", key) DO NOTHING`,
       [clubId],
     );
     const role = await db.query<{ id: string }>(
-      `SELECT id FROM "Role" WHERE "clubId" = $1 AND key = 'custom:Kassenprüfung'`,
+      `SELECT id FROM "Role" WHERE "clubId" = $1 AND key = 'custom:Nur Finanzen ansehen'`,
       [clubId],
     );
     const roleId = role.rows[0]!.id;
@@ -454,7 +457,7 @@ export async function ensureFinanceReader(): Promise<string> {
     await db.query(
       `INSERT INTO "User" (id, email, "emailVerifiedAt", "passwordHash", "firstName", "lastName", "termsAcceptedAt",
          "termsVersion", "updatedAt")
-       SELECT gen_random_uuid()::text, $1, "emailVerifiedAt", "passwordHash", 'Karla', 'Kassenprüferin', "termsAcceptedAt",
+       SELECT gen_random_uuid()::text, $1, "emailVerifiedAt", "passwordHash", 'Karla', 'Finanzleserin', "termsAcceptedAt",
          "termsVersion", now()
        FROM "User" WHERE email = $2
        ON CONFLICT (email) DO NOTHING`,

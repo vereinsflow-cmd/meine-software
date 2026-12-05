@@ -6,6 +6,7 @@ import { allowedAccessLevels, invoiceDto, type DocumentInvoice } from "@/modules
 import { recordAudit } from "@/server/audit/audit";
 import { notFound, validationFailed } from "@/server/errors";
 import { lockUntilCommit } from "@/server/db/tenant";
+import { openFile } from "@/server/storage/files";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { entryNumber } from "./ledger-format";
 import { likeText } from "@/lib/like-pattern";
@@ -13,9 +14,10 @@ import { likeText } from "@/lib/like-pattern";
 /**
  * Finanzen – erster Baustein: Rechnungen, die der Verein bezahlen muss, und die offenen Zahlungen.
  *
- * Wer sieht was: Offene Zahlungen sieht, wer `finance:read` hat (Standard: Vereinsadministrator und Vorstand); als bezahlt
- * markieren darf, wer `finance:manage` hat. Beträge zählen unabhängig von der Zugriffsstufe des Belegs – den Beleg
- * öffnen kann trotzdem nur, wer das Dokument sehen darf. Rechnungen gelöschter oder archivierter Dokumente zählen nicht.
+ * Wer sieht was: Offene Zahlungen sieht, wer `finance:read` hat (Standard: Vereinsadministrator, Vorstand und
+ * Kassenprüfer – der nur liest und exportiert); als bezahlt markieren darf, wer `finance:manage` hat. Beträge zählen
+ * unabhängig von der Zugriffsstufe des Belegs. In der Dokumentenablage und auf der Startseite öffnet den Beleg nur, wer
+ * das Dokument sehen darf; unter „Finanzen › Rechnungen“ öffnet ihn jeder Finanz-Leser (`openInvoiceFile`). Rechnungen gelöschter oder archivierter Dokumente zählen nicht.
  */
 const openWhere: Prisma.InvoiceWhereInput = {
   status: "OPEN",
@@ -214,7 +216,6 @@ export async function listInvoices(
     take: pageSize,
   });
   const today = todayCalendarDate();
-  const visible = allowedAccessLevels(ctx);
   const bookings = await invoiceBookings(
     ctx,
     rows.map((row) => row.id),
@@ -224,7 +225,8 @@ export async function listInvoices(
       ...invoiceDto(row, today),
       documentId: row.document.id,
       name: row.document.name,
-      canOpen: visible.includes(row.document.access),
+      // In dieser Liste öffnet jeder Finanz-Leser jede Datei – über `openInvoiceFile`, nicht über die Dokumentenablage.
+      canOpen: canFinance(ctx, "finance:read"),
       createdAt: row.createdAt,
       booking: bookings.get(row.id) ?? null,
     })),
@@ -236,4 +238,26 @@ export async function listInvoices(
     overdueCount,
     canManage: canFinance(ctx, "finance:manage"),
   };
+}
+
+/**
+ * Datei einer Rechnung herunterladen (`/finanzen/rechnungen`). Wer die Finanzen ansehen darf, öffnet die Datei jeder
+ * Rechnung – unabhängig von der Zugriffsstufe des Dokuments, wie bei den Belegen des Kassenbuchs (`openReceipt`): Ein
+ * Kassenprüfer muss die Rechnung zur Zahlung sehen können. Fremde und gelöschte Rechnungen ergeben 404.
+ */
+export async function openInvoiceFile(ctx: TenantContext, invoiceId: string) {
+  assertFinance(ctx, "finance:read");
+  const invoice = await ctx.db.invoice.findFirst({
+    where: { id: invoiceId, document: { is: { deletedAt: null } } },
+    include: { document: { select: { name: true, mimeType: true, storageKey: true } } },
+  });
+  if (!invoice?.document) throw notFound("Die Rechnung");
+  try {
+    return {
+      document: invoice.document,
+      ...(await openFile(ctx.clubId, invoice.document.storageKey)),
+    };
+  } catch {
+    throw notFound("Die Datei");
+  }
 }

@@ -34,6 +34,8 @@ import {
   SubmitBatchButton,
 } from "@/modules/sepa/components/debit-controls";
 import { getDebitBatch } from "@/modules/sepa/debits";
+import { MemberLink } from "@/modules/finance/components/member-link";
+import { scopeOf } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Lastschrift-Einzug" };
@@ -55,6 +57,8 @@ export default async function DebitBatchPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const ctx = await requirePageContext();
   if (!canFinance(ctx, "finance:read")) return <NoAccess what="die Finanzen" />;
+  // Links zur Mitgliederseite nur für den, der sie öffnen darf (der Kassenprüfer sieht die Namen ohne Link).
+  const memberLinks = scopeOf(ctx, "members:read") === "CLUB";
   const canManage = canFinance(ctx, "finance:manage");
   const [batch, counts] = await Promise.all([getDebitBatch(ctx, id), financeTabCounts(ctx)]);
   if (!batch) notFound();
@@ -191,12 +195,13 @@ export default async function DebitBatchPage({ params }: { params: Promise<{ id:
               {batch.items.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell className="whitespace-normal">
-                    <Link
-                      href={`/mitglieder/${item.payerMemberId}`}
+                    <MemberLink
+                      memberId={item.payerMemberId}
+                      linked={memberLinks}
                       className="font-medium underline-offset-4 hover:underline"
                     >
                       {item.payerName}
-                    </Link>
+                    </MemberLink>
                     <span className="block text-sm text-muted-foreground sm:hidden">
                       {item.number} · {ITEM_TEXT[item.status]}
                     </span>

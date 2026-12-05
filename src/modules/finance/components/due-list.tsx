@@ -15,7 +15,7 @@ const TONE_TEXT: Record<DueItem["tone"], string> = {
 /**
  * Inhalt der Karte „Das steht an“ (Übersicht und Spenden): Zähler („2 Punkte für dich“), die Punkte nach Dringlichkeit –
  * nur der erste mit blauem Knopf, alle weiteren mit einem Link –, darunter „Demnächst“ und reine Info-Zeilen (z. B. „Bescheid
- * gültig bis …“), die nicht als Punkt zählen. Ohne `finance:manage` heißt der Zähler „offene Punkte“.
+ * gültig bis …“), die nicht als Punkt zählen. Ohne `finance:manage` heißt der Zähler „offene Punkte“, und es gibt keinen blauen Knopf (nur Links zum Ansehen).
  */
 export function DueList({
   items,
@@ -56,7 +56,7 @@ export function DueList({
       {now.length > 0 && (
         <ul className="grid">
           {now.map((item, index) => (
-            <DueRow key={item.key} item={item} primary={index === 0} />
+            <DueRow key={item.key} item={item} primary={canManage && index === 0} />
           ))}
         </ul>
       )}

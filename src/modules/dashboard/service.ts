@@ -97,7 +97,7 @@ export interface DashboardData {
   anniversaries: UpcomingAnniversaryItem[] | null;
   /** Letzte Ereignisse im Verein – nur für Rollen mit Zugriff auf das Änderungsprotokoll. */
   activity: AuditEntryDto[] | null;
-  /** Offene Zahlungen (Rechnungen) – nur für Rollen mit `finance:read` (Vereinsadministrator, Vorstand). */
+  /** Offene Zahlungen (Rechnungen) – nur für Rollen mit `finance:read` (Vereinsadministrator, Vorstand, Kassenprüfer – der nur liest und exportiert). */
   payments: OpenPayments | null;
   /**
    * Aktive Abteilungen für die Fotos im Kopf des Dashboards (nach Namen, wie /abteilungen) – nur mit `departments:read`.

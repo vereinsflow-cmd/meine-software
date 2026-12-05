@@ -239,6 +239,21 @@ async function main() {
     accounts[spec.key] = { userId: user.id, memberId: member.id };
   }
 
+  // Kassenprüfer: nur Benutzerkonto und Rolle, bewusst OHNE Mitgliedsprofil – so verschieben sich weder Mitgliedsnummern
+  // noch Beiträge oder Zählungen der Demo (und die Tests, die sie erwarten).
+  const auditor = await prisma.user.create({
+    data: {
+      email: "kassenpruefer@demo-verein.local",
+      firstName: "Karl",
+      lastName: "Kassenprüfer",
+      passwordHash,
+      ...verified,
+    },
+  });
+  await prisma.clubMembership.create({
+    data: { clubId: club.id, userId: auditor.id, roleId: roleIds.AUDITOR! },
+  });
+
   // Abteilungsleiterin leitet Fußball; weitere Zuordnungen
   await prisma.memberDepartment.createMany({
     data: [
@@ -1104,6 +1119,9 @@ async function main() {
   console.log("  vorstand@demo-verein.local     Vorstandsmitglied");
   console.log("  abteilung@demo-verein.local    Abteilungsleiterin Fußball");
   console.log("  helfer@demo-verein.local       Helfer");
+  console.log(
+    "  kassenpruefer@demo-verein.local Kassenprüfer (Finanzen nur ansehen und exportieren)",
+  );
   console.log("  mitglied@demo-verein.local     Mitglied");
   console.log("  mehrfach@demo-verein.local     Mitglied in zwei Vereinen");
   console.log(

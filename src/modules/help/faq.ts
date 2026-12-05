@@ -21,6 +21,8 @@ export interface FaqItem {
   link?: { href: string; label: string };
   /** Weitere Suchbegriffe (Alltagswörter, die in der Frage nicht vorkommen). */
   keywords?: string;
+  /** Nur sichtbar mit dieser Berechtigung für den ganzen Verein – zusätzlich zu der des Abschnitts (z. B. Export). */
+  requires?: PermissionKey;
 }
 
 export interface FaqSection {
@@ -507,10 +509,28 @@ export const FAQ: readonly FaqSection[] = [
         id: "rollen",
         question: "Welche Rollen gibt es und was dürfen sie?",
         answer: [
-          "Vereinsadministrator: alles im Verein. Vorstandsmitglied: Mitglieder, Veranstaltungen, Helferplanung, Aufgaben, Nachrichten, Dokumente und die offenen Zahlungen (Rechnungen). Abteilungsleiter: dasselbe (ohne die offenen Zahlungen), aber nur für die eigene Abteilung. Helfer und Mitglied: Veranstaltungen ansehen, zu- und absagen, sich in Schichten eintragen, Nachrichten lesen und in den eigenen Gruppen schreiben.",
+          "Es gibt sechs Rollen. Vereinsadministrator: alles im Verein. Vorstandsmitglied: Mitglieder, Veranstaltungen, Helferplanung, Aufgaben, Nachrichten, Dokumente und die Finanzen. Abteilungsleiter: dasselbe (ohne die Finanzen), aber nur für die eigene Abteilung. Helfer und Mitglied: Veranstaltungen ansehen, zu- und absagen, sich in Schichten eintragen, Nachrichten lesen und in den eigenen Gruppen schreiben. Kassenprüfer: wie ein Helfer, dazu alle Finanzen ansehen und exportieren – ohne etwas daran zu ändern.",
           "Die Rolle jeder Person steht unter „Benutzer und Rollen“. Der letzte Vereinsadministrator kann nicht entfernt oder herabgestuft werden.",
         ],
-        keywords: "rechte berechtigung zugriff admin vorstand",
+        keywords: "rechte berechtigung zugriff admin vorstand kassenprüfer",
+      },
+      {
+        id: "kassenpruefer",
+        question: "Was darf ein Kassenprüfer?",
+        answer: [
+          "Der Kassenprüfer sieht den ganzen Bereich „Finanzen“: Kassenbuch mit Belegen, Rechnungen samt Datei, Beiträge, Lastschriften, Kontoauszüge, Spenden, Abschlüsse und Berichte. Er lädt das Buchungsjournal (CSV), den Kassenbericht und den DATEV-Export herunter. Ändern kann er an den Finanzen nichts: nicht buchen, nicht stornieren, nichts abschließen und keine Einstellungen speichern.",
+          "Außerhalb der Finanzen darf er dasselbe wie ein Helfer. Die Mitgliederliste und die Kontaktdaten der Zahler sieht er nicht; in den Finanzen stehen die Namen der Zahler und Spender, bei Spendern auch die Anschrift.",
+          "Jede Person hat genau eine Rolle. Wer Kassenprüfer wird, gibt seine bisherige Rolle ab: Ein Abteilungsleiter verliert damit die Rechte für seine Abteilung, ein Vorstandsmitglied die Verwaltung. Nach der Prüfung stellst du die alte Rolle wieder ein.",
+        ],
+        steps: [
+          "Öffne „Benutzer und Rollen“ und lade die Person ein – oder klicke bei einer vorhandenen Person auf „⋯“ und ändere die Rolle.",
+          "Wähle die Rolle „Kassenprüfer“.",
+          "Den Prüfvermerk gibt es weiter auf Papier: Der Kassenbericht unter „Finanzen“ › „Berichte“ hat dafür die Unterschriftszeilen.",
+        ],
+        tip: "Kassenprüfer sollen nicht selbst buchen. Deshalb gibt es die Rolle ohne Schreibrechte in den Finanzen – auch nicht über Umwege.",
+        link: { href: "/benutzer", label: "Zu „Benutzer und Rollen“" },
+        keywords:
+          "kassenprüfer kassenprüfung revisor rechnungsprüfer prüfen nur lesen finanzen ansehen export rolle",
       },
     ],
   },
@@ -772,6 +792,24 @@ export const FAQ: readonly FaqSection[] = [
         link: { href: "/finanzen", label: "Zu den Finanzen" },
         keywords: "offene posten schulden ausgaben kasse finanzen überfällig bezahlt",
       },
+      {
+        id: "datev-export",
+        question: "Wie gebe ich meinem Steuerberater die Buchungen (DATEV)?",
+        requires: "finance:export",
+        steps: [
+          "Frag deine Kanzlei nach Beraternummer, Mandantennummer, Kontenrahmen (für Vereine meist SKR 42) und Sachkontenlänge – und danach, auf welche Konten sie eure Geldkonten und Kategorien buchen will.",
+          "Öffne „Finanzen“ › „Konten und Kategorien“ und trage im Abschnitt „DATEV-Export“ alles ein. Beim SKR 42 füllt „Vorschläge einsetzen“ die leeren Felder der Standardkategorien; von mehreren Konten derselben Art (zwei Bankkonten, zwei Kassen) bekommt nur das erste einen Vorschlag. Für die übrigen Konten und für umbenannte und eigene Kategorien trägst du die Nummer selbst ein. Dann „Speichern“.",
+          "Öffne „Finanzen“ › „Berichte“, wähle das Jahr und klicke auf „DATEV-Export“. Die Datei „EXTF_Buchungsstapel_…“ schickst du unverändert an die Kanzlei.",
+        ],
+        answer: [
+          "Fehlt noch etwas, gibt es keine Datei: Die Karte „Für den Steuerberater (DATEV)“ unter „Berichte“ nennt dann, welche Angabe oder welche Kontonummer fehlt.",
+          "Meldet die Kanzlei „Keine Daten vorhanden“, passen meist Berater- oder Mandantennummer oder das Wirtschaftsjahr nicht zu ihrem Bestand. Lehnt DATEV Konten ab, weicht meist die Sachkontenlänge ab.",
+        ],
+        tip: "Die Datei nicht in Excel öffnen und speichern – DATEV erkennt sie sonst nicht mehr. Steuerschlüssel setzt die Kanzlei nach dem Import; Anfangsbestände stehen nur in der Datei, wenn du „Anfangsbestände mit ausgeben“ einschaltest. Änderst du später eine Kontonummer, gilt sie auch für einen neuen Export früherer Jahre.",
+        link: { href: "/finanzen/berichte", label: "Zu den Berichten" },
+        keywords:
+          "datev steuerberater kanzlei buchungsstapel extf skr 42 skr 49 kontenrahmen beraternummer mandantennummer export",
+      },
     ],
   },
   {
@@ -854,5 +892,11 @@ export const FAQ: readonly FaqSection[] = [
 export function visibleFaq(can: (key: PermissionKey, clubWide: boolean) => boolean): FaqSection[] {
   return FAQ.filter(
     (section) => !section.requires || can(section.requires, section.clubWide === true),
-  );
+  )
+    .map((section) =>
+      section.items.some((item) => item.requires)
+        ? { ...section, items: section.items.filter((i) => !i.requires || can(i.requires, true)) }
+        : section,
+    )
+    .filter((section) => section.items.length > 0);
 }

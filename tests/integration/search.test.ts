@@ -493,7 +493,7 @@ describe("Zentrale Suche – Datensätze", () => {
 
 describe("Zentrale Suche – Aktionen und Seiten", () => {
   let club: TestClub;
-  const roles = ["CLUB_ADMIN", "BOARD", "DEPARTMENT_LEAD", "HELPER", "MEMBER"] as const;
+  const roles = ["CLUB_ADMIN", "BOARD", "DEPARTMENT_LEAD", "HELPER", "MEMBER", "AUDITOR"] as const;
   const entryIds = {} as Record<(typeof roles)[number], string[]>;
 
   beforeAll(async () => {
@@ -545,6 +545,19 @@ describe("Zentrale Suche – Aktionen und Seiten", () => {
     );
     expect(entryIds.BOARD).not.toContain("page:einstellungen");
     expect(entryIds.BOARD).not.toContain("page:protokoll");
+  });
+
+  it("der Kassenprüfer sieht die Finanzen, aber weder die Mitgliederliste noch Verwaltungsseiten", () => {
+    expect(entryIds.AUDITOR).toEqual(expect.arrayContaining(["page:finanzen", "page:kassenbuch"]));
+    for (const hidden of [
+      "page:mitglieder",
+      "action:mitglied-hinzufuegen",
+      "page:benutzer",
+      "page:einstellungen",
+      "page:protokoll",
+    ]) {
+      expect(entryIds.AUDITOR).not.toContain(hidden);
+    }
   });
 
   it("die Systemverwaltung erscheint nur für Superadministratoren – unabhängig von der Vereinsrolle", async () => {
