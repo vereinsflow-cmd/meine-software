@@ -21,7 +21,7 @@ test.describe("Töpfe – Kassenwart", () => {
     await expect(row).toContainText("kein Topf");
     expect(await violations(page), "Töpfe").toEqual([]);
 
-    await row.getByRole("button", { name: "Topf Fußball festlegen" }).click();
+    await row.getByRole("button", { name: "Topf festlegen: Fußball" }).click();
     const dialog = page.getByRole("dialog", { name: "Topf Fußball" });
     await dialog.getByRole("button", { name: "Speichern" }).click();
     await expect(dialog.getByText("Bitte einen Betrag bis 1.000.000 €.")).toBeVisible();

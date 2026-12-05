@@ -228,14 +228,17 @@ Umsetzung: `src/lib/uploads.ts`, `src/server/storage/`, `src/modules/documents/s
 - **Löschen:** weiches Löschen, nach 30 Tagen entfernt die Aufbewahrungsroutine Datei und Datensatz.
 - **Vereinslogo** (`src/lib/club-logo.ts`, `src/app/api/vereine/[clubId]/logo`): nur **PNG, JPEG, WebP** (kein SVG, kein GIF), höchstens
   1 MB, Signatur passend zur Endung, **Bildmaße aus dem Dateikopf** 16–4096 Pixel (Schutz vor Dekompressionsbomben; unlesbarer Kopf →
-  abgelehnt), keine bewegten Bilder, Scanner-Erweiterungspunkt, Rate-Limit 20 je Person und Stunde, ändern nur mit `club:update`.
+  abgelehnt), keine bewegten Bilder, Virenscan, Rate-Limit 20 je Person und Stunde, ändern nur mit `club:update`.
   Ausgeliefert nur an **aktive Mitglieder des Vereins aus der Adresse** (sonst 404, kein Ausweichen auf den eigenen Verein), **inline**
   mit Typ aus der Positivliste, `nosniff`, `sandbox`-CSP, `Cross-Origin-Resource-Policy: same-origin` und `private`-Cache (lang nur bei
   passender Version – ein neues Logo hat eine neue Adresse). Die Datenbank prüft Typ, Größe und Schlüsselformat zusätzlich (CHECK).
   Hinweis: Metadaten im Bild (z. B. EXIF bei JPEG) werden nicht entfernt – ein Logo sollte keine Personen oder Standortdaten zeigen.
-- **Nicht enthalten: Virenscan.** Dateien werden nicht auf Schadsoftware untersucht. `registerUploadScanner(...)` in
-  `src/server/storage/scan.ts` ist der Erweiterungspunkt (z. B. für ClamAV); solange keiner registriert ist, warnt der Server einmalig im
-  Protokoll. Für Vereine, die Dateien von Dritten annehmen, empfehlen wir, vor dem Produktiveinsatz einen Scanner anzubinden.
+- **Virenscan:** Jede Datei (Dokumente, Belege, Rechnungen, Nachweise, Vereinslogo) geht vor dem Speichern an ClamAV
+  (`src/server/storage/clamav.ts`, Protokoll `INSTREAM`; im Betrieb der Compose-Dienst `clamav`, eingeschaltet über `CLAMAV_HOST`).
+  Bei einem Fund wird nichts gespeichert; das Protokoll nennt die Signatur, nie den Dateinamen. **Fällt der Scanner aus** (nicht
+  erreichbar, keine Antwort nach 30 Sekunden, Datei zu groß für clamd), wird der Upload ebenfalls abgelehnt – nie ungeprüft gespeichert.
+  Ohne `CLAMAV_HOST` (Entwicklung) bleibt es ungeprüft; in Produktion warnt der Server dann beim Start und beim ersten Upload.
+  Getestet mit einem nachgebauten clamd (Fund, Ausfall, Zeitüberschreitung) und in der CI mit echtem ClamAV und der EICAR-Testdatei.
 
 ## Rate-Limits
 
@@ -264,6 +267,14 @@ Anfragen wie eine IP aus – und nur dann, wenn der Proxy `X-Forwarded-For` selb
   Zwei-Faktor-Geheimnisse, das Cookie des Zwei-Faktor-Schritts und die Prüfwerte der Wiederherstellungscodes. Wer `APP_SECRET` ändert,
   macht alle eingerichteten Zwei-Faktor-Anmeldungen unbrauchbar (siehe [OPERATIONS.md](OPERATIONS.md#konfiguration)).
 - Der Seed (Demo-Konten mit bekanntem Passwort) **verweigert die Ausführung in Produktion**.
+- **Datenbank-Rollen:** Die laufende Anwendung verbindet sich als `vereinsflow_app` und darf nur Zeilen lesen und schreiben. Tabellen
+  ändern, Trigger abschalten (Festschreibung der Finanzen, unveränderliches Protokoll) oder die Migrationsliste lesen kann sie nicht –
+  das darf nur der Besitzer `vereinsflow` (Migrationen, Sicherung). Die E2E-Tests laufen mit derselben Rolle, die CI prüft die
+  Verweigerung (`scripts/lib/app-role.ts`, [OPERATIONS.md](OPERATIONS.md#datenbank-rollen)).
+- Im Compose bekommt die Anwendung das Passwort des Datenbank-Besitzers nicht zu sehen (`POSTGRES_PASSWORD` ist für sie leer).
+- **Sicherungen** (`deploy/sicherung.sh`) verschlüsselt der Server mit age – auf dem Server liegt nur der öffentliche Schlüssel, öffnen
+  kann sie nur, wer den privaten hat (Mac, Passwort-Manager) – oder mit einer Passphrase (gpg, AES-256). Ohne Einstellung bleiben sie
+  unverschlüsselt, und das Skript warnt bei jedem Lauf ([deploy/README.md](../deploy/README.md#verschlüsseln)).
 
 ## Logs und Fehler
 
@@ -273,19 +284,25 @@ Anfragen wie eine IP aus – und nur dann, wenn der Proxy `X-Forwarded-For` selb
 
 ## Abhängigkeiten und Lieferkette
 
-- Versionen sind in `package-lock.json` festgelegt; native Pakete mit Build-Skripten sind ausdrücklich freigegeben (`allowScripts` in `package.json`).
+- Versionen sind in `package-lock.json` festgelegt; native Pakete mit Build-Skripten sind ausdrücklich freigegeben (`allowScripts` in
+  `package.json`, je Version). Nach einem Update solcher Pakete (z. B. Prisma) die Freigabe auf die neue Version ziehen – sonst laufen
+  deren Skripte still nicht mehr; `npm install-scripts ls` zeigt, was fehlt.
 - Empfehlung für den Betrieb: regelmäßig `npm audit` ausführen und Updates einspielen; die CI führt Typprüfung, Lint und alle Tests bei jeder Änderung aus, Dependabot schlägt Aktualisierungen vor.
-- **Bekannter Befund (Stand 21.09.2026):** `npm audit` meldet vier Hinweise (hoch) in Abhängigkeiten des **Prisma-Kommandozeilenwerkzeugs** (`deepmerge-ts`, `mysql2`). Sie betreffen
-  nur das Entwicklungs- und Migrationswerkzeug (Konfiguration laden, MySQL-Anbindung, die VereinsFlow nicht nutzt), nicht die laufende Anwendung – das Laufzeit-Image enthält das Werkzeug nicht.
-  Eine Behebung ist zurzeit nur durch ein Downgrade auf Prisma 6 möglich; wir warten auf eine korrigierte 7er-Version. Bitte bei jedem Update erneut prüfen.
+- **Bekannter Befund (Stand 05.12.2026):** `npm audit --omit=dev` meldet drei Hinweise (hoch) zu `effect`: über das
+  **Prisma-Kommandozeilenwerkzeug** (`prisma` → `@prisma/config`) und über `@hookform/resolvers` (nur dessen Anbindung an Effect,
+  die VereinsFlow nicht nutzt – Formulare prüfen mit zod). Beides gehört nicht zur laufenden Anwendung: Das Laufzeit-Image enthält
+  das Prisma-Werkzeug nicht, und die Effect-Anbindung wird nie geladen. Eine Behebung ist zurzeit nur durch ein Downgrade auf Prisma 6
+  möglich; wir warten auf eine korrigierte 7er-Version. Alle übrigen Hinweise sind mit `npm audit fix` behoben. Bitte bei jedem Update
+  erneut prüfen.
 
 ## Nicht abgedeckt (bewusst benannt)
 
-- Kein Virenscan der Uploads (Erweiterungspunkt vorhanden).
 - Push: Der Push-Dienst des Browser-Herstellers sieht Zeit und Empfängergerät jeder Meldung (nicht den Inhalt, der ohnehin nur ein allgemeiner Satz ist); die Meldung steht auf dem Sperrbildschirm, wenn das Gerät so eingestellt ist. Wer das nicht will, schaltet Push im Profil aus.
 - Zwei-Faktor-Anmeldung ist freiwillig; ein Verein kann sie (noch) nicht für alle oder für Administratoren vorschreiben. Konten ohne
   Verein (reine Plattform-Administratoren) können sie in der Oberfläche noch nicht einrichten, weil „Mein Profil“ einen Verein voraussetzt.
 - Keine Datenbank-Zeilensicherheit (Row-Level-Security) als vierte Schicht – siehe [ADR-0002](adr/0002-mandantentrennung.md); die drei vorhandenen Schichten sind getestet.
 - Keine automatische Verschlüsselung der Dateiablage; empfohlen ist ein verschlüsselter Datenträger auf dem Server.
+- Die tägliche Sicherung liegt zunächst auf demselben Server (`/var/backups/vereinsflow`); eine Kopie an einem anderen Ort einzurichten ist
+  Aufgabe des Betreibers (siehe [deploy/README.md](../deploy/README.md#kopie-außerhalb-des-servers)).
 - Kein Schutz vor Angriffen auf Netzwerkebene (DDoS): dafür Reverse-Proxy oder Anbieter-Dienste einsetzen.
 - Penetrationstest durch Dritte: nicht durchgeführt.

@@ -64,7 +64,10 @@ test.describe("Seitenleiste", () => {
     const description = await nav.locator(`[id="${describedBy}"]`).textContent();
     const sum = Number(/^(\d+) offen$/.exec(description ?? "")?.[1]);
     expect(sum).toBeGreaterThan(0);
-    await expect(group).toContainText(sum > 9 ? "9+" : String(sum)); // der blaue Kreis am Symbol
+    // Der blaue Kreis am Symbol liegt über dem Knopf, aber nicht darin (sonst stünde „9+“ in dessen Namen, WCAG 2.5.3).
+    const badge = group.locator("xpath=..").locator(':scope > span[aria-hidden="true"]');
+    await expect(badge).toHaveText(sum > 9 ? "9+" : String(sum));
+    await expect(group).not.toContainText(String(sum));
 
     // Das Menü steht im Code in der Navigation; „Aufgaben“ trägt dort den Zähler (für Screenreader „Aufgaben (N)“).
     await openNavGroup(nav, "Verein");

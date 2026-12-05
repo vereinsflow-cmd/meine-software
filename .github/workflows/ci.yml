@@ -2,7 +2,8 @@ name: CI
 
 # Läuft bei jeder Änderung an der Anwendung: Typen, Lint, Formatierung, alle Tests, Produktions-Build, Ende-zu-Ende-Tests
 # im Browser (Dev-Server), ein Rauchtest gegen den Produktions-Build (strenge Sicherheitsrichtlinie, Cookies, Header) und
-# ein Docker-Rauchtest (Image bauen, Migrationen anwenden, Anwendung starten, Health-Endpunkt prüfen).
+# ein Docker-Rauchtest mit docker-compose.prod.yml (HTTPS über Caddy mit deploy/Caddyfile, Migrationen, eingeschränkte
+# Datenbank-Rolle, Hintergrundjobs, Virenscanner, Sicherung mit deploy/sicherung.sh schreiben und zurückspielen).
 # Reine Änderungen an der Werbe-Website (website/) lösen das nicht aus – dafür gibt es website.yml.
 on:
   push:
@@ -158,59 +159,186 @@ jobs:
           retention-days: 7
 
   docker:
-    name: Docker-Rauchtest
+    name: Docker-Rauchtest (Produktionsaufbau)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    # Startet docker-compose.prod.yml so, wie es auf dem Server läuft (deploy/README.md): mit Zufallsgeheimnissen, davor Caddy mit dem
+    # mitgelieferten deploy/Caddyfile – nur mit der Domain "localhost" (dafür stellt Caddy ein eigenes Zertifikat aus, deshalb
+    # curl -k) –, die Sicherung mit deploy/sicherung.sh (age) und die Wiederherstellung nach den Schritten aus deploy/README.md.
+    env:
+      COMPOSE: docker compose -f docker-compose.prod.yml --env-file .env.production
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - name: Konfigurationsprüfung des Einrichtungsskripts (trägt ein fehlendes POSTGRES_APP_PASSWORD ein)
+        run: |
+          # Wie auf dem Server: eine Konfiguration von vor dem 05.12.2026 (ohne POSTGRES_APP_PASSWORD), geprüft als root unter
+          # Ubuntu 24.04. Die Domain muss zum Caddyfile passen; dass sie hier nicht auf den Rechner zeigt, ist nur eine Warnung.
+          probe="$RUNNER_TEMP/vf"
+          mkdir -p "$probe"
+          cp -r deploy "$probe/deploy"
+          {
+            echo "APP_URL=https://app.vereins-flow.com"
+            echo "TRUST_PROXY=true"
+            echo "MAIL_TRANSPORT=smtp"
+            echo 'MAIL_FROM="VereinsFlow CI <noreply@example.org>"'
+            echo "SMTP_HOST=smtp.example.org"
+            echo "SMTP_USER=ci@example.org"
+            echo "SMTP_PASSWORD='ci-\$-passwort'"
+            for name in POSTGRES_PASSWORD APP_SECRET CRON_SECRET; do echo "$name=$(openssl rand -hex 24)"; done
+          } > "$probe/.env.production"
+          pruefen() {
+            docker run --rm -v "$probe:/opt/vereinsflow" ubuntu:24.04 bash /opt/vereinsflow/deploy/server-einrichten.sh --nur-pruefen
+          }
+          pruefen
+          wert=$(sudo sed -n 's/^POSTGRES_APP_PASSWORD=//p' "$probe/.env.production")
+          [[ $wert =~ ^[0-9a-f]{48}$ ]] || { echo "POSTGRES_APP_PASSWORD wurde nicht (passend) eingetragen"; exit 1; }
+          # Ein zweiter Lauf lässt es stehen.
+          pruefen
+          [ "$(sudo sed -n 's/^POSTGRES_APP_PASSWORD=//p' "$probe/.env.production")" = "$wert" ]
+          [ "$(sudo stat -c '%a %U' "$probe/.env.production")" = "600 root" ]
+      - name: Konfiguration mit Zufallsgeheimnissen anlegen (.env.production)
+        run: |
+          umask 077
+          cat > .env.production <<'EOF'
+          APP_URL=https://localhost
+          TRUST_PROXY=true
+          MAIL_TRANSPORT=smtp
+          MAIL_FROM="VereinsFlow CI <noreply@example.org>"
+          SMTP_HOST=localhost
+          EOF
+          for name in POSTGRES_PASSWORD POSTGRES_APP_PASSWORD APP_SECRET CRON_SECRET; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> .env.production
+          done
       - name: Images bauen
+        run: $COMPOSE build
+      - name: Alles starten, Caddy mit deploy/Caddyfile davor, HTTPS prüfen
         run: |
-          docker build --target runner -t vereinsflow:ci .
-          docker build --target tools -t vereinsflow-tools:ci .
-      - name: Datenbank, Migrationen, Anwendung starten
-        run: |
-          docker network create vf-ci
-          docker run -d --name db --network vf-ci \
-            -e POSTGRES_USER=vereinsflow -e POSTGRES_PASSWORD=vereinsflow -e POSTGRES_DB=vereinsflow \
-            -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale-provider=icu --icu-locale=de-DE" \
-            postgres:18
-          until docker exec db pg_isready -U vereinsflow -d vereinsflow; do sleep 2; done
-
-          DATABASE_URL=postgresql://vereinsflow:vereinsflow@db:5432/vereinsflow
-          docker run --rm --network vf-ci -e DATABASE_URL="$DATABASE_URL" vereinsflow-tools:ci
-
-          docker run -d --name app --network vf-ci -p 3000:3000 \
-            -e DATABASE_URL="$DATABASE_URL" \
-            -e APP_URL=https://ci.example.org \
-            -e APP_SECRET="$(openssl rand -base64 36)" \
-            -e CRON_SECRET="$(openssl rand -hex 16)" \
-            -e MAIL_TRANSPORT=smtp \
-            vereinsflow:ci
-      - name: Health-Endpunkt und Sicherheits-Header prüfen
-        run: |
-          for i in $(seq 1 40); do
-            if curl -fsS http://localhost:3000/api/health | grep -q '"ok":true'; then ok=1; break; fi
+          $COMPOSE up -d
+          # Caddy läuft auf dem Server außerhalb des Compose (deploy/server-einrichten.sh) – hier als Container im Netz des Rechners.
+          sed 's/^app\.vereins-flow\.com {$/localhost {/' deploy/Caddyfile > "$RUNNER_TEMP/Caddyfile"
+          grep -q '^localhost {$' "$RUNNER_TEMP/Caddyfile" || { echo "Die Domain im Caddyfile hat sich geändert – bitte hier anpassen"; exit 1; }
+          docker run -d --name caddy --network host -v "$RUNNER_TEMP/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11
+          for i in $(seq 1 90); do
+            if curl -fsSk https://localhost/api/health | grep -q '"ok":true'; then ok=1; break; fi
             sleep 2
           done
-          [ "${ok:-0}" = "1" ] || { docker logs app; echo "Health-Endpunkt antwortet nicht"; exit 1; }
-          curl -s -D - -o /dev/null http://localhost:3000/anmelden | tee /dev/stderr | grep -i "content-security-policy"
+          [ "${ok:-0}" = "1" ] || { echo "Die Anwendung antwortet nicht über HTTPS"; exit 1; }
+
+          # http:// leitet auf https:// um
+          redirect=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost/anmelden)
+          echo "http:// → $redirect"
+          [ "$redirect" = "308 https://localhost/anmelden" ]
+
+          # Sicherheits-Header der Anwendung kommen unverändert durch den Proxy
+          curl -sk -D headers.txt -o /dev/null https://localhost/anmelden
+          cat headers.txt
+          grep -qi '^content-security-policy:' headers.txt
+          grep -qi '^strict-transport-security:' headers.txt
       - name: Erster Plattform-Administrator lässt sich anlegen
         run: |
-          docker run --rm --network vf-ci \
-            -e DATABASE_URL=postgresql://vereinsflow:vereinsflow@db:5432/vereinsflow \
-            -e APP_URL=https://ci.example.org \
-            -e APP_SECRET="$(openssl rand -base64 36)" -e CRON_SECRET="$(openssl rand -hex 16)" \
-            vereinsflow-tools:ci npm run admin:create -- --email ci@example.org --first-name CI --last-name Test \
+          $COMPOSE run --rm tools npm run admin:create -- --email ci@example.org --first-name CI --last-name Test \
             | grep -q "passwort-zuruecksetzen?token="
+      - name: Die Anwendung arbeitet mit der eingeschränkten Datenbank-Rolle
+        run: |
+          set -a; . ./.env.production; set +a
+          app_sql() {
+            $COMPOSE exec -T db psql "postgresql://vereinsflow_app:${POSTGRES_APP_PASSWORD}@db:5432/vereinsflow" \
+              -v ON_ERROR_STOP=1 -tAc "$1"
+          }
+          app_sql 'SELECT count(*) FROM "User"'
+          for statement in \
+            'ALTER TABLE "AuditLog" DISABLE TRIGGER ALL' \
+            'TRUNCATE "AuditLog"' \
+            'SET session_replication_role = replica' \
+            'DROP TABLE "AuditLog"' \
+            'CREATE TABLE ci_versuch (id int)' \
+            'SELECT count(*) FROM "_prisma_migrations"'; do
+            if app_sql "$statement" 2>/dev/null; then echo "Die Anwendungsrolle darf zu viel: $statement"; exit 1; fi
+            echo "Verweigert, wie es sein soll: $statement"
+          done
+          # Das Passwort des Tabellenbesitzers sieht die Anwendung nicht
+          [ -z "$($COMPOSE exec -T app printenv POSTGRES_PASSWORD)" ]
+      - name: Hintergrundjobs (Dienst cron erreicht die Anwendung)
+        run: |
+          [ "$(curl -sk -o /dev/null -w '%{http_code}' -X POST https://localhost/api/cron/run)" = "401" ]
+          $COMPOSE exec -T cron sh -c \
+            'curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://app:3000/api/cron/run' \
+            | grep -q '"ok":true'
+      - name: Virenscanner (ClamAV) lässt Harmloses durch und erkennt die EICAR-Testdatei
+        run: |
+          # Beim ersten Start lädt clamd seine Signaturen – das dauert ein paar Minuten.
+          for i in $(seq 1 60); do
+            if $COMPOSE run --rm -T tools npm run --silent scan:check; then ok=1; break; fi
+            sleep 10
+          done
+          [ "${ok:-0}" = "1" ] || { $COMPOSE logs clamav | tail -50; exit 1; }
+          if $COMPOSE logs app | grep -q "Kein Virenscanner"; then
+            echo "Die Anwendung meldet, dass kein Virenscanner eingerichtet ist"
+            exit 1
+          fi
+      - name: Sicherung mit deploy/sicherung.sh (age) schreiben und wie in deploy/README.md zurückspielen
+        run: |
+          db_sql() { $COMPOSE exec -T db psql -U vereinsflow -d vereinsflow -v ON_ERROR_STOP=1 -tAc "$1"; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq age > /dev/null
+
+          # Schlüsselpaar wie auf dem Mac; auf den Server gehört nur der öffentliche Schlüssel
+          age-keygen -o "$RUNNER_TEMP/age-schluessel.txt" 2> /dev/null
+          ziel="$RUNNER_TEMP/sicherungen"
+          konfig="$RUNNER_TEMP/sicherung.conf"
+          printf 'SICHERUNG_ZIEL=%s\nSICHERUNG_AGE_EMPFAENGER=%s\n' "$ziel" "$(age-keygen -y "$RUNNER_TEMP/age-schluessel.txt")" > "$konfig"
+          sudo chown root:root "$konfig" && sudo chmod 600 "$konfig"
+
+          # Stand vor der Sicherung: eine Probetabelle und eine Probedatei in der Dateiablage
+          db_sql "CREATE TABLE ci_probe (v text); INSERT INTO ci_probe VALUES ('vor der Sicherung')"
+          $COMPOSE exec -T app sh -c 'echo "Probe vor der Sicherung" > /data/storage/ci-probe.txt'
+
+          sudo env VF_SICHERUNG_KONFIG="$konfig" VF_SPERRDATEI="$RUNNER_TEMP/vereinsflow.lock" bash deploy/sicherung.sh
+          db_datei=$(sudo ls "$ziel" | grep -E '^vereinsflow-db-.*\.dump\.age$' | tail -1)
+          dateien_datei=$(sudo ls "$ziel" | grep -E '^vereinsflow-dateien-.*\.tar\.gz\.age$' | tail -1)
+          [ -n "$db_datei" ] && [ -n "$dateien_datei" ] || { echo "Die Sicherung fehlt"; sudo ls -la "$ziel"; exit 1; }
+          # verschlüsselt: weder der Kopf des Datenbank-Dumps noch der Probetext stehen im Klartext darin
+          if sudo grep -qa -e PGDMP -e "Probe vor der Sicherung" "$ziel/$db_datei" "$ziel/$dateien_datei"; then
+            echo "Die Sicherung ist nicht verschlüsselt"
+            exit 1
+          fi
+
+          # Änderungen nach der Sicherung – die Wiederherstellung muss sie zurücknehmen
+          db_sql "UPDATE ci_probe SET v = 'nach der Sicherung'"
+          $COMPOSE exec -T app sh -c 'rm /data/storage/ci-probe.txt'
+
+          # Wiederherstellen nach deploy/README.md: entschlüsseln (dort auf dem Mac), Anwendung anhalten, einspielen, starten
+          sudo cat "$ziel/$db_datei" | age -d -i "$RUNNER_TEMP/age-schluessel.txt" > "$RUNNER_TEMP/db.dump"
+          sudo cat "$ziel/$dateien_datei" | age -d -i "$RUNNER_TEMP/age-schluessel.txt" > "$RUNNER_TEMP/dateien.tar.gz"
+          $COMPOSE stop app cron
+          $COMPOSE exec -T db \
+            sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --single-transaction' \
+            < "$RUNNER_TEMP/db.dump"
+          docker run --rm -i --mount type=volume,src=vereinsflow-prod_storage,dst=/data --entrypoint tar postgres:18 \
+            -xzf - --numeric-owner -C /data < "$RUNNER_TEMP/dateien.tar.gz"
+          $COMPOSE up -d
+
+          [ "$(db_sql 'SELECT v FROM ci_probe')" = "vor der Sicherung" ]
+          for i in $(seq 1 60); do
+            if curl -fsSk https://localhost/api/health | grep -q '"ok":true'; then ok=1; break; fi
+            sleep 2
+          done
+          [ "${ok:-0}" = "1" ] || { echo "Die Anwendung startet nach der Wiederherstellung nicht"; exit 1; }
+          $COMPOSE exec -T app cat /data/storage/ci-probe.txt | grep -q "Probe vor der Sicherung"
+          # Die Rechte der Anwendungsrolle kommen mit der Sicherung zurück, die Dateien gehören wieder dem Benutzer der Anwendung
+          set -a; . ./.env.production; set +a
+          $COMPOSE exec -T db psql "postgresql://vereinsflow_app:${POSTGRES_APP_PASSWORD}@db:5432/vereinsflow" \
+            -v ON_ERROR_STOP=1 -tAc 'SELECT v FROM ci_probe' | grep -q "vor der Sicherung"
+          $COMPOSE exec -T app sh -c 'echo schreibbar > /data/storage/ci-schreibtest.txt'
       - name: Der Start scheitert bei unsicherer Konfiguration (Platzhalter-Geheimnis)
         run: |
           set +e
-          timeout 60 docker run --rm --network vf-ci \
-            -e DATABASE_URL=postgresql://vereinsflow:vereinsflow@db:5432/vereinsflow \
+          timeout 60 docker run --rm --network vereinsflow-prod_default \
+            -e DATABASE_URL=postgresql://niemand:niemand@db:5432/vereinsflow \
             -e APP_URL=http://unsicher.example.org -e APP_SECRET=change-me-change-me-change-me-change-me \
             -e CRON_SECRET=change-me-change-me -e MAIL_TRANSPORT=log \
-            vereinsflow:ci
+            vereinsflow:local
           code=$?
           set -e
           # 0 = lief einfach los, 124 = lief bis zum Zeitlimit – beides bedeutet: Die Prüfung hat nicht gegriffen.
@@ -218,6 +346,9 @@ jobs:
             echo "Der Server hätte bei unsicherer Konfiguration nicht starten dürfen (Exit-Code $code)"
             exit 1
           fi
-      - name: Anwendungsprotokoll
-        if: always()
-        run: docker logs app || true
+      - name: Protokolle (nur bei Fehlern)
+        if: failure()
+        run: |
+          $COMPOSE ps -a
+          $COMPOSE logs --no-color --tail=150
+          docker logs --tail=100 caddy || true

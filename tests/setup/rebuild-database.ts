@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
-import { ADMIN_DATABASE_URL, databaseUrlFor } from "./env";
+import { ensureAppRole } from "../../scripts/lib/app-role";
+import { ADMIN_DATABASE_URL, APP_ROLE_TEST_PASSWORD, databaseUrlFor } from "./env";
 import { applyMigrations, insertPermissionCatalog } from "./migrate";
 
 const root = path.resolve(__dirname, "../..");
@@ -28,6 +29,8 @@ export async function rebuildDatabase(
   await db.connect();
   await applyMigrations(db);
   await insertPermissionCatalog(db);
+  // Der Testserver arbeitet wie im Betrieb mit der eingeschränkten Rolle (nur Zeilen lesen und schreiben).
+  await ensureAppRole(db, { password: APP_ROLE_TEST_PASSWORD });
   await db.end();
 
   if (storageDir) fs.rmSync(path.join(root, storageDir), { recursive: true, force: true });

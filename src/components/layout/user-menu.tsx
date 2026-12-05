@@ -57,14 +57,21 @@ export function UserMenu({
           ref={triggerRef}
           variant="ghost"
           className="h-10 gap-2 rounded-full px-1.5 sm:pr-3 sm:pl-1.5"
-          aria-label={`Benutzermenü von ${name}`}
         >
-          <Avatar className="size-8">
+          {/* Der Name des Knopfs kommt aus dem unsichtbaren Text („Benutzermenü von …“), nicht aus einem aria-label: Er
+              enthält so den sichtbaren Namen, die Initialen sind nur Schmuck (WCAG 2.5.3 „Label in Name“). */}
+          <Avatar className="size-8" aria-hidden="true">
             <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
               {initials}
             </AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-56 truncate text-sm font-medium sm:inline">{name}</span>
+          <span
+            aria-hidden="true"
+            className="hidden max-w-56 truncate text-sm font-medium sm:inline"
+          >
+            {name}
+          </span>
+          <span className="sr-only">Benutzermenü von {name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

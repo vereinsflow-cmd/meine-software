@@ -71,7 +71,7 @@ test.describe.serial("Zuwendungsbestätigungen – Kassenwart", () => {
     await expect(row).toContainText("89,90 €");
     expect(await violations(page), "Bestätigungen").toEqual([]);
     await row
-      .getByRole("button", { name: `Bestätigung über die Sachspende für ${COMPANY} erstellen` })
+      .getByRole("button", { name: `Bestätigung erstellen für die Sachspende von ${COMPANY}` })
       .click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Erstellen" }).click();
     await expect(page).toHaveURL(/\/finanzen\/spenden\/bestaetigungen\/[^/?#]+$/, {
@@ -119,7 +119,7 @@ test.describe.serial("Zuwendungsbestätigungen – Kassenwart", () => {
       page
         .getByRole("row")
         .filter({ hasText: COMPANY })
-        .getByRole("button", { name: `Bestätigung über die Sachspende für ${COMPANY} erstellen` }),
+        .getByRole("button", { name: `Bestätigung erstellen für die Sachspende von ${COMPANY}` }),
     ).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: label })).toContainText("storniert");
   });

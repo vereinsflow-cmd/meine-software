@@ -9,6 +9,7 @@ import {
   openNavGroup,
   renameSelf,
 } from "./helpers";
+import { demoWorkShiftSoon } from "./dates";
 
 /**
  * Listen auf dem Dashboard zeigen zunächst nur die ersten Einträge; „N weitere … anzeigen“ klappt den Rest auf. Ein Klick vor
@@ -292,8 +293,11 @@ test.describe("Dashboard", () => {
     // Schnellzugriffe bleiben in jedem Reiter erreichbar (über den Reitern)
     await expect(page.getByRole("link", { name: "Neue Veranstaltung", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Neues Mitglied" })).toBeVisible();
-    // Der Hinweis auf unbesetzte Schichten steht über den Reitern und bleibt bei jedem Reiter sichtbar
-    await expect(page.getByText("Helferschichten sind noch nicht besetzt")).toBeVisible();
+    // Der Hinweis auf unbesetzte Schichten steht über den Reitern und bleibt bei jedem Reiter sichtbar – sofern die Demo-Schicht
+    // „Malerarbeiten“ schon bald beginnt (samstags vor 9 Uhr ist sie noch mehr als 7 Tage entfernt, siehe dates.ts).
+    const warning = page.getByText("Helferschichten sind noch nicht besetzt");
+    if (demoWorkShiftSoon()) await expect(warning).toBeVisible();
+    else await expect(warning).toHaveCount(0);
   });
 
   test("Kennzahl 'Mitglieder' führt in die Mitgliederliste, Termin-Link in die Veranstaltung", async ({

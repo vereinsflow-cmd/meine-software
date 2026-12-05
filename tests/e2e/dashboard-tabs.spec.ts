@@ -15,7 +15,7 @@ const NAMES_WITHOUT_FINANCE = NAMES.filter((name) => name !== "Finanzen");
 
 /**
  * Gruppen der Seitenleiste – in der Symbolleiste (Standard ab 1024 px) je ein Knopf mit Ausklapp-Menü. „Persönlich“ trägt dort
- * das Kürzel der Person im Namen („Persönlich (AA)“).
+ * das Kürzel der Person im Namen („Persönlich, AA“).
  */
 const GROUPS: (string | RegExp)[] = [
   "Verein",

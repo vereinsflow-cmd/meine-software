@@ -12,11 +12,14 @@ Anleitung, um VereinsFlow auf einem gemieteten Server (IONOS VPS) unter **https:
 Internet ──► Caddy (Ports 80/443, HTTPS von allein) ──► VereinsFlow (nur 127.0.0.1:3000) ──► PostgreSQL 18
                                                              │
                                                              ├──► Dateiablage (Docker-Volume "storage")
+                                                             ├──► Virenscanner ClamAV (prüft jeden Upload)
                                                              └──► E-Mail über smtp.ionos.de
 Cron-Dienst (alle 15 Minuten, Docker)     Sicherung (täglich, systemd-Timer)     Firewall (ufw): nur SSH, 80, 443
 ```
 
 Alles Weitere (Docker, Caddy, Firewall, Swap, automatische Sicherheitsupdates, Sicherung) richtet ein einziges Skript ein: `server-einrichten.sh`.
+Die Anwendung meldet sich bei der Datenbank mit einer eingeschränkten Rolle an (`vereinsflow_app`): Sie darf Zeilen lesen und schreiben,
+aber keine Tabellen ändern und die Schutz-Trigger der Finanzen und des Protokolls nicht abschalten ([docs/OPERATIONS.md](../docs/OPERATIONS.md#datenbank-rollen)).
 
 ### Was in diesem Ordner liegt
 
@@ -32,14 +35,15 @@ Alles Weitere (Docker, Caddy, Firewall, Swap, automatische Sicherheitsupdates, S
 
 - Zugang zu **IONOS** (Kundenkonto, Zahlungsmittel) und zur DNS-Verwaltung von `vereins-flow.com`.
 - Einen **Mac** mit Terminal (Programme → Dienstprogramme → Terminal).
-- Die vorbereitete Konfiguration `~/VereinsFlow-Schluessel/env.production` (Geheimnisse sind erzeugt, `SMTP_PASSWORD` ist noch leer).
+- Die vorbereitete Konfiguration `~/VereinsFlow-Schluessel/env.production` (Geheimnisse sind erzeugt, `SMTP_PASSWORD` ist noch leer). Fehlt
+  darin `POSTGRES_APP_PASSWORD` (Dateien von vor dem 05.12.2026), ist das in Ordnung: Das Einrichtungsskript trägt es selbst ein.
 - Den aktuellen Stand im Zweig **`main`** auf GitHub – mit den Handy-App-Änderungen **und** dem Ordner `deploy/`. Der Server holt den Code von [github.com/vereinsflow-cmd/meine-software](https://github.com/vereinsflow-cmd/meine-software). Ist `handy-app` noch nicht in `main` gemergt, fehlen dem Server die Skripte.
 - Etwa **anderthalb Stunden**, davon rund eine halbe Stunde Warten (Server bereitstellen, DNS, erster Build).
 
 ## Die Schritte im Überblick
 
 1. [ ] SSH-Schlüssel auf dem Mac anlegen
-2. [ ] Server bei IONOS bestellen (VPS M+, Ubuntu 24.04, Deutschland)
+2. [ ] Server bei IONOS bestellen (VPS mit 8 GB RAM, Ubuntu 24.04, Deutschland)
 3. [ ] Firewall im IONOS Cloud Panel prüfen
 4. [ ] Zum ersten Mal mit dem Server verbinden
 5. [ ] DNS-Eintrag `app` bei IONOS anlegen
@@ -91,7 +95,7 @@ Bestelle beim Anbieter einen **VPS**. Im Cloud Panel (Menü → Server & Cloud �
 | Feld                  | Wert                                                                                                                                                                                                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Name                  | frei, z. B. `vereinsflow`                                                                                                                                                                            |
-| Konfiguration         | **VPS M+** (2 vCores, 4 GB RAM, 120 GB NVMe)                                                                                                                                                         |
+| Konfiguration         | ein VPS mit **8 GB RAM**, mindestens 2 vCores und 120 GB NVMe (die Tarifnamen ändern sich – entscheidend sind die 8 GB: Der Virenscanner braucht allein 1,5 bis 3 GB)                                |
 | Image                 | Reiter **IONOS Images** → **Ubuntu 24.04** (nicht der Reiter mit den fertigen Anwendungen, kein Plesk)                                                                                               |
 | Rechenzentrum         | **Deutschland**                                                                                                                                                                                      |
 | Weitere Einstellungen | Ein **Passwort** für `root` setzen (IONOS verlangt es; ablegen im Passwortmanager). Bietet das Formular ein Feld **SSH-Schlüssel** an: den öffentlichen Schlüssel aus Schritt 1 wählen oder einfügen |
@@ -208,16 +212,16 @@ Das dauert **10 bis 20 Minuten**, der erste Docker-Build davon allein 5 bis 15. 
 1. Konfiguration und DNS prüfen
 2. System aktualisieren (nur beim ersten Lauf), Grundwerkzeuge installieren
 3. automatische Sicherheitsupdates einschalten
-4. eine Swap-Datei (4 GB) anlegen, damit der Build bei 4 GB Arbeitsspeicher nicht abbricht
+4. eine Swap-Datei (4 GB) anlegen, damit der Build bei knappem Arbeitsspeicher nicht abbricht
 5. Firewall einrichten (nur SSH, 80, 443)
 6. Docker installieren
 7. Caddy installieren
 8. SSH (bleibt ohne Option unverändert)
 9. Code prüfen (ist schon da)
 10. Caddyfile einspielen und Caddy laden
-11. VereinsFlow bauen und starten, warten bis `/api/health` antwortet
+11. VereinsFlow bauen und starten (mit Virenscanner und der eingeschränkten Datenbank-Rolle), warten bis `/api/health` antwortet
 12. tägliche Sicherung einrichten und einmal ausprobieren
-13. Abschlussprüfung über HTTPS
+13. Abschlussprüfung über HTTPS und Probe des Virenscanners (beim ersten Start lädt er einige Minuten lang seine Signaturen)
 
 Gut zu wissen:
 
@@ -254,6 +258,7 @@ Danach: anmelden, in der „Systemadministration“ den ersten Verein anlegen un
 | Test-Mail            | <https://app.vereins-flow.com/passwort-vergessen> öffnen, die Adresse des Administrators eingeben                                                                                                           | Die Mail kommt binnen weniger Minuten (auch im Spam-Ordner schauen)                    |
 | Push (nur mit VAPID) | Angemeldet unter Profil → Benachrichtigungen den Schalter „Push-Benachrichtigungen auf diesem Gerät“ einschalten, mit einem zweiten Konto eine Nachricht senden                                             | Meldung „Neue Nachricht“ erscheint auch bei geschlossener App                          |
 | Cron-Dienst          | `cd /opt/vereinsflow`, dann `docker compose -f docker-compose.prod.yml --env-file .env.production exec cron sh -c 'curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://app:3000/api/cron/run'` | Antwort mit `"ok":true` je Job                                                         |
+| Virenscanner         | `cd /opt/vereinsflow`, dann `docker compose -f docker-compose.prod.yml --env-file .env.production run --rm tools npm run scan:check`                                                                        | „… arbeitet: harmlose Datei durchgelassen, Testvirus erkannt“                          |
 
 Kommt keine Test-Mail: `docker compose -f docker-compose.prod.yml --env-file .env.production logs --tail 50 app` zeigt Zeilen `[mail] Versand fehlgeschlagen: …`; meist ist das `SMTP_PASSWORD` falsch oder das Postfach nicht aktiv (Schritt 6 und 8). Fehlt der Push-Schalter im Profil, sind in `.env.production` die drei VAPID-Angaben nicht (vollständig) gesetzt – siehe [Push-Benachrichtigungen](../docs/OPERATIONS.md#push-benachrichtigungen). Nach jeder Änderung an `.env.production` gilt: **`docker compose … restart` liest die Datei nicht neu ein** – nimm `bash /opt/vereinsflow/deploy/aktualisieren.sh --erzwingen`.
 
@@ -362,7 +367,8 @@ alias vf='docker compose -f docker-compose.prod.yml --env-file .env.production'
 
 | Was                                             | Befehl                                                                                                       |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Läuft alles?                                    | `vf ps` (die Dienste `db`, `app`, `cron` müssen „Up“ sein, `app` und `db` „healthy“)                         |
+| Läuft alles?                                    | `vf ps` (die Dienste `db`, `app`, `clamav`, `cron` müssen „Up“ sein, `app` und `db` „healthy“)               |
+| Virenscanner prüfen                             | `vf run --rm tools npm run scan:check` · Protokoll: `vf logs --tail 50 clamav`                               |
 | Anwendung, live mitlesen (Strg+C beendet)       | `vf logs -f app`                                                                                             |
 | Letzte Zeilen von Anwendung, Cron, Datenbank    | `vf logs --tail 100 app` · `vf logs --tail 50 cron` · `vf logs --tail 50 db`                                 |
 | Caddy (HTTPS, Zertifikate)                      | `journalctl -u caddy -n 100 --no-pager`                                                                      |
@@ -501,6 +507,8 @@ Die Docker-Befehle im Ordner `/opt/vereinsflow` ausführen (Kurzform `vf` wie ob
 | Keine E-Mails (Einladung, Passwort zurücksetzen)                                 | `vf logs --tail 100 app` nach `[mail] Versand fehlgeschlagen` durchsuchen. Meist `SMTP_PASSWORD` falsch (Anführungszeichen, siehe Schritt 8) oder Postfach nicht aktiv. Mails an Vereinsmitglieder und Erinnerungen laufen über die Warteschlange, die der Cron-Dienst alle 15 Minuten leert (`vf logs --tail 50 cron`)                                            |
 | Alle Anmeldungen: „zu viele Versuche“                                            | Das Rate-Limit sieht alle Anfragen als eine Adresse. `TRUST_PROXY=true` muss in `.env.production` stehen, und der Proxy muss `X-Forwarded-For` selbst setzen (das mitgelieferte Caddyfile tut das). Das Caddyfile daher nicht um `trusted_proxies` erweitern                                                                                                       |
 | Upload scheitert mit 413                                                         | Datei größer als das Limit: Caddy lässt höchstens 12 MB zu, die App `MAX_UPLOAD_MB` (10). Wer `MAX_UPLOAD_MB` erhöht, muss `max_size` im Caddyfile anheben und `server-einrichten.sh` erneut ausführen                                                                                                                                                             |
+| Upload: „ließ sich gerade nicht auf Viren prüfen“                                | Der Virenscanner startet noch (beim ersten Mal lädt er einige Minuten lang seine Signaturen) oder läuft nicht. `vf logs --tail 50 clamav` ansehen, dann `vf run --rm tools npm run scan:check`. Hält der Speicher nicht (`free -h`), braucht der Server 8 GB                                                                                                       |
+| `docker compose` meldet „POSTGRES_APP_PASSWORD fehlt“                            | Die Konfiguration stammt von vor dem 05.12.2026. `bash /opt/vereinsflow/deploy/server-einrichten.sh --nur-pruefen` trägt das Passwort selbst ein                                                                                                                                                                                                                   |
 | Speicher voll                                                                    | `df -h /`, `docker system df`. Das Update räumt Verwaistes selbst auf; von Hand: `docker image prune -f` und `docker builder prune -f`. Alte Sicherungen liegen in `/var/backups/vereinsflow`                                                                                                                                                                      |
 | Caddy meldet „failed to sufficiently increase receive buffer size“               | Harmlos: betrifft nur die Geschwindigkeit von HTTP/3                                                                                                                                                                                                                                                                                                               |
 | HTTP/3 funktioniert nicht                                                        | UDP 443 fehlt in der IONOS-Firewall (Schritt 3). Nur optional; HTTP/2 läuft trotzdem                                                                                                                                                                                                                                                                               |
@@ -515,6 +523,7 @@ Die Docker-Befehle im Ordner `/opt/vereinsflow` ausführen (Kurzform `vf` wie ob
 Zur Nachvollziehbarkeit – alles Genannte legt `server-einrichten.sh` an (und nur das):
 
 - **Pakete:** Updates, dazu `ca-certificates curl gnupg git ufw unattended-upgrades age`; Docker (`docker-ce`, Compose- und Buildx-Plugin) aus `download.docker.com`; Caddy aus `dl.cloudsmith.io` (jeweils die offiziellen Paketquellen und Schlüssel).
+- **Konfiguration:** In `/opt/vereinsflow/.env.production` trägt das Skript nur ein fehlendes `POSTGRES_APP_PASSWORD` ein (Zufallswert) und setzt die Rechte auf „nur root“.
 - **Dateien:** `/etc/apt/apt.conf.d/20auto-upgrades`, `/etc/apt/sources.list.d/docker.sources`, `/etc/apt/keyrings/docker.asc`, `/etc/apt/sources.list.d/caddy-stable.list`, `/etc/docker/daemon.json` (Container-Protokolle begrenzen), `/swapfile` mit Eintrag in `/etc/fstab` und `/etc/sysctl.d/99-vereinsflow.conf`, `/etc/caddy/Caddyfile` (das Original des Pakets bleibt als `Caddyfile.vor-vereinsflow`), `/etc/systemd/system/vereinsflow-sicherung.service` und `.timer`, `/etc/vereinsflow/sicherung.conf`, `/etc/vereinsflow/eingerichtet` (Marke: Ab dem zweiten Lauf spielt das Skript keine System-Updates mehr ein, sonst würde Docker mitten im Betrieb neu starten – das gehört zur monatlichen Pflege von Hand), `/var/backups/vereinsflow`, `/var/log/vereinsflow-einrichten.log`.
 - **Firewall (ufw):** Standard „eingehend gesperrt“, erlaubt sind SSH (auch ein abweichender Port), 80/tcp, 443/tcp und 443/udp.
 - **Nur mit Option:** `--ssh-passwort-login-aus` schreibt `/etc/ssh/sshd_config.d/00-vereinsflow.conf`, `--auto-neustart` schreibt `/etc/apt/apt.conf.d/52vereinsflow-neustart`.

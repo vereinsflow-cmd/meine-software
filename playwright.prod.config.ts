@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
+import { appRoleUrl } from "./scripts/lib/app-role";
+import { APP_ROLE_TEST_PASSWORD } from "./tests/setup/env";
 
 /**
  * Rauchtest gegen den PRODUKTIONS-Build (`npm run build`, dann `npm start`) – nicht gegen den Dev-Server.
@@ -50,7 +52,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       NODE_ENV: "production",
-      DATABASE_URL: databaseUrl.toString(),
+      // Wie im Betrieb mit der eingeschränkten Rolle (scripts/lib/app-role.ts).
+      DATABASE_URL: appRoleUrl(databaseUrl.toString(), APP_ROLE_TEST_PASSWORD),
       // Eine gültige Produktionskonfiguration (sonst verweigert der Start): https-Adresse, SMTP (es wird nichts versendet),
       // frische Zufalls-Geheimnisse. Der Browser ruft die Seite über http://localhost auf – das ist als "sicherer Kontext" erlaubt.
       APP_URL: `https://localhost:${PORT}`,

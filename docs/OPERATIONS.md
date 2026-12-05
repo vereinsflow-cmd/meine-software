@@ -2,23 +2,30 @@
 
 Anleitung, um VereinsFlow produktiv zu betreiben. Für die lokale Entwicklung genügt der [Schnellstart in der README](../README.md#schnellstart).
 
-> **Stand der Prüfung:** Das Docker-Image und `docker-compose.prod.yml` wurden lokal mit Docker gestartet und geprüft (Migrationen,
-> erster Plattform-Administrator, Anmeldung, Sicherung und Wiederherstellung). Auf einem echten Server mit HTTPS laufen sie zum ersten Mal
-> am Server-Tag – die Anleitung mit fertigen Skripten steht in [deploy/README.md](../deploy/README.md).
+> **Stand der Prüfung:** Die CI startet das Docker-Image und `docker-compose.prod.yml` bei jeder Änderung vollständig (Job
+> „Docker-Rauchtest“ in `.github/workflows/ci.yml`): Migrationen, eingeschränkte Datenbank-Rolle, Caddy mit dem mitgelieferten
+> [`deploy/Caddyfile`](../deploy/Caddyfile), Virenscanner, Hintergrundjobs, erster Plattform-Administrator sowie Sicherung mit
+> [`deploy/sicherung.sh`](../deploy/sicherung.sh) und Wiederherstellung. Ein Testserver läuft bisher im vereinfachten Aufbau (ohne
+> Virenscan und Sicherung, nur zum Ausprobieren). Die Anleitung mit fertigen Skripten steht in [deploy/README.md](../deploy/README.md).
 
 ## Bausteine
 
 ```text
-Internet ──► Reverse-Proxy (TLS, Größenlimit) ──► VereinsFlow (Next.js, Port 3000) ──► PostgreSQL 18
+Internet ──► Reverse-Proxy (TLS, Größenlimit) ──► VereinsFlow (Next.js, Port 3000) ──► PostgreSQL 18 (Rolle vereinsflow_app)
                                                      │
                                                      ├──► Dateiablage (Verzeichnis / Volume)
+                                                     ├──► ClamAV (prüft jeden Upload vor dem Speichern)
                                                      └──► SMTP-Server (Einladungen, Passwort-Reset, Erinnerungen, Sicherheitshinweise)
 Cron (alle 15 Minuten) ──► POST /api/cron/run
+Sicherung (täglich, deploy/sicherung.sh auf dem Server) ──► Datenbank und Dateiablage
 ```
 
 - **Ein** Anwendungsprozess reicht für Vereinsgrößen bis in die Tausende Mitglieder. Mehrere Instanzen sind möglich (Sitzungen,
   Rate-Limits und Job-Sperren liegen in der Datenbank) – dann muss die **Dateiablage gemeinsam** genutzt werden (gemeinsames Volume).
 - Es gibt **keinen** getrennten Worker: Hintergrundjobs starten per Cron über den HTTP-Endpunkt.
+- **Arbeitsspeicher: 8 GB.** Der Virenscanner ClamAV hält seine Signaturen im Speicher (rund 1,5 GB, beim täglichen Nachladen kurz bis
+  3 GB); dazu kommen Datenbank, Anwendung und der Build bei Updates. `deploy/server-einrichten.sh` warnt bei weniger.
+- Die Protokolle jedes Dienstes sind auf 5 × 10 MB begrenzt (Rotation in `docker-compose.prod.yml`) – sie füllen die Festplatte nicht.
 
 ## Konfiguration
 
@@ -27,7 +34,10 @@ Alle Einstellungen sind Umgebungsvariablen (Vorlage: [`.env.example`](../.env.ex
 | Variable                                                 | Pflicht                              | Bedeutung                                                                                                                                                                                                                                                                                    |
 | -------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `APP_URL`                                                | ja                                   | Öffentliche Adresse, **muss mit `https://` beginnen** (Links in Mails, Herkunftsprüfung)                                                                                                                                                                                                     |
-| `DATABASE_URL`                                           | ja                                   | PostgreSQL-Verbindung der Anwendung                                                                                                                                                                                                                                                          |
+| `DATABASE_URL`                                           | ja                                   | PostgreSQL-Verbindung der Anwendung; im Compose fest auf die Rolle `vereinsflow_app` gesetzt (siehe [Datenbank-Rollen](#datenbank-rollen))                                                                                                                                                   |
+| `POSTGRES_PASSWORD`                                      | ja (Compose)                         | Passwort des Datenbank-Besitzers `vereinsflow` – nur für Migrationen, Verwaltungsbefehle und Sicherung; nur Buchstaben und Ziffern (`openssl rand -hex 24`). Die Anwendung bekommt es nicht zu sehen                                                                                         |
+| `POSTGRES_APP_PASSWORD`                                  | ja (Compose)                         | Passwort der Rolle `vereinsflow_app`, mindestens 16 Zeichen, ebenso erzeugen. Fehlt es, trägt `deploy/server-einrichten.sh` (auch über `aktualisieren.sh`) einen Zufallswert ein                                                                                                             |
+| `CLAMAV_HOST`, `CLAMAV_PORT`                             | im Compose fest (`clamav`, 3310)     | Virenscanner für Uploads (siehe [Virenscan](#virenscan)); ohne Compose auf einen eigenen clamd zeigen lassen                                                                                                                                                                                 |
 | `MIGRATION_DATABASE_URL`                                 | nein                                 | Getrennte Verbindung für Migrationen (z. B. Besitzer-Rolle), sonst `DATABASE_URL`                                                                                                                                                                                                            |
 | `APP_SECRET`                                             | ja                                   | Zufällig, mindestens 32 Zeichen – `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`                                                                                                                                                                           |
 | `CRON_SECRET`                                            | ja                                   | Zufällig, mindestens 16 Zeichen – schützt den Cron-Endpunkt                                                                                                                                                                                                                                  |
@@ -67,7 +77,7 @@ Mit Docker Compose (empfohlen):
 
    ```bash
    cp .env.production.example .env.production
-   # Werte eintragen: APP_URL, POSTGRES_PASSWORD, APP_SECRET, CRON_SECRET, SMTP_* – Secrets zufällig erzeugen!
+   # Werte eintragen: APP_URL, POSTGRES_PASSWORD, POSTGRES_APP_PASSWORD, APP_SECRET, CRON_SECRET, SMTP_* – Secrets zufällig erzeugen!
    ```
 
 3. Bauen und starten (die Migrationen laufen automatisch vor der Anwendung):
@@ -80,7 +90,8 @@ Mit Docker Compose (empfohlen):
 4. **Ersten Plattform-Administrator anlegen** (siehe [unten](#ersten-plattform-administrator-anlegen)); Demo-Daten (`db:seed`) gibt es in Produktion bewusst nicht.
 5. Anmelden, in der „Systemadministration“ den ersten Verein anlegen und dessen Administrator einladen. Der Vereinsadministrator füllt Impressum
    und Datenschutzerklärung aus (Platzhalter in eckigen Klammern) und prüft die Vereinseinstellungen (Aufbewahrungsfristen!).
-6. Prüfen: `https://<domain>/api/health` liefert `{"ok":true}`; eine Test-E-Mail (z. B. „Passwort vergessen“) kommt an; der Cron-Aufruf funktioniert (siehe unten).
+6. Prüfen: `https://<domain>/api/health` liefert `{"ok":true}`; eine Test-E-Mail (z. B. „Passwort vergessen“) kommt an; der Cron-Aufruf funktioniert
+   (siehe unten); der Virenscanner arbeitet (`run --rm tools npm run scan:check`, siehe [Virenscan](#virenscan)).
 
 ### Ersten Plattform-Administrator anlegen
 
@@ -110,6 +121,23 @@ docker compose -f docker-compose.prod.yml --env-file .env.production run --rm to
 Danach meldet sich die Person nur mit ihrem Passwort an, alle ihre Sitzungen sind beendet, sie bekommt eine E-Mail, und das Protokoll
 vermerkt „Zwei-Faktor-Anmeldung zurückgesetzt“ (Akteur: System). **Prüfe vorher auf anderem Weg** (Telefon, persönlich), dass die
 Anfrage wirklich von der Person kommt – wer das Zurücksetzen erschleicht, braucht nur noch das Passwort.
+
+## Datenbank-Rollen
+
+Zwei Rollen, damit eine Lücke in der Anwendung nicht die ganze Datenbank öffnet:
+
+| Rolle             | Wer                                             | Darf                                                                                         |
+| ----------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `vereinsflow`     | Migrationen, Verwaltungsbefehle, Sicherung      | alles (Besitzer der Tabellen)                                                                |
+| `vereinsflow_app` | die laufende Anwendung (`DATABASE_URL` von app) | nur Zeilen lesen, anlegen, ändern, löschen – keine Tabellen ändern, keine Trigger abschalten |
+
+Damit kann die Anwendung die Schutz-Trigger der Finanzen (Festschreibung, Aufbewahrung) und des Protokolls nicht umgehen – auch nicht,
+wenn jemand eine Lücke fände. Die Liste der Migrationen (`_prisma_migrations`) sieht sie gar nicht.
+
+Eingerichtet wird die Rolle vom Dienst `migrate` nach jeder Migration (`npm run db:app-role`, [`scripts/lib/app-role.ts`](../scripts/lib/app-role.ts));
+der Aufruf ist wiederholbar, setzt das Passwort aus `POSTGRES_APP_PASSWORD` und gibt auch neuen Tabellen dieselben Rechte. Ohne Compose:
+einmal mit der Besitzer-Verbindung aufrufen (`POSTGRES_APP_PASSWORD` gesetzt), dann die Anwendung mit
+`postgresql://vereinsflow_app:<Passwort>@…` starten. Die E2E-Tests und der Produktions-Rauchtest lassen ihren Server ebenfalls mit dieser Rolle laufen.
 
 ## Reverse-Proxy
 
@@ -149,6 +177,35 @@ server {
 
 Mit `TRUST_PROXY=true` vertraut die Anwendung dem ersten Wert von `X-Forwarded-For`. Der Proxy **muss** diesen Header selbst setzen
 (nicht weiterreichen), sonst kann ein Angreifer sein Rate-Limit umgehen.
+
+## Virenscan
+
+Jeder Upload (Dokumente, Belege, Rechnungen, Nachweise zu Spenden, Vereinslogo) geht vor dem Speichern an ClamAV (Dienst `clamav`,
+Protokoll `INSTREAM` über TCP, [`src/server/storage/clamav.ts`](../src/server/storage/clamav.ts)):
+
+- **Fund:** Die Datei wird nicht gespeichert; die Person sieht „Der Virenscanner hat darin Schadsoftware gefunden“. Im Protokoll steht die
+  Signatur, nie der Dateiname.
+- **Scanner nicht erreichbar oder Datei zu groß für clamd:** Die Datei wird **ebenfalls nicht** gespeichert („ließ sich gerade nicht auf
+  Viren prüfen … in ein paar Minuten noch einmal“) – lieber kein Upload als ein ungeprüfter.
+- **Erster Start:** ClamAV lädt zuerst seine Signaturen herunter und ein (einige Minuten); so lange scheitern Uploads mit dem Hinweis oben.
+  Danach hält `freshclam` im Container sie von selbst aktuell (Volume `clamav-db`).
+- **Prüfen**, ob der Scanner arbeitet (harmlose Datei geht durch, die EICAR-Testdatei wird erkannt) – das macht auch
+  `deploy/server-einrichten.sh` am Ende:
+
+  ```bash
+  docker compose -f docker-compose.prod.yml --env-file .env.production run --rm tools npm run scan:check
+  ```
+
+Ohne Compose: `CLAMAV_HOST` (und ggf. `CLAMAV_PORT`) auf einen clamd zeigen lassen. Fehlt `CLAMAV_HOST`, werden Uploads ungeprüft
+gespeichert, und der Server warnt beim Start und beim ersten Upload im Protokoll.
+
+## E-Mail-Versand
+
+- Ein Postfach beim Mail-Anbieter der Domain (z. B. `noreply@…`) mit SMTP-Zugang genügt; `MAIL_FROM` muss zu diesem Postfach passen.
+- Damit Mails nicht im Spam landen: Für die Absender-Domain **SPF**, **DKIM** und **DMARC** einrichten (bieten die meisten Mail-Anbieter
+  mit einer Anleitung an). Test: „Passwort vergessen“ mit der eigenen Adresse.
+- Der Versand läuft über die Warteschlange der Hintergrundjobs; ist der Mailserver gestört, werden Mails später erneut versucht
+  (Benachrichtigungen mit E-Mail-Status `PENDING`/`FAILED`).
 
 ## App-Ansicht (Android-App und iPhone)
 
@@ -234,6 +291,9 @@ Gesichert werden müssen **zwei** Dinge, möglichst zeitnah zueinander:
 2. **Dateiablage** (`STORAGE_DIR`, im Compose das Volume `storage`): Volume-Snapshot oder `rsync`/`restic`.
 
 Beides zusammen, verschlüsselt und mit automatischem Aufräumen: [`deploy/sicherung.sh`](../deploy/sicherung.sh) (täglich per Zeitplan, siehe [deploy/README.md](../deploy/README.md)).
+Die CI spielt bei jeder Änderung eine damit geschriebene, verschlüsselte Sicherung nach den Schritten aus deploy/README.md zurück.
+Die Sicherung enthält auch die Rechte der Rolle `vereinsflow_app`; auf einem neuen Server deshalb erst einmal starten (der Dienst
+`migrate` legt die Rolle an) und dann zurückspielen – so beschreibt es deploy/README.md.
 
 Hinweise:
 
@@ -264,25 +324,29 @@ Node-Abhängigkeiten (`npm audit`) aktuell.
 - `GET /api/health` prüft Anwendung und Datenbankverbindung (Antwort ohne Details) – für Docker-`HEALTHCHECK`, Proxy und Überwachung.
 - Beobachtenswert: Anteil 5xx-Antworten, Zeitpunkt des letzten Cron-Laufs, freier Speicher (Datenbank und Dateiablage), Größe der Mail- und Push-Warteschlange
   (Benachrichtigungen mit E-Mail- bzw. Push-Status `PENDING`/`FAILED`).
-- Hinweis zum Virenscan: Ist kein Scanner registriert, steht beim ersten Upload eine Warnung im Protokoll (siehe [SECURITY.md](SECURITY.md#uploads)).
+- **Virenscanner:** `run --rm tools npm run scan:check` (siehe [Virenscan](#virenscan)); sein Protokoll: `logs --tail 50 clamav`.
+- **Von außen überwachen lassen** (z. B. ein kostenloser Uptime-Dienst, der `https://<domain>/api/health` alle paar Minuten abruft und
+  bei Ausfall eine Mail schickt). Gleiches lohnt sich für den Cron-Lauf (z. B. _Healthchecks_).
 
 ## Härtung des Servers (Empfehlung)
 
-- Datenbank nicht ins Netz veröffentlichen (im Compose gibt es keinen veröffentlichten Port); eigene Datenbank-Rolle mit minimalen Rechten für die Laufzeit
-  (`DATABASE_URL`), Besitzer-Rolle nur für Migrationen (`MIGRATION_DATABASE_URL`).
+- Datenbank nicht ins Netz veröffentlichen (im Compose gibt es keinen veröffentlichten Port); die Anwendung läuft mit einer eigenen Rolle mit
+  minimalen Rechten, der Besitzer nur für Migrationen (im Compose schon so eingerichtet, siehe [Datenbank-Rollen](#datenbank-rollen)).
 - Festplattenverschlüsselung, automatische Sicherheitsupdates, Firewall (nur 80/443 offen), SSH nur mit Schlüssel.
 - Serveruhr automatisch stellen lassen (NTP): Zwei-Faktor-Codes gelten nur 30 Sekunden (plus/minus einen Schritt).
 - Dateiablage nicht für andere Dienste lesbar; Container läuft als unprivilegierter Benutzer (im Dockerfile so gebaut).
 
 ## Fehlersuche
 
-| Symptom                                                    | Ursache / Lösung                                                                                                           |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Server startet nicht: „Unsichere Produktionskonfiguration“ | Die Meldung nennt jeden Punkt (Platzhalter-Secret, `http://`, `MAIL_TRANSPORT`). Werte in `.env.production` korrigieren    |
-| Upload scheitert mit 413                                   | Proxy-Limit (`client_max_body_size` / `max_size`) kleiner als `MAX_UPLOAD_MB`                                              |
-| Alle Anmeldungen „zu viele Versuche“                       | `TRUST_PROXY` fehlt: alle Anfragen erscheinen als eine IP. `TRUST_PROXY=true` setzen (Proxy muss `X-Forwarded-For` setzen) |
-| Keine E-Mails / Erinnerungen                               | Cron läuft nicht? `MAIL_TRANSPORT=smtp` und `SMTP_*` korrekt? Benachrichtigungen mit `emailStatus=FAILED` prüfen           |
-| Zwei-Faktor-Codes werden immer abgelehnt                   | Serveruhr geht falsch (Codes gelten nur 30 Sekunden): Zeitabgleich einschalten, z. B. `timedatectl set-ntp true`           |
-| Nach Wechsel von `APP_SECRET` kein Zwei-Faktor mehr        | Alten Wert zurückholen; sonst jedes Konto zurücksetzen ([Anleitung](#zwei-faktor-anmeldung-zurücksetzen))                  |
-| Sonderzeichen „→“, „Ş“ kaputt (nur Windows-Entwicklung)    | Datenbank nicht in UTF-8 angelegt – siehe [ADR-0008](adr/0008-utf8-ueberall.md)                                            |
-| `EPERM`/Symlink-Fehler beim Docker-Build unter Windows     | Standalone-Build braucht Symlink-Rechte; im Container (Linux) tritt das nicht auf                                          |
+| Symptom                                                    | Ursache / Lösung                                                                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Server startet nicht: „Unsichere Produktionskonfiguration“ | Die Meldung nennt jeden Punkt (Platzhalter-Secret, `http://`, `MAIL_TRANSPORT`). Werte in `.env.production` korrigieren        |
+| Upload scheitert mit 413                                   | Proxy-Limit (`client_max_body_size` / `max_size`) kleiner als `MAX_UPLOAD_MB`                                                  |
+| Upload: „ließ sich gerade nicht auf Viren prüfen“          | ClamAV startet noch (beim ersten Mal einige Minuten) oder läuft nicht: `logs clamav`, dann `run --rm tools npm run scan:check` |
+| Compose meldet „POSTGRES_APP_PASSWORD fehlt“               | Konfiguration von vor dem 05.12.2026: `bash deploy/server-einrichten.sh --nur-pruefen` trägt das Passwort ein                  |
+| Alle Anmeldungen „zu viele Versuche“                       | `TRUST_PROXY` fehlt: alle Anfragen erscheinen als eine IP. `TRUST_PROXY=true` setzen (Proxy muss `X-Forwarded-For` setzen)     |
+| Keine E-Mails / Erinnerungen                               | Cron läuft nicht? `MAIL_TRANSPORT=smtp` und `SMTP_*` korrekt? Benachrichtigungen mit `emailStatus=FAILED` prüfen               |
+| Zwei-Faktor-Codes werden immer abgelehnt                   | Serveruhr geht falsch (Codes gelten nur 30 Sekunden): Zeitabgleich einschalten, z. B. `timedatectl set-ntp true`               |
+| Nach Wechsel von `APP_SECRET` kein Zwei-Faktor mehr        | Alten Wert zurückholen; sonst jedes Konto zurücksetzen ([Anleitung](#zwei-faktor-anmeldung-zurücksetzen))                      |
+| Sonderzeichen „→“, „Ş“ kaputt (nur Windows-Entwicklung)    | Datenbank nicht in UTF-8 angelegt – siehe [ADR-0008](adr/0008-utf8-ueberall.md)                                                |
+| `EPERM`/Symlink-Fehler beim Docker-Build unter Windows     | Standalone-Build braucht Symlink-Rechte; im Container (Linux) tritt das nicht auf                                              |

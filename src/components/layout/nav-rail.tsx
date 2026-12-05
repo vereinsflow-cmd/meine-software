@@ -46,22 +46,31 @@ function isActive(href: string, pathname: string): boolean {
 const count = (items: readonly NavItem[]) =>
   items.reduce((sum, item) => sum + (item.badge ?? 0), 0);
 
-/** Kleiner blauer Zähler oben rechts an einem Symbol. */
+/**
+ * Kleiner blauer Zähler oben rechts an einem Symbol. Er liegt über dem Knopf, steht aber nicht darin: Sichtbarer Text in einem
+ * Knopf muss in dessen Namen vorkommen (WCAG 2.5.3 „Label in Name“, axe-Regel `label-content-name-mismatch`) – „9+“ passt
+ * weder zu „Verein“ noch zu „Dashboard (12)“. Die Zahl nennen Name bzw. Beschreibung des Knopfs („3 offen“).
+ */
 function RailBadge({ value }: { value: number }) {
   if (value <= 0) return null;
   return (
     <span
       aria-hidden="true"
-      className="absolute -top-0.5 -right-0.5 z-10 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground ring-2 ring-card"
+      className="pointer-events-none absolute -top-0.5 -right-0.5 z-10 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground ring-2 ring-card"
     >
       {value > 9 ? "9+" : value}
     </span>
   );
 }
 
-/** Hülle eines Symbols: mittig in der Pille der Leiste. */
-function RailSlot({ children }: { active?: boolean; children: React.ReactNode }) {
-  return <div className="relative flex w-full justify-center">{children}</div>;
+/** Hülle eines Symbols: mittig in der Pille der Leiste (so breit wie der Knopf), darüber der Zähler. */
+function RailSlot({ badge = 0, children }: { badge?: number; children: React.ReactNode }) {
+  return (
+    <div className="relative flex w-full justify-center">
+      {children}
+      <RailBadge value={badge} />
+    </div>
+  );
 }
 
 /** Aussehen eines Symbol-Knopfs bzw. -Links in der Leiste. */
@@ -77,7 +86,7 @@ function railButton(active: boolean) {
 /** Ein Menüpunkt direkt in der Leiste (z. B. Dashboard) – mit Hinweis statt sichtbarem Text. */
 function RailLink({ item, active }: { item: NavItem; active: boolean }) {
   return (
-    <RailSlot active={active}>
+    <RailSlot badge={item.badge ?? 0}>
       <Tooltip>
         <TooltipTrigger asChild>
           <Link
@@ -87,7 +96,6 @@ function RailLink({ item, active }: { item: NavItem; active: boolean }) {
             className={railButton(active)}
           >
             {item.icon}
-            <RailBadge value={item.badge ?? 0} />
           </Link>
         </TooltipTrigger>
         <TooltipContent side="right">{item.label}</TooltipContent>
@@ -162,7 +170,8 @@ function RailGroup({
   trigger,
 }: {
   label: string;
-  /** Name des Knopfs, wenn er nicht nur der Name der Gruppe sein soll (z. B. „Persönlich (BA)“ – das Kürzel steht sichtbar darauf). */
+  /** Name des Knopfs, wenn er nicht nur der Name der Gruppe sein soll (z. B. „Persönlich, BA“ – das Kürzel steht sichtbar
+   * darauf und gehört deshalb in den Namen, WCAG 2.5.3 „Label in Name“). */
   name?: string;
   icon: React.ReactNode;
   items: NavItem[];
@@ -188,7 +197,7 @@ function RailGroup({
     .filter(Boolean)
     .join(", ");
   return (
-    <RailSlot active={active}>
+    <RailSlot badge={pending}>
       <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
         <PopoverPrimitive.Trigger asChild>
           <button
@@ -198,7 +207,6 @@ function RailGroup({
             className={cn(railButton(active), open && !active && "bg-muted text-foreground")}
           >
             {trigger ?? icon}
-            <RailBadge value={pending} />
           </button>
         </PopoverPrimitive.Trigger>
         {description && (
@@ -299,7 +307,7 @@ export function NavRail({
         {personal && personal.label && (
           <RailGroup
             label={personal.label}
-            name={`${personal.label} (${initialsOf(userName)})`}
+            name={`${personal.label}, ${initialsOf(userName)}`}
             icon={null}
             items={personal.items}
             pathname={pathname}

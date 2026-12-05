@@ -9,10 +9,16 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 | ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Zwei-Faktor-Pflicht je Verein**   | Ein Verein soll sie für Administratoren (oder alle) vorschreiben können      | Zwei-Faktor-Anmeldung (TOTP) seit 14.10.2026 freiwillig je Konto; `totpEnabledAt` zeigt, wer sie eingeschaltet hat                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Öffentliche Veranstaltungsseite** | „Öffentlich“-Veranstaltungen sollen auf der Vereins-Webseite verlinkbar sein | `Event.visibility = PUBLIC`; Kalender-Export je Termin                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Virenscan für Uploads**           | Vereine nehmen Dateien von Dritten an (Bewerbungen, Formulare)               | `registerUploadScanner(...)` in `src/server/storage/scan.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | **Finanzen** (siehe unten)          | Beiträge und Kasse sind der nächste große Verwaltungsaufwand                 | Rechnungen; alle 22 Stufen gebaut (Kassenbuch, Belege, Abschluss, Beiträge, Familien, Beitragslauf, Zahlungen, Kontoauszug mit Vorschlägen, Lastschrift mit Mandaten, SEPA-Datei und Rücklastschriften, Erinnerungen und Mahnungen, Spenden mit Zuwendungsbestätigungen, Kassenbericht und Export als CSV, Töpfe je Abteilung und Veranstaltung, Reiter „Finanzen“ im Dashboard, „Mein Beitrag“ für Mitglieder, Bereinigen nach Ablauf der Aufbewahrungsfrist); offen: DATEV-Export, Rolle Kassenprüfer |
 
-## Zuletzt umgesetzt (14.10.2026)
+## Zuletzt umgesetzt (05.12.2026)
+
+- **Startklar für den Betrieb:** Virenscan (ClamAV) für jeden Upload – bei Fund oder Ausfall wird nichts gespeichert –, eine
+  Datenbank-Rolle der Anwendung nur mit Zeilenrechten, Protokoll-Rotation und Sicherheitsupdates (Next.js, React, Prisma). Zusammen
+  mit dem Server-Paket [deploy/](../deploy/README.md) (Einrichtungsskript, Caddy mit HTTPS, tägliche Sicherung, Updates) startet die
+  CI den kompletten Produktionsaufbau bei jeder Änderung – samt Sicherung und Wiederherstellung.
+
+## Davor umgesetzt (14.10.2026)
 
 - **Zwei-Faktor-Anmeldung (TOTP):** freiwillig je Konto unter „Mein Profil“, mit 10 Wiederherstellungscodes; zurücksetzen kann sie der
   Vereinsadministrator, bei Plattform-Administratoren und Personen in mehreren Vereinen nur der Betreiber (`npm run admin:reset-2fa`).
@@ -59,7 +65,6 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 - **Beobachtbarkeit:** strukturierte Protokolle, Metriken (Anfragen, Jobdauer, Warteschlangen), Fehlerberichte.
 - **Vereinsdaten-Export** (Umzug zu einem anderen Anbieter, Kündigung) als vollständiger, maschinenlesbarer Export je Verein.
 - **Zeilensicherheit (Row-Level-Security)** in PostgreSQL als vierte Schicht der Mandantentrennung (siehe [ADR-0002](adr/0002-mandantentrennung.md)).
-- **Datensicherung in der Anwendung** (geplante Sicherung mit Verschlüsselung), sofern der Betreiber das nicht extern löst.
 
 ## Finanzen – Entwurf
 
@@ -134,9 +139,11 @@ Beitragslauf ist kein Job, sondern startet von Hand (Prüfen, Vorschau, Erstelle
 
 ## Bekannte Grenzen (Stand heute)
 
-- Finanzen bisher mit Kassenbuch, Rechnungen, Beiträgen, Zahlungen, Kontoauszug, Lastschrift, Erinnerungen und Spenden samt Zuwendungsbestätigungen, Kassenbericht, CSV-Export und Aufbewahrungsroutine (noch kein DATEV-Format), Zwei-Faktor-Anmeldung nur freiwillig, keine öffentliche Veranstaltungsseite, kein Virenscan – siehe oben.
+- Finanzen bisher mit Kassenbuch, Rechnungen, Beiträgen, Zahlungen, Kontoauszug, Lastschrift, Erinnerungen und Spenden samt Zuwendungsbestätigungen, Kassenbericht, CSV-Export und Aufbewahrungsroutine (noch kein DATEV-Format), Zwei-Faktor-Anmeldung nur freiwillig, keine öffentliche Veranstaltungsseite – siehe oben.
 - App: installierbar, mit Offline-Seite und Push-Benachrichtigungen (Web Push, Einrichtung durch den Betreiber nötig); die Android-App und die iPhone-App gibt es als Projekte (`android/`, `ios/`), in den Stores sind sie noch nicht; ohne Verbindung zeigt die App bewusst keine Daten. Push ist je Gerät ein- oder ausgeschaltet, nicht je Art der Benachrichtigung; auf dem iPhone geht es nur für die Web-App auf dem Home-Bildschirm, in der iPhone-App (`ios/`) noch gar nicht.
-- Das Docker-Image ist nicht in einer Docker-Umgebung gestartet worden (siehe [OPERATIONS.md](OPERATIONS.md)).
+- Ein echter Betrieb mit Vereinen steht noch aus: Der Produktionsaufbau (Docker Compose mit Virenscan und eingeschränkter
+  Datenbank-Rolle, davor Caddy mit HTTPS, Sicherung per `deploy/sicherung.sh`) wird in der CI bei jeder Änderung gestartet und
+  geprüft; ein Testserver läuft bisher im vereinfachten Aufbau (Anleitung für den Server: [deploy/README.md](../deploy/README.md)).
 - Die Oberfläche ist nur Deutsch; Zeiten stets in `Europe/Berlin` (auch für Vereine in anderen Zeitzonen).
 - Die Barrierefreiheit ist beim Bau berücksichtigt (Beschriftungen, Tastatur, Fokus, Fehlertexte, Farbe nie als einziger Hinweis) und wird automatisch mit axe
   geprüft (WCAG 2.1 A/AA, hell und dunkel, keine Verstöße auf den Hauptseiten). Ein Durchgang mit Screenreader und reiner Tastaturbedienung ist **nicht** erfolgt.

@@ -24,7 +24,10 @@ export function SearchTrigger() {
         type="button"
         variant="outline"
         onClick={() => setOpen(true)}
-        aria-label={`Suche öffnen (${shortcut})`}
+        // Kein aria-label: Der Name kommt aus dem sichtbaren Text („Suchen …“), so passt er zu dem, was man sieht und per
+        // Sprachsteuerung sagt (WCAG 2.5.3 „Label in Name“, axe-Regel `label-content-name-mismatch`). Die Tastenkombination
+        // steht für Screenreader in aria-keyshortcuts.
+        aria-keyshortcuts={shortcut === "⌘K" ? "Meta+K" : "Control+K"}
         className="hidden h-10 w-full max-w-sm items-center justify-start gap-2.5 rounded-full border-transparent bg-card px-4 font-normal text-muted-foreground shadow-xs sm:flex dark:bg-card"
       >
         <SearchIcon className="size-4 shrink-0" aria-hidden="true" />

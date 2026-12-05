@@ -49,6 +49,12 @@ const schema = z
     MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(100).default(10),
     /** Gesamter Speicherplatz für Dokumente je Verein (Schutz vor Missbrauch und unbegrenztem Wachstum). */
     CLUB_STORAGE_QUOTA_MB: z.coerce.number().int().min(1).max(102_400).default(1024),
+    /**
+     * Virenscanner ClamAV (Dienst `clamd`, im Compose `clamav`): Ist der Host gesetzt, wird jeder Upload vor dem Speichern
+     * geprüft; ist er gesetzt, aber nicht erreichbar, werden Uploads abgelehnt (siehe src/server/storage/scan.ts).
+     */
+    CLAMAV_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
 
     /**
      * Technischer Support des Plattformbetreibers (optional): erscheint unter „Hilfe & Support“ und auf der öffentlichen Seite

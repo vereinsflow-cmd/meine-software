@@ -101,7 +101,8 @@ export function BudgetDialog({
         <Button
           size="sm"
           variant="outline"
-          aria-label={`Topf ${name} ${budget ? "ändern" : "festlegen"}`}
+          // Der sichtbare Text steht vorn im Namen (WCAG 2.5.3 „Label in Name“).
+          aria-label={budget ? `Topf ${name} ändern` : `Topf festlegen: ${name}`}
         >
           {budget ? "Ändern" : "Topf festlegen"}
         </Button>

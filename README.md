@@ -6,10 +6,9 @@ Dokumente und **Finanzen** (Kassenbuch, Rechnungen, Mitgliedsbeiträge) – mit 
 DSGVO-Funktionen. Oberfläche durchgehend Deutsch, mobil nutzbar, barrierefrei gebaut.
 
 > **Stand:** Das erste Ziel (MVP) ist erreicht und in weiten Teilen darüber hinaus ausgebaut. Ehrlich benannt sind die
-> Lücken unter [Bekannte Grenzen](#bekannte-grenzen) – vor allem: Die **Finanzen** sind erst zum Teil gebaut (Zahlungen,
-> Lastschrift und Zuwendungsbestätigungen fehlen noch), die **Zwei-Faktor-Anmeldung** ist freiwillig (ein Verein kann sie noch nicht
-> vorschreiben), eine **öffentliche Veranstaltungsseite** fehlt, und der **Virenscan** für Uploads ist nur als
-> Erweiterungspunkt vorbereitet.
+> Lücken unter [Bekannte Grenzen](#bekannte-grenzen) – vor allem: In den **Finanzen** fehlen noch DATEV-Export und eine Rolle
+> für Kassenprüfer, die **Zwei-Faktor-Anmeldung** ist freiwillig (ein Verein kann sie noch nicht vorschreiben), und eine
+> **öffentliche Veranstaltungsseite** fehlt. Für den Betrieb auf einem eigenen Server: [deploy/README.md](deploy/README.md).
 
 ## Funktionsumfang
 
@@ -246,7 +245,7 @@ Architekturtest sowie eine ESLint-Regel erzwingen sie.
 - [Datenmodell](docs/DATA_MODEL.md) – Entitäten und Beziehungen
 - [Sicherheit](docs/SECURITY.md) – Schutzmaßnahmen und was nicht abgedeckt ist
 - [Datenschutz (DSGVO)](docs/PRIVACY.md) – Datenarten, Fristen, Betroffenenrechte, Cookie-Konzept
-- [Betrieb](docs/OPERATIONS.md) – Produktion, Docker, Cron, Datensicherung, Reverse-Proxy
+- [Betrieb](docs/OPERATIONS.md) – Produktion, Docker, Reverse-Proxy, Virenscan, Cron, Datensicherung, Datenbank-Rollen
 - [Server-Tag](deploy/README.md) – Schritt für Schritt auf den eigenen Server (IONOS VPS): Einrichtung, HTTPS mit Caddy, Sicherung, Updates
 - [Android-App](android/README.md) – Bauen, Signieren und Testen der App für Google Play
 - [Store-Eintrag](docs/store/README.md) – Texte, Grafiken und Formularantworten für Google Play; iPhone als Web-App
@@ -262,18 +261,16 @@ Architekturtest sowie eine ESLint-Regel erzwingen sie.
 Diese Punkte sind bekannt und bewusst offen – sie stehen nicht „still“ in der Oberfläche, sondern sind dort als
 „in Vorbereitung“ gekennzeichnet oder hier beschrieben:
 
-- **Finanzen** – gebaut sind Kassenbuch, Rechnungen, Monatsabschluss, Beiträge bis zum Beitragslauf und das Erfassen von
-  Spenden. Zahlungen erfassen und zuordnen (auch per Kontoauszug), Lastschrift (SEPA), Erinnerungen, Zuwendungsbestätigungen, Berichte und
-  Export folgen Schritt für Schritt (siehe Roadmap). Bis dahin lassen sich Beiträge erstellen und streichen, aber noch nicht
-  als bezahlt erfassen.
+- **Finanzen** – gebaut sind alle 22 Stufen der Roadmap (Kassenbuch, Rechnungen, Abschluss, Beiträge, Zahlungen, Kontoauszug,
+  Lastschrift, Erinnerungen, Spenden mit Zuwendungsbestätigungen, Berichte, Töpfe, „Mein Beitrag“, Aufbewahrung). Offen sind ein
+  Export im DATEV-Format und eine eigene Rolle für Kassenprüfer.
 - **Zwei-Faktor-Anmeldung** – freiwillig je Konto; ein Verein kann sie (noch) nicht für alle oder für Administratoren
   vorschreiben. Reine Plattform-Administratoren ohne Verein können sie in der Oberfläche noch nicht einrichten.
 - **Öffentliche Veranstaltungsseite** – die Sichtbarkeit „öffentlich“ kennzeichnet Veranstaltungen nur; eine Seite für Gäste
   ohne Anmeldung gibt es noch nicht.
-- **Virenscan für Uploads** – Dateien werden auf Typ und Inhalt geprüft, aber nicht auf Schadsoftware gescannt. Der
-  Erweiterungspunkt `registerUploadScanner` (`src/server/storage/scan.ts`) ist vorbereitet; ohne Scanner warnt der Server einmalig im Protokoll.
-- **Docker-Image** – Dockerfile und Compose-Datei für den Betrieb sind vorhanden, wurden aber in der Entwicklungsumgebung
-  (ohne Docker) nicht gestartet. Bitte vor dem Produktiveinsatz einmal testen.
+- **Betrieb** – der Produktionsaufbau (Docker Compose mit Virenscan, eingeschränkter Datenbank-Rolle; davor Caddy mit HTTPS,
+  tägliche Sicherung per `deploy/sicherung.sh`) wird in der CI bei jeder Änderung gestartet und geprüft, lief aber noch nicht mit
+  echten Vereinen. Ein Testserver läuft (vereinfachter Aufbau ohne Virenscan und Sicherung).
 - **App und Push-Benachrichtigungen** – VereinsFlow lässt sich als App installieren (Android: „App installieren“, iPhone: „Zum
   Home-Bildschirm“), zeigt ohne Netz eine Offline-Seite und schickt auf Wunsch **Push-Benachrichtigungen** (Web Push mit VAPID, kein
   Firebase): Sie sind je Gerät im Profil einschaltbar, enthalten nie Namen oder Nachrichtentext (nur „Neue Nachricht“ und den Link) und

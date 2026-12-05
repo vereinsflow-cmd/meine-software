@@ -9,7 +9,8 @@
 #
 # Was das Skript tut (jeder Schritt prüft zuerst, ob er schon erledigt ist):
 #    1. Konfiguration prüfen: Fehlt .env.production, enthält sie noch Platzhalter („change-me“) oder ist SMTP_PASSWORD leer, hält
-#       das Skript an und sagt, was zu tun ist. Außerdem: Zeigt der DNS-Eintrag auf diesen Server?
+#       das Skript an und sagt, was zu tun ist. Fehlt nur POSTGRES_APP_PASSWORD (Konfigurationen von vor dem 05.12.2026), trägt es
+#       selbst einen Zufallswert ein. Außerdem: Zeigt der DNS-Eintrag auf diesen Server? Hat er 8 GB Arbeitsspeicher?
 #    2. System aktualisieren (apt update, dist-upgrade) und Grundwerkzeuge installieren (curl, git, gnupg, age, ufw). Die
 #       System-Updates gibt es nur beim ersten Lauf: Ein erneuter Lauf würde sonst auch Docker mitten im Betrieb neu starten.
 #    3. Automatische Sicherheitsupdates (unattended-upgrades).
@@ -22,9 +23,10 @@
 #       aktualisiert, solange VereinsFlow noch nie gestartet wurde (kein Datenbank-Volume); danach macht das aktualisieren.sh
 #       (es sichert vorher) und dieses Skript nennt nur, ob es Neues gibt.
 #   10. Caddyfile (deploy/Caddyfile) nach /etc/caddy/Caddyfile kopieren, prüfen und laden.
-#   11. VereinsFlow bauen und starten (docker compose up -d --build) und warten, bis /api/health antwortet.
+#   11. VereinsFlow bauen und starten (docker compose up -d --build: Datenbank, Anwendung, Virenscanner ClamAV, Hintergrundjobs)
+#       und warten, bis /api/health antwortet.
 #   12. Tägliche Datensicherung einrichten (systemd-Timer, deploy/sicherung.sh) und einmal ausprobieren.
-#   13. Abschlussprüfung über HTTPS und Zusammenfassung mit den nächsten Schritten.
+#   13. Abschlussprüfung über HTTPS, Probe des Virenscanners und Zusammenfassung mit den nächsten Schritten.
 #
 # Optionen:
 #   --nur-pruefen              Nur Schritt 1 (Konfiguration und DNS prüfen); es wird nichts installiert.
@@ -39,7 +41,7 @@
 #   VF_BRANCH     Branch beim ersten Holen des Codes (Standard: main)
 #   VF_DIR        Installationsordner (Standard: /opt/vereinsflow)
 #   VF_SWAP_MB    Größe der Swap-Datei in MB (Standard: 4096; 0 = keine anlegen)
-#   Nur für Tests: VF_HEALTH_URL, VF_HEALTH_TIMEOUT, VF_LOGDATEI, VF_SPERRDATEI.
+#   Nur für Tests: VF_HEALTH_URL, VF_HEALTH_TIMEOUT, VF_SCAN_VERSUCHE, VF_LOGDATEI, VF_SPERRDATEI.
 #
 # Das Protokoll steht zusätzlich in /var/log/vereinsflow-einrichten.log. Das Skript läuft auch weiter, wenn die SSH-Verbindung
 # abbricht: Mit „tail -f /var/log/vereinsflow-einrichten.log“ zuschauen und es danach erneut starten, um das Ergebnis zu sehen.
@@ -58,6 +60,8 @@ DOMAIN=app.vereins-flow.com
 SWAP_MB=${VF_SWAP_MB:-4096}
 HEALTH_URL=${VF_HEALTH_URL:-http://127.0.0.1:3000/api/health}
 HEALTH_TIMEOUT=${VF_HEALTH_TIMEOUT:-300}
+# Probe des Virenscanners am Ende: so oft, alle 15 Sekunden (beim ersten Start lädt er erst seine Signaturen).
+SCAN_VERSUCHE=${VF_SCAN_VERSUCHE:-24}
 LOGDATEI=${VF_LOGDATEI:-/var/log/vereinsflow-einrichten.log}
 SPERRDATEI=${VF_SPERRDATEI:-/run/lock/vereinsflow.lock}
 ENV_DATEI="$DIR/.env.production"
@@ -75,6 +79,7 @@ IP_ANZEIGE=
 KONFIG_OK=1
 DNS_OK=0
 HTTPS_OK=0
+SCAN_OK=0
 
 # --- Kleine Helfer ---------------------------------------------------------------------------------------------------------
 schritt() {
@@ -166,7 +171,24 @@ env_wert() {
   printf '%s' "$w"
 }
 
-# Setzt KONFIG_OK=0 und erklärt, was fehlt. Ändert nichts außer den Rechten der Datei (nur root darf sie lesen).
+# Trägt ein zufälliges POSTGRES_APP_PASSWORD in .env.production ein (eine leere Zeile dafür wird ersetzt). Den Wert zeigt das
+# Skript nie an, und merken muss ihn sich niemand: Der Dienst migrate setzt ihn bei jedem Start als Passwort der eingeschränkten
+# Datenbank-Rolle der Anwendung (docs/OPERATIONS.md, „Datenbank-Rollen“).
+ergaenze_app_passwort() {
+  local wert tmp
+  wert=$(openssl rand -hex 24 2>/dev/null || od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+  tmp=$(mktemp "$ENV_DATEI.XXXXXX")
+  awk '!/^[ \t]*(export[ \t]+)?POSTGRES_APP_PASSWORD=/' "$ENV_DATEI" >"$tmp"
+  # Endet die Datei ohne Zeilenumbruch, gehört vor die neue Zeile einer.
+  [ ! -s "$tmp" ] || [ -z "$(tail -c 1 "$tmp")" ] || echo >>"$tmp"
+  printf 'POSTGRES_APP_PASSWORD=%s\n' "$wert" >>"$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" "$ENV_DATEI"
+  info "POSTGRES_APP_PASSWORD fehlte – ein Zufallswert ist eingetragen (Passwort der Datenbank-Rolle der Anwendung)."
+}
+
+# Setzt KONFIG_OK=0 und erklärt, was fehlt. Ändert nichts außer den Rechten der Datei (nur root darf sie lesen) – und trägt ein
+# fehlendes POSTGRES_APP_PASSWORD ein (ergaenze_app_passwort).
 pruefe_konfiguration() {
   local probleme=() wert roh name platzhalter host smtp_user position falsche rest eintrag vapid_angaben
   KONFIG_OK=1
@@ -187,6 +209,7 @@ pruefe_konfiguration() {
   fi
   chown root:root "$ENV_DATEI"
   chmod 600 "$ENV_DATEI"
+  [ -n "$(env_wert POSTGRES_APP_PASSWORD)" ] || ergaenze_app_passwort
 
   # Platzhalter der Vorlage. Kommentarzeilen zählen nicht (die Vorlage erwähnt „change-me“ selbst).
   platzhalter=$(awk '
@@ -234,6 +257,19 @@ pruefe_konfiguration() {
       probleme+=("POSTGRES_PASSWORD enthält Zeichen, die in der Datenbank-Adresse oder beim Einlesen der Datei Fehler auslösen (nicht erlaubt: / ? # % [ ] Rückwärtsschrägstrich \$ ' \" Gravis und Leerzeichen). Neu erzeugen mit: openssl rand -hex 24 – möglich nur, solange die Datenbank noch nie gestartet wurde.")
       ;;
   esac
+
+  # Dasselbe für das Passwort der Anwendungsrolle; die Rolle verlangt außerdem mindestens 16 Zeichen (scripts/lib/app-role.ts).
+  # Fehlte es, hat ergaenze_app_passwort oben schon einen passenden Zufallswert eingetragen.
+  wert=$(env_wert POSTGRES_APP_PASSWORD)
+  case $wert in
+    *[/?#%\\\$\'\"\`[:space:]]* | *'['* | *']'*)
+      probleme+=("POSTGRES_APP_PASSWORD enthält Zeichen, die in der Datenbank-Adresse stören. Die Zeile löschen und diese Prüfung erneut starten – sie trägt dann einen passenden Zufallswert ein.")
+      ;;
+  esac
+  [ "${#wert}" -ge 16 ] ||
+    probleme+=("POSTGRES_APP_PASSWORD ist zu kurz (mindestens 16 Zeichen). Die Zeile löschen und diese Prüfung erneut starten – sie trägt dann einen passenden Zufallswert ein.")
+  [ "$wert" != "$(env_wert POSTGRES_PASSWORD)" ] ||
+    probleme+=("POSTGRES_APP_PASSWORD darf nicht dasselbe sein wie POSTGRES_PASSWORD. Die Zeile löschen und diese Prüfung erneut starten.")
 
   # Ohne einfache Anführungszeichen liest Docker Compose ein $ im Passwort als Variable und verstümmelt es.
   roh=$(env_zeile SMTP_PASSWORD)
@@ -351,6 +387,11 @@ voraussetzungen_pruefen() {
     warnung "Getestet ist Ubuntu 24.04, dieser Server hat $(os_wert VERSION_ID). Es geht weiter, aber ohne Gewähr."
   fi
   info "System: $(os_wert PRETTY_NAME), $(dpkg --print-architecture), $(awk '/MemTotal/ { printf "%.1f GB Arbeitsspeicher", $2 / 1048576 }' /proc/meminfo)"
+  # Der Virenscanner (Dienst clamav) hält seine Signaturen im Arbeitsspeicher: rund 1,5 GB, beim täglichen Nachladen kurz bis 3 GB.
+  # Ein Server mit „8 GB“ meldet etwas weniger (der Kernel behält einen Teil), deshalb die Grenze bei 7 GB.
+  if [ "$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)" -lt 7000 ]; then
+    warnung "Der Server hat weniger als 8 GB Arbeitsspeicher. Der Virenscanner (ClamAV) braucht allein 1,5 bis 3 GB – mit weniger wird VereinsFlow langsam, und Uploads können scheitern. Für echte Mitgliederdaten den Server auf 8 GB vergrößern."
+  fi
 
   # Der Ordner wird früh angelegt, damit „scp … root@…:$ENV_DATEI“ auch vor dem ersten Holen des Codes klappt.
   mkdir -p "$DIR"
@@ -809,6 +850,23 @@ abschluss_pruefung() {
   else
     warnung "https://$DOMAIN ist von diesem Server aus noch nicht erreichbar. Meist fehlt der DNS-Eintrag oder er wirkt noch nicht (A-Eintrag 'app' auf ${IP_ANZEIGE:-die Adresse dieses Servers}). Stimmt er: systemctl restart caddy und nach einer Minute im Browser probieren. Die Ursache steht im Protokoll: journalctl -u caddy -n 50 --no-pager"
   fi
+
+  # Der Virenscanner prüft jeden Upload; ohne ihn lehnt VereinsFlow Uploads ab (fail-closed). scan:check schickt eine harmlose Datei
+  # und die EICAR-Testdatei an clamd und erwartet „sauber“ bzw. „gefunden“.
+  info "Prüfe den Virenscanner (beim ersten Start lädt er seine Signaturen – das kann einige Minuten dauern) …"
+  cd "$DIR"
+  for i in $(seq 1 "$SCAN_VERSUCHE"); do
+    if compose run --rm -T tools npm run --silent scan:check >/dev/null 2>&1; then
+      SCAN_OK=1
+      break
+    fi
+    sleep 15
+  done
+  if [ "$SCAN_OK" -eq 1 ]; then
+    info "Der Virenscanner arbeitet: harmlose Datei durchgelassen, Testvirus erkannt."
+  else
+    warnung "Der Virenscanner antwortet noch nicht – bis dahin lehnt VereinsFlow Uploads ab. Meist lädt er beim ersten Start noch seine Signaturen. In ein paar Minuten prüfen: cd $DIR && docker compose -f docker-compose.prod.yml --env-file .env.production run --rm tools npm run scan:check – die Ursache steht sonst im Protokoll: … logs --tail 50 clamav"
+  fi
 }
 
 zusammenfassung() {
@@ -819,6 +877,7 @@ zusammenfassung() {
   echo "=================================================================="
   echo "  Adresse:    https://$DOMAIN  $([ "$HTTPS_OK" -eq 1 ] && echo '(erreichbar)' || echo '(noch nicht erreichbar – siehe Warnungen unten)')"
   echo "  Anwendung:  läuft (Übersicht: cd $DIR && docker compose -f docker-compose.prod.yml --env-file .env.production ps)"
+  echo "  Virenscan:  $([ "$SCAN_OK" -eq 1 ] && echo 'arbeitet' || echo 'noch nicht bereit – siehe Warnungen unten')"
   echo "  Sicherung:  täglich gegen 03:15 Uhr (Server-Zeit) nach /var/backups/vereinsflow, 14 Tage aufbewahrt"
   echo "  Protokoll:  $LOGDATEI"
   echo
@@ -855,7 +914,7 @@ zusammenfassung() {
 main() {
   MAIN_PID=$BASHPID
   if [ "$NUR_PRUEFEN" -eq 1 ]; then
-    echo "VereinsFlow – Konfiguration prüfen (es wird nichts installiert oder verändert)"
+    echo "VereinsFlow – Konfiguration prüfen (es wird nichts installiert)"
   else
     echo "VereinsFlow – Server einrichten ($(date '+%F %T'))"
     echo "Protokoll: $LOGDATEI"
