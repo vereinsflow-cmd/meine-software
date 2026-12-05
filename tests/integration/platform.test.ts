@@ -7,12 +7,17 @@ vi.mock("@/server/mail", () => ({
 }));
 
 import { prisma } from "@/server/db/client";
-import { acceptInvitationAsNewUser, getInvitationPreview } from "@/server/auth/invitations";
+import {
+  acceptInvitationAsNewUser,
+  getInvitationPreview,
+  issueInvitation,
+} from "@/server/auth/invitations";
 import { createSessionRecord, validateSessionToken } from "@/server/auth/session-core";
 import {
   createClubWithAdmin,
   getPlatformStats,
   listPlatformClubs,
+  reinviteClubAdmin,
   setClubActive,
 } from "@/server/platform/clubs";
 import { loadTenantContext } from "@/server/tenancy/context-core";
@@ -29,6 +34,9 @@ import {
 beforeEach(() => {
   mail.sent.length = 0;
 });
+
+/** Token aus dem Link der zuletzt verschickten Einladungs-E-Mail. */
+const tokenFromLastMail = () => /einladung\/([A-Za-z0-9_-]+)/.exec(mail.sent.at(-1)!.text)![1]!;
 
 const asSession = (u: {
   id: string;
@@ -100,11 +108,15 @@ describe("Systemadministration", () => {
       name: "Neuer Verein e.V.",
       active: true,
       memberCount: 0,
-      pendingAdminInvitation: true,
+      userCount: 0,
+      state: "invitation-open",
+      canReinvite: true,
+      adminInvitation: { email: adminEmail },
+      adminJoinedAt: null,
     });
 
     // Der eingeladene Administrator legt sein Konto an und erhält die Rolle CLUB_ADMIN.
-    const token = /einladung\/([A-Za-z0-9_-]+)/.exec(mail.sent[0]!.text)![1]!;
+    const token = tokenFromLastMail();
     expect((await getInvitationPreview(token))?.roleName).toBe("Vereinsadministrator");
     const { userId } = await acceptInvitationAsNewUser(
       { token, firstName: "Erna", lastName: "Erste", password: "Zebra-Lampe-Wolke-Tisch-9" },
@@ -116,6 +128,171 @@ describe("Systemadministration", () => {
     );
     expect(loaded?.context.roleKey).toBe("CLUB_ADMIN");
     expect(loaded?.context.permissions.get("club:update")).toBe("CLUB");
+
+    // Nach der Zusage: Einrichtung läuft – und die Adresse steht nicht mehr in der Übersicht.
+    const after = (await listPlatformClubs(superadmin)).find((r) => r.id === clubId);
+    expect(after).toMatchObject({
+      state: "setup",
+      userCount: 1,
+      canReinvite: false,
+      adminInvitation: null,
+    });
+    expect(after?.adminJoinedAt).toBeInstanceOf(Date);
+  });
+
+  it("„Erneut senden“ und „Neu einladen“: nur die neueste Einladung gilt – auch bei korrigierter Adresse", async () => {
+    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const typo = `${unique("vertippt")}@example.test`;
+    const { clubId } = await createClubWithAdmin(
+      superadmin,
+      createClubSchema.parse({
+        name: "Einladeverein",
+        slug: unique("einladeverein"),
+        adminEmail: typo,
+      }),
+    );
+    const typoToken = tokenFromLastMail();
+    const row = async () => (await listPlatformClubs(superadmin)).find((r) => r.id === clubId);
+
+    // Adresse korrigieren, solange die erste Einladung noch gilt: Die erste verliert sofort ihre Gültigkeit.
+    const correct = `${unique("richtig")}@example.test`;
+    mail.sent.length = 0;
+    const result = await reinviteClubAdmin(superadmin, { clubId, adminEmail: correct });
+    expect(result.email).toBe(correct);
+    expect(result.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    expect(mail.sent.map((m) => m.to)).toEqual([correct]);
+    expect(await getInvitationPreview(typoToken)).toBeNull();
+    expect((await getInvitationPreview(tokenFromLastMail()))?.roleName).toBe(
+      "Vereinsadministrator",
+    );
+    expect(
+      await prisma.invitation.count({ where: { clubId, acceptedAt: null, revokedAt: null } }),
+    ).toBe(1);
+    expect(await row()).toMatchObject({
+      state: "invitation-open",
+      adminInvitation: { email: correct },
+    });
+    expect(
+      await prisma.auditLog.count({ where: { clubId, action: "platform.admin_reinvited" } }),
+    ).toBe(1);
+
+    // Abgelaufen: Die Übersicht sagt es, die Adresse bleibt zum Neu-Einladen stehen.
+    await prisma.invitation.updateMany({
+      where: { clubId, revokedAt: null },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+    expect(await row()).toMatchObject({
+      state: "invitation-expired",
+      canReinvite: true,
+      adminInvitation: { email: correct },
+    });
+
+    await reinviteClubAdmin(superadmin, { clubId, adminEmail: correct });
+    expect(await row()).toMatchObject({ state: "invitation-open" });
+    const { userId } = await acceptInvitationAsNewUser(
+      {
+        token: tokenFromLastMail(),
+        firstName: "Rita",
+        lastName: "Richtig",
+        password: "Zebra-Lampe-Wolke-Tisch-9",
+      },
+      { ip: "unknown", ipPrefix: null },
+    );
+    expect(userId).toBeTruthy();
+
+    // Jetzt hat der Verein einen Administrator – weitere Personen lädt er selbst ein.
+    await expect(
+      reinviteClubAdmin(superadmin, { clubId, adminEmail: `${unique("noch")}@example.test` }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  it("„Neu einladen“ nur bei Vereinen, die noch nie jemanden hatten – so bleiben Mitgliederdaten außer Reichweite", async () => {
+    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const someone = () => ({ adminEmail: `${unique("plattform")}@example.test` });
+
+    const withUser = await createClub("Verein mit Benutzer");
+    await addUserToClub(withUser, "CLUB_ADMIN");
+    const withMember = await createClub("Verein mit Mitglied");
+    await createMember(withMember.id);
+    // Entfernter Benutzer: Die Mitgliedschaft ist weg, der Mitgliedsdatensatz bleibt (wie bei „Aus dem Verein entfernen“).
+    const removed = await createClub("Verein nach Entfernen");
+    const gone = await addUserToClub(removed, "CLUB_ADMIN");
+    await prisma.member.update({ where: { id: gone.member.id }, data: { userId: null } });
+    await prisma.clubMembership.delete({ where: { id: gone.membershipId } });
+    const setUp = await createClub("Eingerichteter Verein");
+    await prisma.club.update({ where: { id: setUp.id }, data: { setupCompletedAt: new Date() } });
+    const { clubId: deactivated } = await createClubWithAdmin(
+      superadmin,
+      createClubSchema.parse({ name: "Ruhender Verein", slug: unique("ruhend"), ...someone() }),
+    );
+    await setClubActive(superadmin, deactivated, false);
+
+    mail.sent.length = 0;
+    const invitationsBefore = await prisma.invitation.count();
+    for (const clubId of [withUser.id, withMember.id, removed.id, setUp.id]) {
+      await expect(
+        reinviteClubAdmin(superadmin, { clubId, ...someone() }),
+        clubId,
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+    }
+    await expect(
+      reinviteClubAdmin(superadmin, { clubId: deactivated, ...someone() }),
+    ).rejects.toMatchObject({ code: "CONFLICT", message: expect.stringContaining("deaktiviert") });
+    await expect(
+      reinviteClubAdmin(superadmin, {
+        clubId: "00000000-0000-7000-8000-000000000000",
+        ...someone(),
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(mail.sent).toHaveLength(0);
+    expect(await prisma.invitation.count()).toBe(invitationsBefore);
+
+    const rows = await listPlatformClubs(superadmin);
+    for (const clubId of [withUser.id, withMember.id, removed.id, setUp.id, deactivated]) {
+      expect(
+        rows.find((r) => r.id === clubId),
+        clubId,
+      ).toMatchObject({
+        canReinvite: false,
+        adminInvitation: null,
+      });
+    }
+
+    // Vereinsadministratoren dürfen es nicht – auch nicht für den eigenen Verein.
+    const clubAdmin = asSession((await addUserToClub(await createClub(), "CLUB_ADMIN")).user);
+    const { clubId: fresh } = await createClubWithAdmin(
+      superadmin,
+      createClubSchema.parse({ name: "Frischer Verein", slug: unique("frisch"), ...someone() }),
+    );
+    await expect(
+      reinviteClubAdmin(clubAdmin, { clubId: fresh, ...someone() }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("zählt angemeldete Personen – jede nur einmal, abgelaufene und ruhende Sitzungen nicht", async () => {
+    const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
+    const before = (await getPlatformStats(superadmin)).signedIn;
+    const session = (userId: string, now?: Date) =>
+      createSessionRecord({ userId, activeClubId: null, userAgent: null, ipPrefix: null, now });
+
+    const twoDevices = await createUser();
+    await session(twoDevices.id);
+    await session(twoDevices.id);
+    // Abgelaufen, obwohl eben noch aktiv: zählt nicht (die Datenbank verlangt Ablauf nach Beginn).
+    const expired = await createUser();
+    await session(expired.id);
+    await prisma.session.updateMany({
+      where: { userId: expired.id },
+      data: {
+        createdAt: new Date(Date.now() - 30 * 24 * 60 * 60_000),
+        expiresAt: new Date(Date.now() - 60_000),
+        lastSeenAt: new Date(),
+      },
+    });
+    const idle = await createUser();
+    await session(idle.id, new Date(Date.now() - 3 * 60 * 60_000)); // seit drei Stunden nichts getan
+
+    expect((await getPlatformStats(superadmin)).signedIn).toBe(before + 1);
   });
 
   it("verweigert doppelte Kürzel und ungültige Eingaben", async () => {
@@ -239,17 +416,39 @@ describe("Systemadministration", () => {
   it("liefert nur Kennzahlen – keine personenbezogenen Daten von Mitgliedern", async () => {
     const superadmin = asSession(await createUser({ isPlatformAdmin: true }));
     const club = await createClub("Datenschutzverein");
-    await createMember(club.id, {
+    const { user: admin } = await addUserToClub(club, "CLUB_ADMIN");
+    const member = await createMember(club.id, {
       firstName: "Geheimvorname",
       lastName: "Geheimnachname",
       email: "geheim@example.test",
+    });
+    // Einladungen des Vereins selbst (an ein Mitglied, an einen zweiten Administrator) bleiben ebenfalls verborgen.
+    await issueInvitation({
+      clubId: club.id,
+      email: "geheim@example.test",
+      roleId: club.roleIds.MEMBER!,
+      memberId: member.id,
+      invitedByUserId: admin.id,
+      inviterName: "Vorstand",
+    });
+    await issueInvitation({
+      clubId: club.id,
+      email: "zweiter-admin@example.test",
+      roleId: club.roleIds.CLUB_ADMIN!,
+      invitedByUserId: admin.id,
+      inviterName: "Vorstand",
     });
 
     const output = JSON.stringify({
       rows: await listPlatformClubs(superadmin),
       stats: await getPlatformStats(superadmin),
     });
-    for (const secret of ["Geheimvorname", "Geheimnachname", "geheim@example.test"]) {
+    for (const secret of [
+      "Geheimvorname",
+      "Geheimnachname",
+      "geheim@example.test",
+      "zweiter-admin@example.test",
+    ]) {
       expect(output).not.toContain(secret);
     }
     const stats = await getPlatformStats(superadmin);
