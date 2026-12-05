@@ -7,7 +7,7 @@ name: CI
 # Reine Änderungen an der Werbe-Website (website/) lösen das nicht aus – dafür gibt es website.yml.
 on:
   push:
-    branches: [main]
+    branches: [main, domain-vereins-flow-app] # TEMP: vor dem Zusammenführen entfernen
     paths-ignore:
       - "website/**"
   pull_request:
