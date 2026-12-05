@@ -171,7 +171,19 @@ export function ShiftPlan({
                   type="button"
                   aria-expanded={selected}
                   aria-controls={panelId(shift.id)}
-                  aria-label={`${shift.title}, ${formatTimeRange(shift.startsAt, shift.endsAt)}, ${staffing.count} besetzt, ${staffing.note}${shift.mine ? ", du bist dabei" : ""}`}
+                  // Erst, was auf dem Balken steht – in derselben Reihenfolge (WCAG 2.5.3 „Label in Name“) –, dann der Rest.
+                  aria-label={[
+                    shift.title,
+                    shift.mine && "Du",
+                    staffing.note === "voll"
+                      ? `voll, ${staffing.count} besetzt`
+                      : `${staffing.count} besetzt`,
+                    formatTimeRange(shift.startsAt, shift.endsAt),
+                    staffing.note !== "voll" && staffing.note,
+                    shift.mine && "du bist dabei",
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                   title={shift.title}
                   onClick={() => toggleFromBar(shift.id)}
                   className={cn(
@@ -188,10 +200,12 @@ export function ShiftPlan({
                     top: `${(timeline.band ? BAND : 0.5) + bar.lane * LANE}rem`,
                   }}
                 >
+                  {/* Die Leerzeichen zwischen den Teilen ändern im Flex-Layout nichts, trennen aber die Wörter für Prüfwerkzeuge
+                      und Sprachsteuerung („Aufbau voll“ statt „Aufbauvoll“). */}
                   <span className="max-w-full min-w-0 truncate leading-[2.125rem] font-semibold whitespace-nowrap">
                     {shift.title}
-                  </span>
-                  {shift.mine && <YouChip />}
+                  </span>{" "}
+                  {shift.mine && <YouChip />}{" "}
                   <span
                     className={cn(
                       "ml-auto shrink-0 leading-[2.125rem] whitespace-nowrap tabular-nums",

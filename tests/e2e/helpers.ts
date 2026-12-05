@@ -195,7 +195,7 @@ export async function openNavGroup(
 ): Promise<void> {
   // Breite Seitenleiste und schmale Symbolleiste (seit 17.10.2026 Standard ab 1024 px): Der Knopf heißt wie die Gruppe und
   // steuert sein Untermenü (`aria-expanded`/`aria-controls`) – in der Symbolleiste ein Ausklapp-Menü rechts daneben, das im
-  // Code innerhalb der Navigation steht. „Persönlich“ heißt dort „Persönlich (BA)“ (Kürzel) – dafür ein regulärer Ausdruck.
+  // Code innerhalb der Navigation steht. „Persönlich“ heißt dort „Persönlich, BA“ (Kürzel) – dafür ein regulärer Ausdruck.
   const trigger =
     typeof groupLabel === "string"
       ? nav.getByRole("button", { name: groupLabel, exact: true })

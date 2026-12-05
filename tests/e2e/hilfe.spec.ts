@@ -18,7 +18,7 @@ const nav = (page: Page) => page.getByRole("navigation", { name: "Hauptnavigatio
 
 /**
  * Klickt „Hilfe & Support“ in der Seitenleiste. In der schmalen Symbolleiste (Standard ab 1024 px) steht der Link im Menü
- * „Persönlich“ am Kürzel der Person (Knopf z. B. „Persönlich (MM)“) – das Menü erst öffnen.
+ * „Persönlich“ am Kürzel der Person (Knopf z. B. „Persönlich, MM“) – das Menü erst öffnen.
  */
 async function openHelpFromNav(page: Page): Promise<void> {
   await openNavGroup(nav(page), /^Persönlich/);

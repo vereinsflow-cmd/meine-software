@@ -27,5 +27,6 @@ Abweichungen von den üblichen Standardlösungen. Eine Entscheidung wird nicht g
 | 0020 | [Töpfe: Plan je Abteilung und Veranstaltung, verbraucht durch die Buchungen](0020-toepfe.md)                                     | gültig |
 | 0021 | [„Mein Beitrag“: jedes Mitglied sieht seine eigenen Beiträge, ohne Finanzrecht](0021-mein-beitrag.md)                            | gültig |
 | 0022 | [Aufbewahrung der Finanzen: nach Ablauf der Frist bereinigen statt löschen](0022-aufbewahrung.md)                                | gültig |
+| 0023 | [Betrieb: Virenscan lehnt im Zweifel ab, Anwendung ohne Tabellenrechte, Sicherung im Compose](0023-betrieb-startklar.md)         | gültig |
 
 Vorlage für neue Einträge: Titel, Status, Kontext, Entscheidung, Folgen (Vor- und Nachteile, was nun zu beachten ist).

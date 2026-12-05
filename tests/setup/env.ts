@@ -31,3 +31,9 @@ export function databaseUrlFor(database: string): string {
   url.pathname = `/${database}`;
   return url.toString();
 }
+
+/**
+ * Passwort der eingeschränkten Datenbank-Rolle `vereinsflow_app` in Test-Datenbanken (scripts/lib/app-role.ts). Die Server der
+ * Browser-Tests (E2E, Produktions-Rauchtest) arbeiten mit dieser Rolle wie im Betrieb – nur für Tests, nie für echte Daten.
+ */
+export const APP_ROLE_TEST_PASSWORD = "vereinsflow-app-nur-fuer-tests";

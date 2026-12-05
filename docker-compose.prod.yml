@@ -1,21 +1,41 @@
-# Produktionsbetrieb von VereinsFlow (Beispiel – anpassen!). Anleitung: docs/OPERATIONS.md
+# Produktionsbetrieb von VereinsFlow. Schritt für Schritt: docs/START.md, alle Einzelheiten: docs/OPERATIONS.md
 #
-#   cp .env.production.example .env.production        # Werte eintragen, Geheimnisse zufällig erzeugen
+#   bash deploy/einrichten.sh                                                            # legt .env.production an
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 #
 # Bestandteile:
 #   db       PostgreSQL (nicht von außen erreichbar)
-#   migrate  wendet die Datenbank-Migrationen an und beendet sich (die Anwendung startet erst danach)
-#   app      die Anwendung, nur auf 127.0.0.1:3000 – davor gehört ein Reverse-Proxy mit TLS
+#   migrate  wendet die Migrationen an, richtet die eingeschränkte Datenbank-Rolle der Anwendung ein und beendet sich
+#   app      die Anwendung (Port 3000 nur im Compose-Netz und auf 127.0.0.1 des Servers)
+#   proxy    Caddy: HTTPS mit automatischem Zertifikat für APP_DOMAIN (Ports 80 und 443)
+#   clamav   Virenscanner für Uploads (braucht rund 1,5 GB Arbeitsspeicher)
 #   cron     ruft alle 15 Minuten die Hintergrundjobs auf (Erinnerungen, Mailversand, Aufbewahrung, ...)
+#   backup   sichert Datenbank und Dateiablage täglich verschlüsselt in den Ordner ./backups
 #   tools    Verwaltungsbefehle von Hand (Profil "tools"), z. B. den ersten Plattform-Administrator anlegen
+#   restore  spielt eine Sicherung zurück (Profil "tools")
 #
-# HINWEIS: Diese Datei wurde in der Entwicklungsumgebung (ohne Docker) nicht gestartet. Bitte vor dem
-# Produktiveinsatz einmal auf einem Testserver durchspielen.
+# Die CI startet diese Datei bei jeder Änderung vollständig (Job "Docker-Rauchtest" in .github/workflows/ci.yml): HTTPS über
+# Caddy, Migrationen, eingeschränkte Rolle, Hintergrundjobs, Virenscanner sowie Sicherung und Wiederherstellung.
 name: vereinsflow-prod
 
-x-database-url: &database-url
+# Protokolle je Dienst höchstens 5 × 10 MB – sonst füllen sie mit der Zeit die Festplatte.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Besitzer der Tabellen: nur für Migrationen, Verwaltungsbefehle und Sicherungen – die Anwendung nutzt vereinsflow_app.
+x-owner-database-url: &owner-database-url
   DATABASE_URL: postgresql://vereinsflow:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (.env.production)}@db:5432/vereinsflow
+
+x-backup-environment: &backup-environment
+  PGHOST: db
+  PGUSER: vereinsflow
+  PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt (.env.production)}
+  PGDATABASE: vereinsflow
+  BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?BACKUP_PASSPHRASE fehlt (.env.production)}
+  TZ: Europe/Berlin
 
 services:
   db:
@@ -35,6 +55,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    logging: *logging
     # Bewusst kein "ports": Die Datenbank ist nur im Compose-Netz erreichbar.
 
   migrate:
@@ -47,8 +68,10 @@ services:
       db:
         condition: service_healthy
     environment:
-      <<: *database-url
-    command: ["npx", "prisma", "migrate", "deploy"]
+      <<: *owner-database-url
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD fehlt (.env.production)}
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx scripts/db-app-role.ts"]
+    logging: *logging
 
   app:
     build:
@@ -61,14 +84,62 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    env_file: .env.production
+    # Bewusst einzeln statt der ganzen .env.production: Das Passwort des Datenbank-Besitzers und das der Sicherungen
+    # gehören nicht in die Anwendung.
     environment:
-      <<: *database-url
+      # Nur Zeilen lesen und schreiben – keine Tabellen ändern, keine Schutz-Trigger abschalten (docs/OPERATIONS.md).
+      DATABASE_URL: postgresql://vereinsflow_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD fehlt (.env.production)}@db:5432/vereinsflow
+      APP_URL: https://${APP_DOMAIN:?APP_DOMAIN fehlt (.env.production)}
+      # Caddy (Dienst proxy) setzt X-Forwarded-For selbst.
+      TRUST_PROXY: "true"
+      APP_SECRET: ${APP_SECRET:?APP_SECRET fehlt (.env.production)}
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET fehlt (.env.production)}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-60}
+      SESSION_MAX_DAYS: ${SESSION_MAX_DAYS:-14}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      MAIL_FROM: ${MAIL_FROM:?MAIL_FROM fehlt (.env.production)}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST fehlt (.env.production)}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       STORAGE_DIR: /data/storage
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      CLUB_STORAGE_QUOTA_MB: ${CLUB_STORAGE_QUOTA_MB:-1024}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      CLAMAV_HOST: clamav
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
       - storage:/data/storage
+    logging: *logging
+
+  proxy:
+    image: caddy:2.11
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN fehlt (.env.production)}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL fehlt (.env.production)}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+  clamav:
+    # Mit Signaturen; freshclam im Container hält sie aktuell (das Volume behält sie über Neustarts).
+    image: clamav/clamav:1.5
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+    logging: *logging
 
   cron:
     image: curlimages/curl:8.11.1
@@ -84,6 +155,25 @@ services:
           sleep 900
           curl -fsS -X POST -H "Authorization: Bearer $$CRON_SECRET" http://app:3000/api/cron/run > /dev/null || echo "Cron-Aufruf fehlgeschlagen"
         done
+    logging: *logging
+
+  backup:
+    # Gleiche Hauptversion wie die Datenbank – pg_dump passt so immer.
+    image: postgres:18
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["bash", "/usr/local/bin/vf-backup"]
+    environment:
+      <<: *backup-environment
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - storage:/data/storage:ro
+      - ./backups:/backups
+      - ./deploy/backup.sh:/usr/local/bin/vf-backup:ro
+    logging: *logging
 
   tools:
     profiles: ["tools"]
@@ -97,8 +187,27 @@ services:
         condition: service_healthy
     env_file: .env.production
     environment:
-      <<: *database-url
+      <<: *owner-database-url
+      APP_URL: https://${APP_DOMAIN:?APP_DOMAIN fehlt (.env.production)}
+      CLAMAV_HOST: clamav
+
+  restore:
+    profiles: ["tools"]
+    image: postgres:18
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["bash", "/usr/local/bin/vf-restore"]
+    environment: *backup-environment
+    volumes:
+      - storage:/data/storage
+      - ./backups:/backups:ro
+      - ./deploy/restore.sh:/usr/local/bin/vf-restore:ro
 
 volumes:
   db-data:
   storage:
+  caddy-data:
+  caddy-config:
+  clamav-db:

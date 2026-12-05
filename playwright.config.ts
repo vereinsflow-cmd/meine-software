@@ -1,11 +1,13 @@
 import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
+import { appRoleUrl } from "./scripts/lib/app-role";
 import {
   E2E_BASE_URL,
   E2E_DATABASE,
   E2E_DEFAULT_DATABASE,
   E2E_PORT,
 } from "./tests/e2e/environment";
+import { APP_ROLE_TEST_PASSWORD } from "./tests/setup/env";
 
 /**
  * Ende-zu-Ende-Tests im Browser.
@@ -64,7 +66,9 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI && !process.env.E2E_PORT,
     timeout: 180_000,
     env: {
-      DATABASE_URL: e2eUrl.toString(),
+      // Wie im Betrieb mit der eingeschränkten Rolle (nur Zeilen lesen und schreiben, siehe scripts/lib/app-role.ts) –
+      // braucht eine Seite mehr Rechte, fällt das hier auf und nicht erst auf dem Server.
+      DATABASE_URL: appRoleUrl(e2eUrl.toString(), APP_ROLE_TEST_PASSWORD),
       APP_URL: E2E_BASE_URL,
       MAIL_TRANSPORT: "file",
       // Hochgeladene Dateien der Tests landen getrennt vom echten Speicher (wird vor jedem Lauf geleert, siehe global-setup).

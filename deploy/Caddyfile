@@ -1,0 +1,23 @@
+# VereinsFlow – Reverse-Proxy (Compose-Dienst "proxy", Anleitung: docs/OPERATIONS.md)
+#
+# Caddy holt das TLS-Zertifikat für APP_DOMAIN selbst (Let's Encrypt) und erneuert es von selbst. Voraussetzung: Die Domain
+# zeigt auf diesen Server, Ports 80 und 443 sind offen.
+#
+# Caddy setzt X-Forwarded-For selbst und übernimmt keine Werte, die ein Besucher mitschickt – passend zu TRUST_PROXY=true.
+
+{
+	# Adresse für Hinweise von Let's Encrypt (z. B. wenn ein Zertifikat nicht erneuert werden konnte).
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Größte Anfrage: Uploads bis MAX_UPLOAD_MB (Vorgabe 10 MB) plus Spielraum.
+	request_body {
+		max_size {$MAX_REQUEST_SIZE:12MB}
+	}
+
+	# Bewusst kein Zugriffsprotokoll (keine Zeile je Seitenaufruf mit IP-Adresse) – Fehler protokolliert die Anwendung selbst.
+	reverse_proxy app:3000
+}

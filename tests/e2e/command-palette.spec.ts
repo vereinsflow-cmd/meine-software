@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { USERS, login, open } from "./helpers";
 
-/** Die volle Auslöser-Pille (ab `sm` sichtbar) – ihr aria-label trägt als einziges die Tastenkombination in Klammern. */
-const trigger = (page: Page) => page.getByLabel(/Suche öffnen \(/);
+/** Die volle Auslöser-Pille (ab `sm` sichtbar); das Symbol für schmale Bildschirme heißt „Suche öffnen“. */
+const trigger = (page: Page) => page.getByRole("button", { name: "Suchen …", exact: true });
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Suche" });
 const searchInput = (page: Page) => dialog(page).getByPlaceholder(/Suchen/);
 

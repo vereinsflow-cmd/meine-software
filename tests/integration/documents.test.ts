@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   countDocuments,
   deleteDocument,
@@ -17,7 +17,13 @@ import { documentFormSchema } from "@/modules/documents/schemas";
 import { prisma } from "@/server/db/client";
 import { purgeDeletedDocuments } from "@/server/jobs/retention";
 import { deleteFile, openFile, saveFile, storageRoot } from "@/server/storage/files";
+import {
+  INFECTED_REASON,
+  SCANNER_UNAVAILABLE_REASON,
+  createClamavScanner,
+} from "@/server/storage/clamav";
 import { registerUploadScanner } from "@/server/storage/scan";
+import { closedPort, fakeClamd } from "../helpers/fake-clamd";
 import {
   addUserToClub,
   contextFor,
@@ -198,6 +204,34 @@ describe("Hochladen", () => {
     expect(filesOf(club.id)).toEqual([]);
     await expect(upload(ctx.admin, "sauber.pdf")).resolves.toHaveProperty("id");
     expect(filesOf(club.id)).toHaveLength(1);
+  });
+
+  it("ClamAV: Fund und ausgefallener Scanner werden abgelehnt, nichts gespeichert; sauber geht durch", async () => {
+    const { ctx, club } = await setup();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const infected = await fakeClamd("found");
+    const clean = await fakeClamd("ok");
+    try {
+      registerUploadScanner(createClamavScanner({ host: "127.0.0.1", port: infected.port }));
+      await expect(upload(ctx.admin, "rechnung.pdf")).rejects.toMatchObject({
+        fieldErrors: { file: [INFECTED_REASON] },
+      });
+      registerUploadScanner(createClamavScanner({ host: "127.0.0.1", port: await closedPort() }));
+      await expect(upload(ctx.admin, "rechnung.pdf")).rejects.toMatchObject({
+        fieldErrors: { file: [SCANNER_UNAVAILABLE_REASON] },
+      });
+      expect(filesOf(club.id)).toEqual([]);
+
+      registerUploadScanner(createClamavScanner({ host: "127.0.0.1", port: clean.port }));
+      const bytes = PDF("Rechnung Platzwart");
+      await expect(upload(ctx.admin, "rechnung.pdf", bytes)).resolves.toHaveProperty("id");
+      expect(Buffer.compare(clean.received(), Buffer.from(bytes))).toBe(0);
+      expect(filesOf(club.id)).toHaveLength(1);
+    } finally {
+      vi.restoreAllMocks();
+      await Promise.all([infected.close(), clean.close()]);
+    }
   });
 
   it("Rate-Limit: höchstens 30 Uploads pro Stunde und Person", async () => {

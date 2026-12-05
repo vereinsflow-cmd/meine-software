@@ -16,6 +16,7 @@ tsconfig.tsbuildinfo
 !.env.example
 .local
 storage
+backups
 
 # Werkzeug-Ordner und Versionsverwaltung
 .git
