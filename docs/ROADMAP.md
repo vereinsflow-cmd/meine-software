@@ -22,8 +22,8 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 
 - **Zwei-Faktor-Anmeldung (TOTP):** freiwillig je Konto unter „Mein Profil“, mit 10 Wiederherstellungscodes; zurücksetzen kann sie der
   Vereinsadministrator, bei Plattform-Administratoren und Personen in mehreren Vereinen nur der Betreiber (`npm run admin:reset-2fa`).
-  Einzelheiten in [SECURITY.md](SECURITY.md#anmeldung-und-sitzungen). **Offen:** die Pflicht je Verein (siehe oben) und die Einrichtung
-  für reine Plattform-Administratoren ohne Verein („Mein Profil“ setzt einen Verein voraus).
+  Einzelheiten in [SECURITY.md](SECURITY.md#anmeldung-und-sitzungen). **Offen:** die Pflicht je Verein (siehe oben). Plattform-Administratoren
+  richten sie seit 05.12.2026 unter „Mein Konto“ der Systemadministration ein – auch ohne Verein, und für sie ist sie Pflicht.
 - **Anwesenheit:** Trainer haken ab einer Stunde vor Beginn ab, wer da war, wer entschuldigt und wer unentschuldigt fehlte – getrennt von
   Zu- und Absagen, bewusst ohne Gründe. Auswertung mit CSV-Export unter „Veranstaltungen“ → „Anwesenheit“, die eigene Anwesenheit auf
   der Mitgliedsseite; gelöscht 24 Monate nach dem Termin (siehe [PRIVACY.md](PRIVACY.md#welche-daten-wozu)).

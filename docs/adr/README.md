@@ -28,5 +28,6 @@ Abweichungen von den üblichen Standardlösungen. Eine Entscheidung wird nicht g
 | 0021 | [„Mein Beitrag“: jedes Mitglied sieht seine eigenen Beiträge, ohne Finanzrecht](0021-mein-beitrag.md)                                  | gültig |
 | 0022 | [Aufbewahrung der Finanzen: nach Ablauf der Frist bereinigen statt löschen](0022-aufbewahrung.md)                                      | gültig |
 | 0023 | [Betrieb: Virenscan lehnt im Zweifel ab, Anwendung ohne Tabellenrechte, Proxy und Sicherung auf dem Server](0023-betrieb-startklar.md) | gültig |
+| 0024 | [Zwei-Faktor-Pflicht für Plattform-Administratoren, Konto-Seite ohne Verein](0024-zwei-faktor-pflicht-plattform.md)                    | gültig |
 
 Vorlage für neue Einträge: Titel, Status, Kontext, Entscheidung, Folgen (Vor- und Nachteile, was nun zu beachten ist).

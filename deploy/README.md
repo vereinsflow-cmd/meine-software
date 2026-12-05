@@ -246,7 +246,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production run --rm to
 
 Die Ausgabe enthält **einmalig einen Link** (24 Stunden gültig), etwa `https://vereins-flow.app/passwort-zuruecksetzen?token=…`. Öffne ihn im Browser und lege dein Passwort fest. Der Link kommt bewusst nicht per E-Mail; **behandle ihn wie ein Passwort**. Der Befehl ist wiederholbar: Für ein bestehendes Konto erzeugt er einen neuen Link.
 
-Danach: anmelden, in der „Systemadministration“ den ersten Verein anlegen und dessen Administrator einladen (siehe [docs/OPERATIONS.md](../docs/OPERATIONS.md#erste-inbetriebnahme)).
+Danach: anmelden und unter „Mein Konto“ die Zwei-Faktor-Anmeldung einrichten (für Plattform-Administratoren Pflicht, vorher öffnet sich die Systemadministration nicht), dann in der „Systemadministration“ den ersten Verein anlegen und dessen Administrator einladen (siehe [docs/OPERATIONS.md](../docs/OPERATIONS.md#erste-inbetriebnahme)).
 
 ### 11. Prüfen
 

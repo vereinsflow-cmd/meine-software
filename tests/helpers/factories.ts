@@ -17,7 +17,10 @@ export async function createClub(
 
 export async function createUser(
   overrides: Partial<
-    Pick<User, "email" | "firstName" | "lastName" | "isPlatformAdmin" | "passwordHash">
+    Pick<
+      User,
+      "email" | "firstName" | "lastName" | "isPlatformAdmin" | "passwordHash" | "totpEnabledAt"
+    >
   > = {},
 ): Promise<User> {
   return prisma.user.create({
@@ -28,9 +31,21 @@ export async function createUser(
       // Kein echter Hash nötig – nur Authentifizierungs-Tests verwenden echte Passwörter.
       passwordHash: overrides.passwordHash ?? "$argon2id$platzhalter",
       isPlatformAdmin: overrides.isPlatformAdmin ?? false,
+      // Nur der Zeitpunkt (für die Zwei-Faktor-Pflicht der Plattform); echte Schlüssel richten die Zwei-Faktor-Tests selbst ein.
+      totpEnabledAt: overrides.totpEnabledAt ?? null,
       emailVerifiedAt: new Date(),
     },
   });
+}
+
+/**
+ * Plattform-Administrator wie im Betrieb: mit eingeschalteter Zwei-Faktor-Anmeldung – ohne sie bleibt die Systemadministration
+ * zu (Pflicht seit 05.12.2026, server/platform/access.ts). Einen ohne: `createUser({ isPlatformAdmin: true })`.
+ */
+export async function createPlatformAdmin(
+  overrides: Partial<Pick<User, "email" | "firstName" | "lastName" | "passwordHash">> = {},
+): Promise<User> {
+  return createUser({ ...overrides, isPlatformAdmin: true, totpEnabledAt: new Date() });
 }
 
 export interface AddedUser {

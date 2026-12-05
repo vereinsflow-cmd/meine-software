@@ -817,7 +817,7 @@ Seit 05.12.2026 nach Entwurf 1 „Ruhige Liste“ aus vier Bildern (Ben: Nummer 
 in `modules/platform/display.ts`, Stand eines Vereins in `modules/platform/club-state.ts`, Knöpfe und Fenster in
 `modules/platform/components/platform-controls.tsx`, Daten in `server/platform/clubs.ts`.
 
-- **Kopfzeile:** Logo, ein feiner Strich und „Systemadministration“ als schlichter Text (kein farbiges Schild mehr), rechts Name (ab 1024 px), „Zum Verein“ (nur mit Verein) und „Abmelden“. Am Handy nur Logo und Knöpfe.
+- **Kopfzeile:** Logo, ein feiner Strich und „Systemadministration“ als schlichter Text (kein farbiges Schild mehr), rechts Name (ab 1024 px), „Mein Konto“, „Zum Verein“ (nur mit Verein) und „Abmelden“. Am Handy nur Logo und Knöpfe.
 - **Kopf der Seite:** Titel „Vereine“, darunter ein Satz statt sechs Kacheln („6 Vereine auf der Plattform, davon 1 deaktiviert. Insgesamt 474 Mitglieder und 51 Benutzerkonten. Mitgliederdaten siehst du hier nicht – nur Zahlen und den Stand jedes Vereins.“), rechts „Verein anlegen“. Wer gerade angemeldet ist und wie viele Veranstaltungen kommen, steht klein unter der Liste.
 - **„Das steht an“** erscheint nur, wenn es etwas zu tun gibt: Vereine, deren erster Administrator fehlt – abgelaufene Einladung zuerst („Neu einladen“), dann ohne Einladung („Administrator einladen“), dann offene Einladungen („Erneut senden“). Je Eintrag ein ganzer Satz mit Adresse und Datum, der Knopf rechts (am Handy unter dem Satz).
 - **„Alle Vereine“** als Liste in einer Karte: Name (und Ort), darunter der Stand mit farbigem Punkt und in Worten – Grün „Aktiv“, Blau „Einrichtung läuft“/„Einladung offen“, Bernstein „Einladung abgelaufen“/„Noch kein Administrator“, Grau „Deaktiviert seit …“ – und das Wichtigste dazu, mit „·“ getrennt. Der Punkt ist nur Orientierung, das Wort sagt es immer auch. Rechts das Menü „⋯“ mit „Neu einladen“ (wenn möglich) und abgesetzt „Verein deaktivieren …“; deaktivierte Vereine haben stattdessen den Knopf „Reaktivieren“ (am Handy unter dem Text).
@@ -825,6 +825,7 @@ in `modules/platform/display.ts`, Stand eines Vereins in `modules/platform/club-
 - **Datenschutz:** Die Seite zeigt nur Zähler und Stammdaten der Vereine. Eine Einladungsadresse steht nur bei Vereinen, die noch nie jemanden hatten (die Adresse hat die Plattform selbst eingegeben). Neu einladen geht nur dort – sonst könnte sich die Plattformverwaltung selbst in einen Verein mit Mitgliederdaten einladen.
 - **Leer:** „Noch kein Verein“ mit „Ersten Verein anlegen“. Ladezustand als Liste mit sechs Zeilen (`system/loading.tsx`).
 - Geprüft in `tests/e2e/systemadministration.spec.ts` und `systemadministration.mobil.spec.ts`, Daten und Rechte in `tests/integration/platform.test.ts`, Texte in `tests/unit/platform-display.test.ts` und `platform-club-state.test.ts`.
+- **„Mein Konto“** (`system/konto/page.tsx`, seit 05.12.2026): dieselben Abschnitte wie „Mein Profil“ (`modules/profile/components/account-sections.tsx`), ohne Vereine und Benachrichtigungen, Zwei-Faktor-Anmeldung zuerst. Solange sie fehlt, steht darüber ein bernsteinfarbener Hinweis („… ist für die Systemadministration Pflicht“) und jede andere Seite der Systemadministration leitet hierher um; danach rechts oben „Zur Systemadministration“. Geprüft in `tests/e2e/system-konto.spec.ts`.
 
 ## Ansichten prüfen
 

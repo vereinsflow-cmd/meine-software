@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { violations } from "./axe";
-import { USERS, login, open, outboxMailsTo } from "./helpers";
+import { loginPlatformAdmin, open, outboxMailsTo } from "./helpers";
 
 /**
  * Systemadministration am Handy (Pixel 7): Nichts läuft seitlich über, der Knopf unter „Das steht an“ rutscht unter den Satz
@@ -13,7 +13,7 @@ test("Systemadministration am Handy: nichts läuft über, Knöpfe gut erreichbar
   const id = randomBytes(3).toString("hex");
   const name = `Handyverein mit einem recht langen Namen ${id} e.V.`;
   const adminEmail = `handy-${id}@e2e.test`;
-  await login(page, USERS.superadmin);
+  await loginPlatformAdmin(page);
   await open(page, "/system");
 
   await expect(page.getByRole("heading", { level: 1, name: "Vereine" })).toBeVisible();
