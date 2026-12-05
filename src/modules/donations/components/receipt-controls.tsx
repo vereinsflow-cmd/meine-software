@@ -56,15 +56,17 @@ export function IssueReceiptButton({
       : kind === "IN_KIND"
         ? "Bestätigung über die Sachspende"
         : "Bestätigung";
+  const visible = kind === "COLLECTIVE" ? "Sammelbestätigung erstellen" : "Bestätigung erstellen";
   return (
     <AlertDialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
       <AlertDialogTrigger asChild>
         <Button
           size="sm"
           variant={kind === "COLLECTIVE" ? "default" : "outline"}
-          aria-label={`${what} für ${donorName} erstellen`}
+          // Der sichtbare Text steht vorn im Namen (WCAG 2.5.3 „Label in Name“): Sprachsteuerung trifft den Knopf mit dem, was dasteht.
+          aria-label={`${visible} für ${kind === "IN_KIND" ? `die Sachspende von ${donorName}` : donorName}`}
         >
-          {kind === "COLLECTIVE" ? "Sammelbestätigung erstellen" : "Bestätigung erstellen"}
+          {visible}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

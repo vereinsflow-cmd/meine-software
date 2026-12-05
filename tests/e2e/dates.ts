@@ -69,3 +69,28 @@ export function inDaysText(day: string): string {
   const days = daysUntil(day);
   return days === 0 ? "heute" : days === 1 ? "morgen" : `in ${days} Tagen`;
 }
+
+/** Zeitpunkt `time` („HH:MM“) am Kalendertag `day` in Berliner Zeit (Sommer- oder Winterzeit je nach Tag). */
+export function berlinTime(day: string, time: string): Date {
+  const noon = new Date(`${day}T12:00:00Z`);
+  const offset = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Berlin",
+    timeZoneName: "longOffset",
+  })
+    .formatToParts(noon)
+    .find((part) => part.type === "timeZoneName")!
+    .value.replace("GMT", ""); // „GMT+01:00“ → „+01:00“
+  return new Date(`${day}T${time}:00${offset || "Z"}`);
+}
+
+/**
+ * Beginnt die Demo-Schicht „Malerarbeiten“ jetzt „bald“, also in weniger als 7 × 24 Stunden (src/lib/shift-health.ts)? Nur
+ * dann warnt das Dashboard vor unbesetzten Schichten. Der Seed legt den Arbeitseinsatz auf den nächsten Samstag, 9 Uhr – fällt
+ * der Tag des Seeds selbst auf einen Samstag, auf den eine Woche später: Vor 9 Uhr ist er dann noch mehr als 7 Tage entfernt.
+ */
+export function demoWorkShiftSoon(now = new Date()): boolean {
+  const weekday = (new Date(`${seedDay()}T00:00:00Z`).getUTCDay() + 6) % 7; // Montag = 0 … Samstag = 5
+  const untilSaturday = (5 - weekday + 7) % 7;
+  const start = berlinTime(seedDay(untilSaturday === 0 ? 7 : untilSaturday), "09:00");
+  return start.getTime() - now.getTime() < 7 * 24 * 3_600_000;
+}
