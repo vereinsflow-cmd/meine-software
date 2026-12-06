@@ -16,7 +16,8 @@ Werkzeuge und Prüfungen: Die Anwendung ignoriert `website/` (Prettier, ESLint, 
 > Bewegungen (Explosion, Aussage, Metall-Zahlen, großes Telefon). Hochgeladen wird das Paket `upload/vereinsflow-website.zip`
 > mit dem Helfer `upload/entpacken.php` (siehe „Veröffentlichen“). Was sich am 29.11.2026 geändert hat, steht kurz unter
 > „Verbesserungen vom 29.11.2026“ (Gestaltung und Bewegung). Die Punkte unter „Vor der Veröffentlichung“ gelten weiter für
-> den Betrieb; welche davon bei IONOS erledigt sind, ist hier nicht vermerkt.
+> den Betrieb; welche davon bei IONOS erledigt sind, ist hier nicht vermerkt. Seit 06.12.2026 führt der Knopf „Zur
+> Web-App“ in Kopfleiste, Menü und Fußzeile zur Anwendung unter `https://vereins-flow.app` (siehe „Kopfleiste“).
 
 ## Inhalt
 
@@ -120,7 +121,7 @@ Der Ordner (ohne `tools/`, `upload/`, `README.md`, `Vorschau-starten.cmd` und `V
   Darum nie Stildatei oder Skripte vom Webspace zurück in den Ordner kopieren.
   Wurden `assets/css/site.css` oder die Skripte in `assets/js/` geändert, vorher die Versionsnummer an ihren Links in allen
   HTML-Dateien und in `newsletter.php` (`VF_STYLESHEET`, `VF_SKRIPT`) erhöhen (`?v=` mit dem Datum und einer laufenden
-  Nummer, derzeit `?v=2026112907` an der Stildatei, an `bewegung.js`, `funktionen.js` und `site.js`, `?v=20260927-2` an `frueh.js`; Module, die andere
+  Nummer, derzeit `?v=2026120601` an der Stildatei, `?v=2026112907` an `bewegung.js`, `funktionen.js` und `site.js`, `?v=20260927-2` an `frueh.js`; Module, die andere
   Module importieren, tragen die Nummer auch dort). Sonst liefern Browser und der Zwischenspeicher von
   IONOS bis zu einen Tag lang die alte Datei aus (sie dürfen CSS und JS einen Tag lang zwischenspeichern, siehe `.htaccess`).
   HTML-Seiten fragt der Browser dagegen bei jedem Aufruf nach (`Cache-Control: no-cache`, unverändert kommt nur „304“) –
@@ -419,10 +420,19 @@ der Beispiel-Verein TSV Musterstadt 1898 e.V.; die 21 Plätze sind ausdrücklich
 | 11 Kontakt | `#kontakt`, `#benachrichtigen` | „Eine Demo für Ihren Verein.“, Demo-Knopf „Demo per E-Mail anfragen“ (E-Mail, vorausgefüllt; seit 29.11.2026 sagt er, dass er das E-Mail-Programm öffnet), Anruf, Adresse kopieren; darunter die Anmeldung „Beim Start benachrichtigt werden“ | – |
 
 **Kopfleiste:** eine Glasleiste über die ganze Breite (`backdrop-filter`), Marke, die Links „Helferplanung“ (Kapitel 5–6),
-„Funktionen“ (4), „Finanzen“ (7), „Sicherheit“ (8), „Fragen“ (9–10) und die Pille „Demo anfragen“ (11); die Marke steht für
-1–3. Das Kapitel unter der Mitte des Fensters (Band bei 45 %) markiert seinen Eintrag mit `aria-current` (`data-navi` ↔
-`data-kapitel`, `site.js`). Unter 900 px Marke, „Demo“ und Menüknopf; das Menü bedeckt das Fenster, unten darin die Knöpfe
-„Demo anfragen“ und „Beim Start benachrichtigen“, die Telefonnummer und – seit 29.11.2026, nur auf der Startseite wie in
+„Funktionen“ (4), „Finanzen“ (7), „Sicherheit“ (8), „Fragen“ (9–10), die Glas-Pille „Zur Web-App“ und die Pille „Demo
+anfragen“ (11); die Marke steht für 1–3. **„Zur Web-App“** (seit 06.12.2026) führt im selben Tab zur Anwendung
+`https://vereins-flow.app/` – ohne Anmeldung auf deren Anmeldeseite, angemeldet ins Dashboard; neue Vereine kommen dort
+weiter nur über den Betreiber hinein (siehe „Handlungsaufforderung“). Sie steht 10 px vor der Demo-Pille, gleich groß
+(optisch 32 px, antippbar 44 px), heißt unter 1024 px nur „Web-App“ (900–1023 px rücken dafür Links und Pillen etwas
+enger, sonst bliebe bei 900 px rund 50 px zu wenig), unter 480 px sind beide Pillen etwas schmaler, und unter 375 px fehlt
+sie in der Leiste (sie passte nicht mehr neben Marke, „Demo“ und Menüknopf: die Marke bzw. der Menüknopf würden gestaucht – die Marke
+schrumpft seitdem nie, `flex-shrink: 0`); dort ist sie im Menü und in der Fußzeile (Spalte „Produkt“). Gemessen in
+Chromium und WebKit von 320 bis 1920 px, auch mit Arial statt der Systemschrift: nichts überlappt, die Marke bleibt 124
+bzw. 115 px breit, der Menüknopf 44 px. Das Kapitel unter der Mitte des Fensters (Band bei 45 %) markiert seinen Eintrag mit `aria-current`
+(`data-navi` ↔ `data-kapitel`, `site.js`). Unter 900 px Marke, „Web-App“, „Demo“ und Menüknopf; das Menü bedeckt das
+Fenster, unten darin die Knöpfe „Demo anfragen“, „Beim Start benachrichtigen“ und „Zur Web-App“, die Telefonnummer und –
+seit 29.11.2026, nur auf der Startseite wie in
 der Fußzeile – der Schalter „Bewegung anhalten“ (ruhige Glas-Pille, 44 px; `site.js` hält alle `[data-ruhe-knopf]` gleich:
 `aria-pressed` und Text wechseln zusammen, das Menü bleibt dabei offen). **Knopfzeilen** (seit 29.11.2026): Am Ende von
 Kapitel 5, 7 und 8 steht je eine ruhige, zentrierte Zeile mit zwei Textlinks in Himmelblau samt Pfeil (`#i-chevron-right`),
@@ -433,8 +443,9 @@ der Textspalte neben dem Laptop (`.k07-weiter`, Abschnitt 11) – nicht erst unt
 Rechner 150–240 px Leere davor; passt sie nicht in die Spalte (bis etwa 1350 px), stehen die Links untereinander.
 **Fußzeile:** Marke,
 Kontakt, „Social Media“ (Knöpfe zu Instagram `vereinsflow.de` und TikTok `@vereinsflow`: reine Links in einem neuen Tab, Rand und Symbol in den Farben
-der Apps, Verlauf `#ig-verlauf` im Symbol-Sprite jeder Seite; `check-site.mjs` lässt genau diese Profile als Links nach
-außen zu), Spalten Produkt/Kontakt/Über uns (Über uns → `ueber-uns.html#mission-leitbild` und `#wer-wir-sind`), Impressum und
+der Apps, Verlauf `#ig-verlauf` im Symbol-Sprite jeder Seite; `check-site.mjs` lässt genau diese Profile und die
+Startadresse der Anwendung `https://vereins-flow.app/` als Links nach außen zu), Spalten Produkt (mit „Zur Web-App“ als
+letztem Eintrag)/Kontakt/Über uns (Über uns → `ueber-uns.html#mission-leitbild` und `#wer-wir-sind`), Impressum und
 Datenschutz, der Hinweis auf die Demodaten und – nur auf der
 Startseite – der Schalter „Bewegung anhalten“.
 
@@ -607,7 +618,8 @@ die Meldung „Refused to apply a stylesheet …“ kommt dann vom Werkzeug, nic
 - **Handlungsaufforderung:** „Demo anfragen“ per E-Mail – die Plattform ist geschlossen, neue Vereine richtet der Betreiber ein
   (siehe `/registrieren` der Anwendung). Ein Kontaktformular gibt es bewusst nicht; das einzige Formular ist die Anmeldung
   „Beim Start benachrichtigen“ (siehe unten). Beide Wege stehen in der Kopfleiste (Pille „Demo anfragen“), oben im
-  Einstieg, als Knopfzeile am Ende von Kapitel 5, 7 und 8, in Kapitel 11, im Menü und in der Fußzeile.
+  Einstieg, als Knopfzeile am Ende von Kapitel 5, 7 und 8, in Kapitel 11, im Menü und in der Fußzeile. Wer schon ein Konto
+  hat, kommt seit 06.12.2026 über „Zur Web-App“ (Kopfleiste, Menü, Fußzeile) zur Anwendung `https://vereins-flow.app`.
 - **Schrift:** Systemschrift des Geräts (auf Apple-Geräten SF Pro, unter Windows Segoe UI). Die Wortmarke des Logos (Manrope
   ExtraBold, gerade) liegt als Vektorgrafik vor.
 - **Farben:** Vereinsblau `#3A6BEA` (auch im Logo) und Himmel `#8FB0FF` (Signalorange gehörte zum alten Logo, es kommt nicht mehr vor) –

@@ -38,7 +38,7 @@ const VF_BASIS_URL = 'https://vereins-flow.com';
 const VF_ABSENDER = 'kontakt@vereins-flow.com';
 const VF_ABSENDER_NAME = 'VereinsFlow';
 const VF_HINWEIS_AN = 'kontakt@vereins-flow.com'; // bekommt je bestätigter Anmeldung eine kurze Nachricht (ohne Adresse)
-const VF_STYLESHEET = '/assets/css/site.css?v=2026112907';
+const VF_STYLESHEET = '/assets/css/site.css?v=2026120601';
 const VF_SKRIPT = '/assets/js/site.js?v=2026112907'; // Menü der Kopfzeile auf dem Smartphone
 const VF_EINWILLIGUNG = 'formular-2026-09-27'; // Fassung des Einwilligungstextes am Formular (Wortlaut: README.md)
 const VF_FRIST_TAGE = 7;
@@ -113,6 +113,7 @@ function vf_seite(int $status, string $titel, string $text, string $zusatz = '',
       <a href="/#sicherheit">Sicherheit</a>
       <a href="/#faq">Fragen</a>
     </nav>
+    <a class="pille pille-glas kopf-app" href="https://vereins-flow.app/"><span class="kopf-app-zur">Zur </span>Web-App</a>
     <a class="pille kopf-demo" href="/#kontakt">Demo<span class="nur-breit"> anfragen</span></a>
     <button class="menue-knopf" type="button" aria-expanded="false" aria-controls="menue" data-menue-knopf>
       <svg class="i i-auf" aria-hidden="true"><use href="#i-menu"/></svg>
@@ -132,6 +133,7 @@ function vf_seite(int $status, string $titel, string $text, string $zusatz = '',
     <div class="menue-fuss">
       <a class="pille pille-gross" href="/#kontakt">Demo anfragen</a>
       <a class="pille pille-glas pille-gross" href="/#benachrichtigen">Beim Start benachrichtigen</a>
+      <a class="pille pille-glas pille-gross" href="https://vereins-flow.app/">Zur Web-App</a>
       <a class="menue-tel" href="tel:+4917656792302"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span><span class="sr-only">Anrufen: </span>+49&nbsp;176&nbsp;56792302</span></a>
     </div>
   </div>
@@ -173,6 +175,7 @@ function vf_seite(int $status, string $titel, string $text, string $zusatz = '',
           <li><a href="/#funktionen">Funktionen</a></li>
           <li><a href="/#finanzen">Finanzen</a></li>
           <li><a href="/#sicherheit">Rollen und Sicherheit</a></li>
+          <li><a href="https://vereins-flow.app/">Zur Web-App</a></li>
         </ul>
       </div>
       <div>

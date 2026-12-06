@@ -53,8 +53,10 @@ function checkReference(fromFile, url, what) {
   if (!fs.existsSync(target)) errors.push(`${rel(fromFile)}: ${what} zeigt auf eine fehlende Datei: ${url}`);
 }
 
-// Gewollte Links nach außen: die Profile von VereinsFlow auf Instagram und TikTok („Social Media“ in der Fußzeile)
+// Gewollte Links nach außen: die Profile von VereinsFlow auf Instagram und TikTok („Social Media“ in der Fußzeile) und
+// seit 06.12.2026 die Anwendung selbst („Zur Web-App“ in Kopfleiste, Menü und Fußzeile, genau die Startadresse)
 const SOZIALE_PROFILE = /^https:\/\/www\.(instagram\.com|tiktok\.com)\//;
+const WEB_APP = "https://vereins-flow.app/";
 
 for (const file of htmlFiles) {
   const html = read(file);
@@ -69,10 +71,10 @@ for (const file of htmlFiles) {
     const src = attr("src");
     if (tag === "a") {
       // „Social Media“ in der Fußzeile: die Profile auf Instagram und TikTok sind gewollt (reine Links, laden nichts);
-      // wer in einem neuen Tab öffnet, braucht rel="noopener"
+      // wer in einem neuen Tab öffnet, braucht rel="noopener". „Zur Web-App“ öffnet im selben Tab
       if (/\starget="_blank"/.test(attrs) && !/\srel="[^"]*\bnoopener\b/.test(attrs)) errors.push(`${name}: target="_blank" ohne rel="noopener": ${href}`);
       if (href && isExternal(href) && !/^(mailto|tel):/i.test(href)) {
-        if (!SOZIALE_PROFILE.test(href)) warnings.push(`${name}: Link auf eine fremde Seite: ${href}`);
+        if (!SOZIALE_PROFILE.test(href) && href !== WEB_APP) warnings.push(`${name}: Link auf eine fremde Seite: ${href}`);
       } else if (href) checkReference(file, href, "Link");
     } else if (tag === "link") {
       if (/rel="(canonical|alternate)"/.test(attrs)) continue; // nur Angabe, wird nicht geladen

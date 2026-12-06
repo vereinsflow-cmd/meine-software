@@ -1,6 +1,6 @@
 // Prüft, dass Kopf- und Fußzeile auf allen Seiten gleich sind: index.html, impressum.html, datenschutz.html, 404.html und
-// die Seiten von newsletter.php (vf_seite). Kopf ist die Glasleiste der Pro-Gestaltung (Marke, fünf Links, Pille „Demo
-// anfragen“, Menü), einen Kapitel-Faden gibt es nicht mehr. Verglichen wird nach dem Angleichen dessen, was je Seite
+// die Seiten von newsletter.php (vf_seite). Kopf ist die Glasleiste der Pro-Gestaltung (Marke, fünf Links, Pillen „Zur
+// Web-App“ und „Demo anfragen“, Menü), einen Kapitel-Faden gibt es nicht mehr. Verglichen wird nach dem Angleichen dessen, was je Seite
 // anders sein muss:
 //   - Pfade: Die Startseite verlinkt ihre Abschnitte direkt („#faq“, „assets/…“), die Unterseiten mit „index.html#faq“
 //     bzw. „/#faq“ und „/assets/…“, die Marke führt dort zur Startseite statt zum Seitenanfang
