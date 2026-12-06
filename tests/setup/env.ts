@@ -14,6 +14,9 @@ export function applyTestEnv(overrides: Record<string, string> = {}): void {
     TRUST_PROXY: "false",
     STORAGE_DIR: "./.local/test-storage",
     MAX_UPLOAD_MB: "5",
+    // Keine Anfragen ins Internet: Tests, die die Datenleck-Prüfung brauchen, melden eine Attrappe an
+    // (registerBreachedPasswordLookup in src/server/auth/breached-passwords.ts).
+    PASSWORD_BREACH_CHECK: "false",
     ...overrides,
   };
   for (const [key, value] of Object.entries(values)) {

@@ -57,6 +57,15 @@ const schema = z
     CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
 
     /**
+     * Neue Passwörter gegen bekannte Datenlecks prüfen (Pwned Passwords von Have I Been Pwned; nur die ersten 5 Zeichen des
+     * SHA-1-Hashs verlassen den Server, siehe src/server/auth/breached-passwords.ts). Standard: an – auch ohne Eintrag.
+     */
+    PASSWORD_BREACH_CHECK: z.preprocess(
+      (value) => (value === undefined || value === "" ? "true" : value),
+      z.enum(["true", "false"]).transform((v) => v === "true"),
+    ),
+
+    /**
      * Technischer Support des Plattformbetreibers (optional): erscheint unter „Hilfe & Support“ und auf der öffentlichen Seite
      * `/konto-loeschen` als Anlaufstelle für Löschanfragen ohne Zugang.
      */

@@ -1,5 +1,4 @@
 import "server-only";
-import { getPasswordIssues } from "@/lib/password-policy";
 import { recordSystemAudit } from "@/server/audit/audit";
 import { prisma } from "@/server/db/client";
 import { env } from "@/server/env";
@@ -16,6 +15,7 @@ import {
 } from "@/server/security/rate-limit";
 import { hmacSha256 } from "@/server/security/secret-box";
 import { generateToken, hashToken } from "@/server/security/tokens";
+import { getNewPasswordIssues } from "./breached-passwords";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./password";
 
 /**
@@ -234,7 +234,7 @@ export async function resetPassword(
     throw invalidResetLink();
   }
 
-  const issues = getPasswordIssues(input.password, record.user);
+  const issues = await getNewPasswordIssues(input.password, record.user);
   if (issues.length > 0) throw validationFailed({ password: issues });
 
   const passwordHash = await hashPassword(input.password);
@@ -282,7 +282,7 @@ export async function changePassword(
   if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
     throw validationFailed({ currentPassword: ["Das aktuelle Passwort ist nicht korrekt."] });
   }
-  const issues = getPasswordIssues(input.newPassword, user);
+  const issues = await getNewPasswordIssues(input.newPassword, user);
   if (issues.length > 0) throw validationFailed({ newPassword: issues });
   if (input.currentPassword === input.newPassword) {
     throw validationFailed({

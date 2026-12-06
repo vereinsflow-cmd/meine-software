@@ -101,6 +101,9 @@ export default defineConfig({
       // Support-Adresse des Betreibers (Beispiel, .test ist nie zustellbar): erscheint unter „Hilfe & Support“ und auf der
       // öffentlichen Seite „Konto löschen“ (geprüft in tests/e2e/konto-loeschen.spec.ts).
       SUPPORT_EMAIL: "support@vereinsflow.test",
+      // Keine Anfragen an Have I Been Pwned: Die Tests sollen nicht vom Internet abhängen (geprüft wird die Abfrage in
+      // tests/unit/breached-passwords.test.ts und tests/integration/breached-passwords.test.ts).
+      PASSWORD_BREACH_CHECK: "false",
       // Web-Push-Schlüsselpaar dieses Testlaufs (siehe testVapidKeys): schaltet den Schalter
       // „Push-Benachrichtigungen auf diesem Gerät“ im Profil frei (geprüft in tests/e2e/push.spec.ts).
       VAPID_PUBLIC_KEY: vapid.publicKey,

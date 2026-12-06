@@ -65,6 +65,12 @@ Kassenprüfer und nimmt sie nach der Prüfung wieder zurück; wer sie wann bekam
 **Nicht erhoben:** keine besonderen Kategorien (Art. 9) als eigene Felder, kein Tracking, keine Analyse- oder Werbedienste, keine
 Einbindung externer Inhalte (Schriften, Karten, Skripte). Die Anwendung lädt nichts von Drittanbietern nach.
 
+**Prüfung neuer Passwörter gegen Datenlecks:** Legt jemand ein neues Passwort fest, fragt der Server bei „Pwned Passwords“
+(Have I Been Pwned) nach, ob es aus bekannten Datenlecks stammt. Übertragen werden nur die ersten 5 Zeichen eines Hashs des
+Passworts – daraus lässt sich weder das Passwort noch die Person ableiten; E-Mail-Adresse, Name und IP-Adresse der Person werden
+nicht übertragen, die Anfrage stellt der Server. Es entstehen also keine personenbezogenen Daten beim Dienst (siehe
+[SECURITY.md](SECURITY.md#anmeldung-und-sitzungen)).
+
 **Beitritt per QR-Code:** Wer über den Aushang einen Antrag stellt, hat noch kein Konto und sieht nichts vom Verein. Das Pflicht-Kästchen
 („Ich bin einverstanden, dass der Verein meine Angaben speichert, um meinen Antrag zu bearbeiten.“, mit Link zur öffentlichen
 Datenschutzerklärung, die Beitrittsanträge samt Fristen beschreibt) wird mit **Zeitpunkt und Textfassung** am Antrag gespeichert

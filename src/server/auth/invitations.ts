@@ -1,5 +1,4 @@
 import "server-only";
-import { getPasswordIssues } from "@/lib/password-policy";
 import { TERMS_VERSION } from "@/lib/legal";
 import { todayCalendarDate } from "@/lib/dates";
 import { recordSystemAudit } from "@/server/audit/audit";
@@ -10,6 +9,7 @@ import { sendMailDeferred } from "@/server/mail";
 import { invitationEmail } from "@/server/mail/templates";
 import { enforceRateLimit, rateLimitIp } from "@/server/security/rate-limit";
 import { generateToken, hashToken } from "@/server/security/tokens";
+import { getNewPasswordIssues } from "./breached-passwords";
 import { hashPassword } from "./password";
 import { normalizeEmail, type ClientMeta } from "./service";
 
@@ -242,7 +242,7 @@ export async function acceptInvitationAsNewUser(
 
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
-  const issues = getPasswordIssues(input.password, {
+  const issues = await getNewPasswordIssues(input.password, {
     email: invitation.email,
     firstName,
     lastName,

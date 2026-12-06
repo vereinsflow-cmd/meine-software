@@ -67,6 +67,8 @@ export default defineConfig({
       // Bewusst ohne Support-Adresse (unabhängig von .env): Der Rauchtest prüft, dass „Konto löschen“ dann ohne Support-Link
       // auskommt; die Variante mit Adresse prüfen die E2E-Tests (playwright.config.ts).
       SUPPORT_EMAIL: "",
+      // Keine Anfragen an Have I Been Pwned (siehe playwright.config.ts).
+      PASSWORD_BREACH_CHECK: "false",
     },
   },
 });
