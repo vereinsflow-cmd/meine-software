@@ -688,6 +688,7 @@ svg.icon {
 
 .kopf-marke {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   min-height: 44px;
   margin-right: auto;
@@ -725,7 +726,8 @@ svg.icon {
   }
 }
 
-.kopf-demo {
+.kopf-demo,
+.kopf-app {
   position: relative;
   display: inline-block;
   min-height: 32px;
@@ -734,9 +736,19 @@ svg.icon {
   line-height: 20px;
 }
 
+/* „Zur Web-App“ (seit 06.12.2026): Glas-Pille vor „Demo anfragen“, führt zur Anwendung https://vereins-flow.app (ohne
+   Anmeldung auf die Anmeldeseite, angemeldet ins Dashboard). Gleich groß wie die Demo-Pille und eng daneben: Die Leiste
+   setzt 28 px Abstand, die Pille rückt um 18 px heran (unter 900 px sind es ohnehin 10 px). Unter 1024 px heißt sie nur
+   „Web-App“, unter 480 px sind beide Pillen etwas schmaler, unter 375 px passt sie nicht mehr neben Marke, Demo-Pille und
+   Menüknopf (die Marke oder der Menüknopf würden gestaucht) – dort steht „Zur Web-App“ nur im Menü und in der Fußzeile */
+.kopf-app {
+  margin-right: -18px;
+}
+
 /* Tippziel (seit 29.11.2026): Die Pille bleibt in der 52 px hohen Leiste optisch 32 px hoch, eine unsichtbare Fläche
    (::after, oben und unten je 6 px, seitlich 4 px) macht sie 44 px hoch antippbar */
-.kopf-demo::after {
+.kopf-demo::after,
+.kopf-app::after {
   content: "";
   position: absolute;
   inset: -6px -4px;
@@ -773,6 +785,14 @@ svg.icon {
     display: none;
   }
 
+  .kopf-app {
+    margin-right: 0;
+  }
+
+  .kopf-app-zur {
+    display: none;
+  }
+
   .menue-knopf {
     display: grid;
     place-items: center;
@@ -805,6 +825,26 @@ svg.icon {
   }
 }
 
+/* 900–1023 px: Marke, fünf Links und beide Pillen passen nur etwas enger nebeneinander (seit 06.12.2026, sonst bliebe
+   bei 900 px rund 50 px zu wenig): „Web-App“ ohne „Zur“, Links 20 statt 26 px, Leiste 22 statt 28 px auseinander */
+@media (min-width: 900px) and (max-width: 1023px) {
+  .kopf-leiste {
+    gap: 22px;
+  }
+
+  .kopf-navi {
+    gap: 20px;
+  }
+
+  .kopf-app {
+    margin-right: -12px;
+  }
+
+  .kopf-app-zur {
+    display: none;
+  }
+}
+
 @media (max-width: 479px) {
   .nur-breit {
     display: none;
@@ -813,6 +853,17 @@ svg.icon {
   .kopf-marke img {
     width: 115px;
     height: 28px;
+  }
+
+  .kopf-demo,
+  .kopf-app {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 374px) {
+  .kopf-app {
+    display: none;
   }
 }
 
