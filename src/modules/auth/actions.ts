@@ -46,7 +46,16 @@ import {
 const homeFor = (user: AuthenticatedUser) =>
   user.activeClubId ? "/dashboard" : user.isPlatformAdmin ? "/system" : "/kein-verein";
 
-export async function loginAction(input: unknown): Promise<ActionResult> {
+/**
+ * Ergebnis einer erfolgreichen Anmeldung: wohin es danach geht. Der Server leitet hier nicht selbst weiter – die Seite lässt
+ * erst das Schloss aufspringen und lädt dann das Ziel (`useUnlock` in components/unlock-button.tsx). Das Ziel ist mit
+ * `safeRedirectPath` geprüft (nur Pfade dieser Seite).
+ */
+export interface LoginSuccess {
+  redirectTo: string;
+}
+
+export async function loginAction(input: unknown): Promise<ActionResult<LoginSuccess>> {
   return runAction(async () => {
     const data = parseInput(loginSchema, input);
     const meta = await getRequestMeta();
@@ -65,7 +74,7 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
     await clearLoginChallenge(); // Reste eines abgebrochenen zweiten Schritts
     await startSession(result.userId, result.activeClubId);
     revalidatePath("/", "layout"); // Kein Layout eines früheren Benutzers im Client-Cache behalten
-    redirect(safeRedirectPath(data.next, homeFor(result)));
+    return { redirectTo: safeRedirectPath(data.next, homeFor(result)) };
   }, "login");
 }
 
@@ -73,7 +82,9 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
  * Zweiter Schritt der Anmeldung: Code aus der App oder Wiederherstellungscode. Wer das Passwort richtig eingegeben hat,
  * steht nur im kurzlebigen, verschlüsselten Cookie – nie in einem Formularfeld.
  */
-export async function verifySecondFactorAction(input: unknown): Promise<ActionResult> {
+export async function verifySecondFactorAction(
+  input: unknown,
+): Promise<ActionResult<LoginSuccess>> {
   return runAction(async () => {
     const data = parseInput(secondFactorSchema, input);
     const challenge = await readLoginChallenge();
@@ -104,7 +115,7 @@ export async function verifySecondFactorAction(input: unknown): Promise<ActionRe
     await clearLoginChallenge();
     await startSession(user.userId, user.activeClubId);
     revalidatePath("/", "layout");
-    redirect(safeRedirectPath(challenge.next, homeFor(user)));
+    return { redirectTo: safeRedirectPath(challenge.next, homeFor(user)) };
   }, "login-second-factor");
 }
 

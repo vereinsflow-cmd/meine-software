@@ -514,8 +514,10 @@ describe("Anmeldung über die Server Actions", () => {
     expect(jar.get(SECOND_FACTOR_COOKIE_NAME)).toBe(challenge);
     expect(await sessionsOf(user.id)).toBe(0);
 
-    await expect(verifySecondFactorAction({ code: codeAt(secret, NOW) })).rejects.toMatchObject({
-      location: "/veranstaltungen",
+    // Erfolg: Sitzung steht, das Ziel kommt als Ergebnis zurück (der Browser lädt es, sobald das Schloss offen ist).
+    expect(await verifySecondFactorAction({ code: codeAt(secret, NOW) })).toEqual({
+      ok: true,
+      data: { redirectTo: "/veranstaltungen" },
     });
     expect(jar.has(SECOND_FACTOR_COOKIE_NAME)).toBe(false);
     const token = jar.get(SESSION_COOKIE_NAME)!;
@@ -598,8 +600,9 @@ describe("Anmeldung über die Server Actions", () => {
     await expect(loginAction({ email: user.email, password: newPassword })).rejects.toMatchObject({
       location: "/anmelden/bestaetigen",
     });
-    await expect(verifySecondFactorAction({ code: codeAt(secret, NOW) })).rejects.toMatchObject({
-      location: "/dashboard",
+    expect(await verifySecondFactorAction({ code: codeAt(secret, NOW) })).toEqual({
+      ok: true,
+      data: { redirectTo: "/dashboard" },
     });
     expect(await sessionsOf(user.id)).toBe(1);
   });

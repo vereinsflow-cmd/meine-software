@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SESSION_COOKIE_NAME } from "@/lib/session-cookie";
 import { env } from "@/server/env";
 import { getRequestMeta } from "@/server/security/request";
@@ -42,6 +42,18 @@ export async function startSession(userId: string, activeClubId: string | null):
     path: "/",
     expires: expiresAt,
   });
+}
+
+/**
+ * Stellt Next.js die Seite gerade im Anschluss an eine Server Action neu dar? Ändert eine Action Cookies (z. B. `startSession`),
+ * rendert Next die aktuelle Seite im selben Request noch einmal – mit der neuen Sitzung. Jede Action-Anfrage trägt den Kopf
+ * `next-action` (die Kennung der Action).
+ *
+ * Gebraucht von den Anmeldeseiten: Sie leiten Angemeldete sofort weiter. Direkt nach der eigenen Anmeldung soll das aber erst
+ * der Browser tun, wenn das Schloss aufgesprungen ist (`useUnlock`) – sonst begänne der Seitenwechsel schon mitten im Effekt.
+ */
+export async function isRenderAfterAction(): Promise<boolean> {
+  return (await headers()).has("next-action");
 }
 
 /** Beendet die aktuelle Sitzung (Datenbank + Cookie). */

@@ -29,6 +29,7 @@ import {
   SecondFactorModeSwitch,
   type SecondFactorMode,
 } from "./second-factor-field";
+import { UnlockButton, useUnlock } from "./unlock-button";
 
 export function LoginForm({
   next,
@@ -37,14 +38,20 @@ export function LoginForm({
   next?: string;
   notice?: "expired" | "reset" | "second-factor-expired" | null;
 }) {
+  const unlock = useUnlock();
   const { form, onSubmit, isPending, formError } = useActionForm({
     schema: loginSchema,
     defaultValues: { email: "", password: "", next },
-    action: loginAction,
+    action: async (values) => {
+      const result = await loginAction(values);
+      if (!result.ok) unlock.fail();
+      return result;
+    },
+    onSuccess: ({ redirectTo }) => unlock.open(redirectTo),
   });
 
-  // Ohne Zeile „* Pflichtfeld“ (wie alle Formulare der Anmeldebühne): Hier ist jedes Feld Pflicht, und die Höhe der Bühne ist
-  // so bemessen, dass „Anmelden“ im ersten Bild steht – eine Zeile mehr schob die Karte über den Knopf „Bewegung anhalten“.
+  // Ohne Zeile „* Pflichtfeld“ (wie alle Formulare der Anmeldeseiten): Hier ist jedes Feld Pflicht, und „Anmelden“ soll auch
+  // auf kleinen Handys im ersten Bild stehen.
   return (
     <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
       {notice === "expired" && (
@@ -90,9 +97,9 @@ export function LoginForm({
         autoComplete="current-password"
         required
       />
-      <SubmitButton pending={isPending} pendingLabel="Anmeldung läuft …" className="w-full">
+      <UnlockButton pending={isPending} unlocked={unlock.unlocked} failures={unlock.failures}>
         Anmelden
-      </SubmitButton>
+      </UnlockButton>
       <p className="text-center text-sm">
         <Link
           href="/passwort-vergessen"
@@ -111,10 +118,16 @@ export function LoginForm({
  */
 export function SecondFactorForm() {
   const [mode, setMode] = useState<SecondFactorMode>("app");
+  const unlock = useUnlock();
   const { form, onSubmit, isPending, formError, setFormError } = useActionForm({
     schema: secondFactorSchema,
     defaultValues: { code: "" },
-    action: verifySecondFactorAction,
+    action: async (values) => {
+      const result = await verifySecondFactorAction(values);
+      if (!result.ok) unlock.fail();
+      return result;
+    },
+    onSuccess: ({ redirectTo }) => unlock.open(redirectTo),
   });
 
   useEffect(() => {
@@ -132,9 +145,9 @@ export function SecondFactorForm() {
       <form method="post" onSubmit={onSubmit} noValidate className="grid gap-4">
         <FormError message={formError} />
         <SecondFactorCodeField form={form} name="code" mode={mode} />
-        <SubmitButton pending={isPending} pendingLabel="Wird geprüft …" className="w-full">
+        <UnlockButton pending={isPending} unlocked={unlock.unlocked} failures={unlock.failures}>
           Bestätigen
-        </SubmitButton>
+        </UnlockButton>
       </form>
       <SecondFactorModeSwitch
         mode={mode}

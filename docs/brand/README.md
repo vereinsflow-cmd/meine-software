@@ -37,7 +37,7 @@ Form mit durchgehendem Bogen ist seit 28.11.2026 ersetzt und kommt nirgends mehr
 | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Browser-Tab 16 px (Website und App), schmale Symbolleiste 28 px                         | **P1 · 1 Ring**                                                                        | `favicon.svg`/`.ico`, `src/app/icon.svg`/`favicon.ico`, `public/brand/symbol-klein.svg`                                  |
 | Website-Kopfleiste 124 × 30 (Handy 115 × 28), Fußzeile 148 × 36                         | **P2 · 2 Ringe**, kompakt                                                              | `website/assets/img/logo-dark.svg` (Paket: `vereinsflow-logo-kompakt-weiss`)                                             |
-| App-Seitenleiste, Smartphone-Menü, Anmeldebühne (40–44 px hoch), Mail-Kopf (300 × 46)   | **P3 · 3 Ringe**, kompakt                                                              | `public/brand/logo.svg`, `logo-weiss.svg`, `website/assets/img/logo-mail.png` (Paket: `vereinsflow-logo-kompakt-mittel`) |
+| App-Seitenleiste, Smartphone-Menü, Anmeldeseiten (36–44 px hoch), Mail-Kopf (300 × 46)  | **P3 · 3 Ringe**, kompakt                                                              | `public/brand/logo.svg`, `logo-weiss.svg`, `website/assets/img/logo-mail.png` (Paket: `vereinsflow-logo-kompakt-mittel`) |
 | Anmeldung/Registrierung, App-Symbole ab 180 px, Instagram/TikTok, `og-image.png`, Druck | **Original · 4 Ringe**                                                                 | `public/brand/logo-gestapelt*.svg`, `apple-icon.png`, `app-icon-*.png`, Paket `01-logo`, `06-instagram`                  |
 | App-Symbole iOS/Android unter 180 px                                                    | P1 → P2 → P3 nach Zeichenhöhe in Gerätepixeln (P2 ab 41, P3 ab 50, Original ab 112 px) | Paket `04-app-ios`, `05-app-android`                                                                                     |
 
@@ -70,7 +70,7 @@ Wo das Logo steht:
 
 - **Anmelde- und Hinweisseiten** (Registrierung, Passwort vergessen/zurücksetzen, Einladung): gestapelte Fassung, 16 rem breit,
   mittig über der Karte.
-- **Anmeldebühne** (`/anmelden`, immer Nacht): kompakte Fassung (P3) in Weiß, 2,5–2,75 rem hoch, oben links.
+- **Anmeldeseiten** (`/anmelden`, immer dunkel): kompakte Fassung (P3) in Weiß, 2,25–2,5 rem hoch, oben in der Glasfläche.
 - **Seitenleiste, Smartphone-Menü, Impressum, Datenschutzerklärung, Einrichtung, Plattformverwaltung, Seite „nicht gefunden“:**
   kompakte Fassung mit P3 (die breite Seitenleiste folgt der Darstellung der Seite). Die schmale, dunkle Symbolleiste (Standard seit
   17.10.2026) zeigt `symbol-klein.svg` – immer die helle Fassung – in einem weißen Kreis (2,75 rem, Zeichen 1,75 rem; direkt in

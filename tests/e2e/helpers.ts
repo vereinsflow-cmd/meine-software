@@ -35,11 +35,10 @@ export const greeting = (firstName: string) =>
   new RegExp(`^Guten (Morgen|Tag|Abend), ${firstName}$`);
 
 /**
- * Meldet über die Oberfläche an – genau wie ein echter Benutzer, der „Bewegung reduzieren“ eingestellt hat: Die Anmeldebühne
- * steht dann als Standbild da. Mit Bewegung kostete jede Anmeldung in der CI gut 4 s (3D-Ring ohne Grafikkarte; Playwright wartet
- * vor dem Klick, bis „Anmelden“ in der sich neigenden Glasfläche stillsteht) – bei rund 440 Anmeldungen die halbe Laufzeit. Die
- * Bewegung selbst prüft auth.spec.ts. Hatte der Test „Bewegung reduzieren“ nicht selbst eingestellt, gilt danach wieder der
- * Normalfall.
+ * Meldet über die Oberfläche an – genau wie ein echter Benutzer, der „Bewegung reduzieren“ eingestellt hat: Das Schloss im
+ * Knopf springt dann ohne Bewegung auf und die Übersicht lädt sofort (sonst erst nach 0,7 s – bei rund 440 Anmeldungen gut
+ * 5 Minuten). Den Effekt selbst prüft auth.spec.ts. Hatte der Test „Bewegung reduzieren“ nicht selbst eingestellt, gilt
+ * danach wieder der Normalfall.
  */
 export async function login(page: Page, email: string, password = DEMO_PASSWORD): Promise<void> {
   const reduced = await page.evaluate(
@@ -118,21 +117,7 @@ export async function renameSelf(page: Page, firstName: string): Promise<string>
 }
 
 /**
- * Zustand der Anmeldebühne („3D-Fotokarussell“, `LoginStage`): `motion` ist „running“, „paused“ oder „reduced“, `ring` die
- * Drehung des Rings, so wie der Browser sie gerade zeichnet (Matrix). Wartet, bis die Schleife gestartet ist.
- */
-export async function stageState(page: Page): Promise<{ motion?: string; ring: string }> {
-  const stage = page.locator('[data-slot="login-stage"][data-ready="true"]');
-  await expect(stage).toHaveCount(1);
-  return stage.evaluate((element) => ({
-    motion: (element as HTMLElement).dataset.motion,
-    ring: getComputedStyle(element.querySelector('[data-stage="ring"]')!).transform,
-  }));
-}
-
-/**
- * Wartet, bis alle einmaligen Animationen der Seite fertig sind (z. B. der Auftritt der Glasfläche auf der Anmeldebühne,
- * die dabei kurz verkleinert ist). Endlos laufende Animationen bleiben außen vor. Vor dem Messen von Größen und Lagen.
+ * Wartet, bis alle einmaligen Animationen der Seite fertig sind (z. B. ein Menü, das beim Öffnen kurz aufzoomt). Endlos laufende Animationen bleiben außen vor. Vor dem Messen von Größen und Lagen.
  */
 export async function animationsDone(page: Page): Promise<void> {
   await page.evaluate(() =>
@@ -143,13 +128,6 @@ export async function animationsDone(page: Page): Promise<void> {
         .map((animation) => animation.finished.catch(() => undefined)),
     ),
   );
-}
-
-/** Ob sich der Ring der Anmeldebühne gerade dreht: zweimal im Abstand von 400 ms gemessen. */
-export async function ringTurns(page: Page): Promise<boolean> {
-  const before = (await stageState(page)).ring;
-  await page.waitForTimeout(400);
-  return (await stageState(page)).ring !== before;
 }
 
 /**

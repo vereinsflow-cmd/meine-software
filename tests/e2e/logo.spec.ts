@@ -15,22 +15,27 @@ test.describe("Logo", () => {
     expect(box.height).toBeGreaterThan(box.width * 0.5); // gestapelt: deutlich höher als die flache Fassung (0,24)
   });
 
-  test("Anmeldebühne: helle Wortmarke quer oben links als Link zur Startseite – in heller wie dunkler Darstellung (die Bühne ist immer Nacht)", async ({
+  test("Anmeldeseiten: helle Wortmarke quer oben in der Glasfläche als Link zur Startseite – in heller wie dunkler Darstellung (der Raum ist immer dunkel)", async ({
     page,
   }) => {
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await open(page, "/anmelden");
-      const link = page.getByRole("link", { name: "VereinsFlow – Startseite" });
+      const link = page
+        .locator('[data-stage="glass"]')
+        .getByRole("link", { name: "VereinsFlow – Startseite" });
       await expect(link).toBeVisible();
       const logo = link.locator("img:visible");
       await expect(logo).toHaveCount(1);
       await expect(logo).toHaveAttribute("src", "/brand/logo-weiss.svg");
+      await expect(logo).toHaveAttribute("alt", ""); // der Linkname genügt
       const box = (await logo.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(40);
       expect(box.width).toBeGreaterThan(box.height * 4); // quer: Symbol links, Wortmarke rechts
-      expect(box.x).toBeLessThan(80);
-      expect(box.y).toBeLessThan(80);
+      // über der Überschrift, bündig mit ihr
+      const heading = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(heading.y);
+      expect(Math.abs(box.x - heading.x)).toBeLessThan(8);
     }
   });
 

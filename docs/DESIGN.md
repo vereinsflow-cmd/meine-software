@@ -299,7 +299,7 @@ VereinsFlow lässt sich als App öffnen: als Android-App (Trusted Web Activity, 
 - **Sichere Bereiche:** `viewport-fit=cover` (`src/app/layout.tsx`) lässt die Seite bis an den Rand reichen; was nicht unter Statusleiste, Kamera-Aussparung oder Home-Indikator liegen darf, rückt um `--safe-top/-right/-bottom/-left` ein (`globals.css`, aus `env(safe-area-inset-*)`). Im Browser und am Desktop sind die Werte 0 – deshalb kein sichtbarer Unterschied.
 - **Wo:** Die Kopfzeile reicht mit ihrer Fläche unter die Statusleiste, ihr Inhalt beginnt darunter (`--app-header-offset` = Kopfzeile + oberer Bereich; darunter kleben die Dashboard-Reiter, damit rechnet die Nachrichten-Seite ihre Höhe). Unten hält der Seitenrahmen den Home-Indikator frei, seitlich (Handy quer) der `body` den Rand unter der Aussparung – in der Farbe des Seitengrunds, wie es der Browser ohne `cover` zeigt. Das Menü (Sheet) rückt seinen Inhalt je nach anliegender Seite ein, sein Schließen-Knopf mit; Dialoge stehen mittig **im sicheren Bereich** und werden nie höher als dieser; die Suche am Handy beginnt unter der Statusleiste; Meldungen (Toaster) halten Sonners Abstand (24 px, am Handy 16 px) plus sicheren Bereich. Anmelde-, Rechts-, System- und „Nicht gefunden“-Seiten rücken oben und unten ein.
 - **Offline-Seite** (`public/offline.html`): erscheint in der App statt der Fehlerseite des Browsers, wenn eine Seite ohne Netz nicht lädt. Aufbau wie „Seite nicht gefunden“ – Logo, Karte mit WLAN-aus-Symbol, „Keine Verbindung“, Hinweis, dass Vereinsdaten aus Datenschutzgründen nicht auf dem Gerät liegen, Knopf „Erneut versuchen“ (lädt dieselbe Adresse, ohne Skript). Stile, Logo und Symbol stehen in der Datei selbst (hell und dunkel nach Systemeinstellung), damit sie ganz ohne Netz funktioniert.
-- **Farbe der Statusleiste** (`<meta name="theme-color">`): in der Anwendung die Kopfzeilenfarbe – nach der Einstellung des Geräts oder, wenn im Profilmenü „Hell“ bzw. „Dunkel“ fest gewählt ist, nach dieser Wahl (`ThemeColorSync`, bleibt seit 30.11.2026 auch beim Wechsel der Seite erhalten). Die Anmeldebühne ist immer Nacht und nennt deshalb eine feste dunkle Farbe (`app/(anmelden)/layout.tsx`). Browser färben danach ihre Leiste; die iPhone-App (`ios/`) wählt danach helle oder dunkle Schrift für Uhrzeit und Akku. Geprüft in `tests/e2e/app-ansicht.spec.ts`.
+- **Farbe der Statusleiste** (`<meta name="theme-color">`): in der Anwendung die Kopfzeilenfarbe – nach der Einstellung des Geräts oder, wenn im Profilmenü „Hell“ bzw. „Dunkel“ fest gewählt ist, nach dieser Wahl (`ThemeColorSync`, bleibt seit 30.11.2026 auch beim Wechsel der Seite erhalten). Die Anmeldeseiten sind immer ein dunkler Raum und nennen deshalb eine feste dunkle Farbe (`#070b14`, `app/(anmelden)/layout.tsx`). Browser färben danach ihre Leiste; die iPhone-App (`ios/`) wählt danach helle oder dunkle Schrift für Uhrzeit und Akku. Geprüft in `tests/e2e/app-ansicht.spec.ts`.
 - Geprüft in `tests/e2e/app-ansicht.mobil.spec.ts` (Chromium bildet Statusleiste und Home-Indikator nach: Kopfzeile, Menü, Suche, Dialog, Meldung, Höhe der Nachrichten-Seite; ohne sichere Bereiche unverändert 64 px Kopfzeile) und `tests/e2e/app-ansicht.spec.ts` (Offline-Seite, auch mit axe).
 
 ## Leere Ergebnisse und Fehlerseiten
@@ -592,100 +592,61 @@ Wer war beim Training, wer fehlte entschuldigt, wer unentschuldigt (seit 14.10.2
 - **Karten:** auf der Veranstaltung „Anwesend: X von Y · N entschuldigt“ mit „Anwesenheit erfassen“ bzw. „ansehen“ (nur für Berechtigte), auf der Mitgliedsseite Zahlen, Quote und die letzten zehn Termine (auch für die Person selbst), auf der Abteilungsseite je Gruppe „Anwesenheit“ (der Kopf der Gruppe bricht am Handy um, damit „Bearbeiten“ nicht abgeschnitten wird).
 - Geprüft in `tests/e2e/anwesenheit.spec.ts` und `anwesenheit.mobil.spec.ts` (412, 390, 375 und 360 px – jeder Knopf passt in sein Feld, auch mit gewähltem „Entschuldigt“; Abteilungsseite mit „Bearbeiten“ ganz in der Karte), Daten und Rechte in `tests/integration/attendance.test.ts`.
 
-## Anmeldeseiten als Kinobühne
+## Anmeldeseiten mit Schloss
 
-Seit 22.10.2026 (Entwurf neu-3 „3D-Fotokarussell“ aus der zweiten Runde der Anmelde-Entwürfe; Luis: „setze das um“). Statt
-der schmalen Karte eine dunkle Bühne über den ganzen Bildschirm: Ein großer, schräger Ring aus Plakaten mit den
-Abteilungsfotos (`public/bilder/abteilungen/*`) dreht sich in CSS-3D über einem spiegelnden Boden, die hinteren Plakate
-sind dunkel und unscharf, der Raum nimmt die Farbe des vorderen Fotos an (Dart grün, Tennis orange, Badminton blau …).
-Code: Rahmen `LoginStage` und Inhalt der Glasfläche `StageCard` (`modules/auth/components/login-stage.tsx`), Szene
-`StageScene` und Knopf `MotionToggle` (`stage-scene.tsx`), die Schleife (`stage-loop.ts`), Stil
-(`login-stage.module.css` – die einzige CSS-Datei neben `globals.css`: Verläufe, 3D-Kette, Keyframes und das Standbild aus
-Winkelfunktionen wären als Klassen nicht lesbar), reine Hilfen samt Farben in `modules/auth/stage.ts` (Unit-Test
-`tests/unit/login-stage.test.ts`). Die Probeseiten liegen in `~/VereinsFlow-Medien/app-entwuerfe/anmelden/runde-2/`.
+Seit 06.12.2026 (Entwurf 10 „Schloss springt auf, Glanz zieht drüber“ aus zehn Anmelde-Entwürfen als Video,
+`~/VereinsFlow-Medien/anmeldefenster-videos/10-schloss.mp4`; Luis: „ich finde 10 am besten“, ganz wie im Entwurf). Löst die
+Kinobühne mit 3D-Fotokarussell (22.10.2026) ab. Ein ruhiger, dunkler Raum mit zwei weichen Lichtern (grün links oben, blau
+rechts unten), in der Mitte eine Glasfläche mit Logo und Formular; der Hauptknopf trägt ein Schloss, das bei richtiger
+Anmeldung aufspringt. Code: Rahmen `LoginStage` und Inhalt der Glasfläche `StageCard`
+(`modules/auth/components/login-stage.tsx`), Knopf `UnlockButton` und Zustand `useUnlock` (`unlock-button.tsx`), Stil
+`login-stage.module.css` (neben `globals.css` die einzige CSS-Datei: Das echte Formular wird von außen auf dunkles Glas
+gestellt).
 
-- **Welche Seiten:** Anmelden, „Anmeldung bestätigen“ (Code), „Passwort vergessen“ und „Neues Passwort festlegen“ (auch
-  die Hinweisseite „Link ungültig oder abgelaufen“) – alle in der Routen-Gruppe `(anmelden)`, deren Layout die Bühne trägt.
-  Beim Wechsel zwischen ihnen bleibt die Bühne stehen und dreht weiter, nur der Inhalt der Glasfläche wechselt (kein
-  Neuladen, kein zweiter Auftritt). Registrierung, Einladung, Beitritt, Ersteinrichtung und „Kein Verein“ bleiben im
-  schmalen Rahmen von `(auth)` (`AuthCard`): Dort stehen lange Formulare, Vereinslogo oder Erklärungen im Mittelpunkt, und
-  wer dort landet, kommt meist einmal – die Bühne gehört zum täglichen Anmelden.
-- **Logik unverändert in den Seiten:** Angemeldete werden weitergeleitet (`getCurrentSession` → `safeRedirectPath(next)`),
-  bei offener Ersteinrichtung geht es zu `/einrichten`, die Hinweise `?expired`, `?reset`, `?abgelaufen` und `?next` wie
-  bisher; das echte `LoginForm` mit Zwei-Faktor-Schritt, „Passwort vergessen?“, Einladungshinweis, Impressum/Datenschutz.
-  Das Layout prüft nichts (es läuft beim Seitenwechsel nicht neu).
-- **Aufbau wie ein Filmplakat:** oben links das Logo (helle Wortmarke quer – die Bühne ist immer Nacht), oben rechts
-  „Mitgliederbereich“ und „Bewegung anhalten“, groß „Dein Verein. In Bewegung.“ mit Nachbildern, die beim schnellen Drehen
-  hinterherziehen, unten links der Satz zum Produkt, „Im Fokus 04 Dart · Zum Drehen ziehen“ und Impressum/Datenschutz;
-  rechts das Formular als dunkles Glas (milchig weichgezeichnet, Kantenlicht läuft mit dem Ring). Überschrift der Seite
-  (`h1`) ist der Titel auf dem Glas („Anmelden“ …), darüber eine kleine Zeile in Versalien („Willkommen zurück“, „Schritt 2
-  von 2“, „Zugang wiederherstellen“).
-- **Bewegung:** Auftritt in 2,8 s (die Plakate entfalten sich aus einer Blüte in der Mitte, kommen aus der Tiefe, ein
-  Lichtblitz, die Schrift steigt Wort für Wort). Danach eine Runde in gut 50 s. Ziehen mit Maus oder Finger dreht 1 : 1 mit
-  und lässt beim Loslassen mit Schwung auslaufen; Mausbewegung und Mausrad geben einen kleinen Schub, Kamera und Glas
-  neigen sich leicht mit der Maus. Fokus in einem Feld bremst den Ring fast bis zum Stillstand, jeder Tastendruck rückt ihn
-  ein Stück weiter. Ziehen beginnt nie auf dem Glas, auf Links oder Knöpfen – Markieren und Tippen im Formular bleiben
-  ungestört, ein Feld behält beim Ziehen daneben den Fokus.
-- **„Bewegung anhalten“ / „Bewegung fortsetzen“ (WCAG 2.2.2):** oben rechts, breit als Pille mit Text, am Handy als runder
-  Knopf (44 px, Text für Screenreader). Der Ring läuft in gut einer Sekunde aus, die Schleife ruht dann ganz; Lichtkegel und
-  der atmende Punkt halten ebenfalls an. Ziehen dreht weiter, läuft aus und bleibt stehen. Die Wahl bleibt in diesem
-  Browser gemerkt (`localStorage`, `vf-anmelden-bewegung`) – auch auf den anderen Seiten der Bühne; wer angehalten hat,
-  bekommt beim nächsten Mal gleich das Standbild ohne Auftritt.
-- **„Bewegung reduzieren“:** ein fertig gestaltetes Standbild ohne Auftritt und ohne Schleife: Dart vorn, Raum grün,
-  hintere Plakate dunkel und unscharf, Spiegelung und Glanz wie im Lauf. Das zeichnet allein das CSS (`cos()`/`pow()`
-  derselben Formeln wie `panelLook`), sichtbar schon vor dem Laden der Skripte. Kein Knopf zum Anhalten, kein „Zum Drehen
-  ziehen“, Ziehen dreht nichts.
-- **Handy (unter 64 rem):** Der Ring steht oben, 8 statt 16 Plakate (jede Abteilung einmal), ohne Spiegelung und ohne
-  Unschärfe-Stufen, weniger Lichtstaub (in einfacher Pixeldichte). Seitlich wischen dreht nur auf der Fläche über dem Ring
-  (`touch-action: pan-y`), senkrecht scrollt die Seite; auf Schrift und Glas dreht Wischen nie. Breit dreht der Finger
-  überall außer auf dem Glas (Tablet quer).
-- **Formular im ersten Bild (Handy):** Der Ring hängt an der _sichtbaren_ Höhe (`svh` – mit eingeblendeten Leisten des
-  Browsers, ändert sich beim Scrollen nicht): Halbmesser `min(68vw, 68svh − 295px)`, mindestens 140 px; dazu die große Zeile
-  etwas kleiner und das Glas etwas dichter. So steht „Anmelden“ ohne Scrollen ganz im Bild bei 390 × 664 (Safari am iPhone
-  mit Leisten, Knopf bis 632 px), 412 × 780 (Android-Chrome) und 360 × 640; auf hohen Bildschirmen (390 × 844 im Vollbild)
-  bleibt der Ring so groß wie vorher. Nur auf noch kürzeren (iPhone SE in Safari, etwa 375 × 553) scrollt man ein Stück.
-- **Leistung:** eine einzige `requestAnimationFrame`-Schleife, im DOM ändern sich nur `transform` und `opacity` (keine
-  Layoutberechnung während der Drehung); sie hält an, wenn der Tab verborgen ist, und ruht angehalten ganz. Die Fotos laden
-  mit niedriger Priorität und nur in der gezeichneten Größe (`POSTER_SIZES`: breit 38vw, Handy 68vw bis 400 px); eine
-  Datei dient Plakat, Gegenüber und Spiegelbild – 8 Fotos für 16 Plakate: bei 1440 px mit doppelter Pixeldichte die
-  1200er (zusammen 423 KB), bei 1280 px einfach und am Handy die 800er (236 KB). Das Formular steht sofort (vom Server,
-  kein Layoutsprung, CLS 0). Gemessen 22.10.2026 in Chromium mit GPU (Apple M5): 60 Bilder/s bei 1440 × 900 (doppelt) und
-  390 × 844 (dreifach), auch mit vierfach gedrosselter CPU; Hauptthread rund 0,5 ms je Bild.
-- **Schwache Grafik:** Ohne Grafikbeschleunigung (Software-Darstellung) schaffte die volle Szene bei 1440 × 900 (doppelt)
-  nur etwa 25 Bilder/s. Die Schleife misst darum gleich nach dem Auftritt 60 Bildabstände (`isSlowStage`, jeder höchstens
-  50 ms gezählt, damit einzelnes Ruckeln nichts kippt); liegt der Mittelwert über 28 ms, setzt sie `data-quality="low"`:
-  ohne Spiegelung, Lichthöfe, Bodenscheibe, weiche Schlagschatten der Plakate, Unschärfe-Stufen und Weichzeichner hinter
-  Glas und Pillen (das Glas wird dicht), Lichtstaub in einfacher Pixeldichte und weniger davon. Gemessen danach in Software
-  54 Bilder/s; mit GPU (auch gedrosselt) und am Handy bleibt alles in voller Pracht. Auch ein auf 30 Bilder/s gedrosselter
-  Browser (Stromsparmodus) bekommt die leichte Stufe.
-- **Kontrast** über dem bewegten Hintergrund (schlechtester von 29 Augenblicken einer halben Drehung, hellste Stelle unter
-  dem Text): Formular auf dem Glas ≥ 7,9 : 1, Satz unten links ≥ 5,3 : 1, „Im Fokus“ ≥ 6,7 : 1, Impressum ≥ 12,8 : 1,
-  „Dein Verein.“ ≥ 6,3 : 1. „In Bewegung.“ (Verlauf, große Schrift, verlangt 3 : 1) pixelgenau an den inneren
-  Buchstabenpixeln über 24 Drehstände: ≥ 5,6 : 1 (1440 × 900, 1280 × 720, 1920 × 1080, Handy) – der Verlauf ist dafür an
-  beiden Enden heller (`#a3bdff` … `#ff9c76`) und das Abdunkeln hinter der Schrift links oben dichter; vorher lag die hellblaue
-  Kante über den seitlichen Plakaten bei knapp 3 : 1. Auf dem Glas rechnet der Unit-Test den strengsten Fall nach (rein
-  weiße Stelle hinter dem Glas): alle Schriftstufen, Links und Fehlertexte über 4,5 : 1 – Fehlertexte darum heller als im
-  dunklen Design (`STAGE_INK.error`), der Anmelden-Knopf 4,7 : 1, der Rand der Eingabefelder (Weiß zu 50 %) 3,6 : 1.
-- **Tastatur und Screenreader:** Die Szene ist `aria-hidden` und enthält nichts Bedienbares, Fotos ohne Alternativtext;
-  der große Satz wird einmal vorgelesen, „Im Fokus“ gar nicht. Reihenfolge: „Zum Inhalt springen“ (führt direkt ins
-  Formular) → Logo → „Bewegung anhalten“ → Formular → Impressum, Datenschutz. Fokussaum: Links hell (aus `globals.css`),
-  Felder leuchten blau auf, „Bewegung anhalten“ und der Hauptknopf des Glases („Anmelden“, „Bestätigen“, „Link senden“ …)
-  tragen eine weiße Linie mit 3 px Abstand – der Hauptknopf braucht sie eigens, weil sein Leuchtschatten den Ring des
-  Knopfes ersetzt.
-- **Hell und dunkel:** Die Bühne ist in beiden Darstellungen Nacht (wie die Vereins-Bühne), hell mit einem tieferen Blau
-  am Himmel; Glas und Formular tragen immer die dunklen Farbwerte.
-- Geprüft in `tests/e2e/auth.spec.ts` („Anmeldeseite als Kinobühne“: Tab-Reihenfolge und Fokussaum, Anhalten und Merken,
-  Standbild, Ziehen ohne Störung der Eingabe, verborgener Tab, Weiterleitung Angemeldeter, Hinweise, Seitenwechsel ohne
-  Neuladen, Bildgrößen, Sicherheitsrichtlinie und Konsole), `smartphone.mobil.spec.ts` (Handy: „Anmelden“ im ersten Bild
-  bei 390 × 664, 412 × 780 und 360 × 640), `a11y.spec.ts` (axe in allen Zuständen), `logo.spec.ts`, `zwei-faktor*.spec.ts`,
-  `tests/prod-smoke` und `tests/unit/login-stage.test.ts` (auch schwache Grafik und Feldrand).
+- **Welche Seiten:** Anmelden, „Anmeldung bestätigen“ (Code), „Passwort vergessen“ und „Neues Passwort festlegen“ (auch die
+  Hinweisseite „Link ungültig oder abgelaufen“) – alle in der Routen-Gruppe `(anmelden)`, deren Layout den Rahmen trägt. Beim
+  Wechsel zwischen ihnen bleibt der Rahmen stehen, nur der Inhalt der Glasfläche wechselt (kein Neuladen). Registrierung,
+  Einladung, Beitritt, Ersteinrichtung und „Kein Verein“ bleiben im schmalen Rahmen von `(auth)` (`AuthCard`).
+- **Aufbau:** Raum `#070b14` (in Hell und Dunkel, auch als `themeColor`), Glas 410 px breit (Weiß 6 %, Rand Weiß 14 %,
+  Weichzeichner 20 px, Radius 26 px), darin oben das Logo (helle Wortmarke quer, Link zur Startseite), eine kleine Zeile in
+  Versalien in Mint („Willkommen zurück“, „Schritt 2 von 2“, „Zugang wiederherstellen“), die Überschrift der Seite (`h1`),
+  Beschreibung, Formular und ein Hinweis unter einer Trennlinie. Unter dem Glas Impressum, Datenschutz, „Konto löschen“.
+  Felder dunkel (`rgb(5 8 16 / 55 %)`, Rand Weiß 50 %, 50 px hoch), Hauptknopf weiß mit dunkler Schrift (54 px).
+- **Das Schloss** (`data-lock` am Knopf „Anmelden“ bzw. „Bestätigen“): `idle` zu → `checking` wackelt, solange der Server
+  prüft („Wird geprüft …“) → `open`: Der Bügel springt federnd auf (0,45 s), der Knopf wird mint mit „Entsperrt“, die
+  Glasfläche wächst auf 102 %, bekommt einen mintgrünen Rand und Schein, ein Glanz zieht einmal schräg darüber (1 s). Nach
+  0,7 s lädt der Browser das Ziel als ganze Seite (der Glanz läuft beim Laden weiter). Bei falschen Angaben `denied`: Das
+  Schloss schüttelt sich einmal (bei jedem Fehlversuch neu) und bleibt zu, die Fehlermeldung steht wie gewohnt über den
+  Feldern. Die übrigen Hauptknöpfe („Link anfordern“, „Passwort speichern“) sind gleich gestaltet, aber ohne Schloss.
+- **Erfolg ohne Weiterleitung vom Server:** `loginAction` und `verifySecondFactorAction` geben bei Erfolg
+  `{ redirectTo }` zurück (mit `safeRedirectPath` geprüft) statt `redirect()` – sonst wechselte die Seite, bevor das
+  Schloss aufgeht. Weil das Setzen des Sitzungs-Cookies die aktuelle Seite im selben Request neu darstellen lässt, leiten
+  die Seiten Angemeldete in diesem einen Fall nicht weiter (`isRenderAfterAction` in `server/auth/session.ts`, erkennbar am
+  Kopf `next-action`); bei jedem normalen Aufruf bleibt es dabei: Angemeldete landen sofort am sicheren Rücksprungziel. Der
+  Wechsel zum Code-Schritt und „abgelaufen“ leiten weiter wie bisher vom Server.
+- **Ruhe beim Laden:** Die Glasfläche steht sofort da (kein Auftritt – die Seite öffnet man täglich, und Entwurf 10 hatte
+  keinen). **„Bewegung reduzieren“:** kein Wackeln, Schütteln, Glanz oder Vergrößern – das Schloss
+  steht offen und der Knopf wird mint, die Übersicht lädt sofort. Bei „Transparenz reduzieren“ ist das Glas dicht.
+- **Kontrast** (nachgerechnet an der hellsten Stelle, mitten im grünen bzw. blauen Licht hinter dem Glas): Überschrift
+  ≥ 11 : 1, Beschreibung und Hinweise ≥ 5,8 : 1, Beschriftungen ≥ 8 : 1, Links ≥ 7 : 1, Fehlertexte ≥ 6,6 : 1, Rand der
+  Felder ≥ 3,8 : 1; Knopf 18 : 1, offen (mint) 12,5 : 1; Impressum auf dem Raum ≥ 6,9 : 1.
+- **Tastatur und Screenreader:** Reihenfolge „Zum Inhalt springen“ (führt direkt ins erste Feld, am Logo vorbei) → Logo →
+  Formular → Impressum, Datenschutz, Konto löschen. Der Hauptknopf trägt einen weißen Fokussaum mit 3 px Abstand, Felder einen
+  hellen Rand mit blauem Schein. Das Schloss ist `aria-hidden`; nach dem Aufspringen meldet eine Statuszeile „Angemeldet. Die
+  Übersicht wird geladen.“
+- **Handy:** Glas mit 16 px Abstand zum Rand (Safe Areas der iPhone-App beachtet), etwas weniger Innenabstand; „Anmelden“
+  steht ohne Scrollen ganz im Bild bei 390 × 664 (Safari am iPhone), 412 × 780 und 360 × 640.
+- Geprüft in `tests/e2e/auth.spec.ts` („Anmeldeseite mit Schloss“: Tab-Reihenfolge und Fokussaum, Fehlversuch und Erfolg mit
+  Schloss, „Bewegung reduzieren“, Weiterleitung Angemeldeter, Hinweise, Seitenwechsel ohne Neuladen, Sicherheitsrichtlinie
+  und Konsole), `smartphone.mobil.spec.ts`, `a11y.spec.ts`, `logo.spec.ts`, `zwei-faktor*.spec.ts`, `tests/prod-smoke` und
+  `tests/integration/two-factor.test.ts` (Ergebnis `{ redirectTo }`).
 
 ## Zwei-Faktor-Anmeldung
 
 Freiwillig je Konto, mit einer Authenticator-App (seit 14.10.2026; Profil `(app)/profil/page.tsx` mit `modules/profile/components/two-factor.tsx`, zweiter Schritt der Anmeldung `(anmelden)/anmelden/bestaetigen/page.tsx`, Ablauf und Schutz in `src/server/auth/two-factor.ts`).
 
 - **Im Profil** ein eigener Abschnitt mit Zustand als Abzeichen („Nicht eingerichtet“, „Eingeschaltet“). Einrichten in zwei Schritten: Schritt 1 QR-Code und darunter bzw. daneben der „Schlüssel zum Abtippen“ (bricht am Handy um, „Kopieren“), Schritt 2 Passwort und erster Code („Einschalten“, „Abbrechen“). Danach ersetzen die 10 Wiederherstellungscodes beide Schritte – mit Warnhinweis, „Kopieren“, „Drucken“ (eigenes schlichtes Blatt) und „Ich habe sie gespeichert“; der Fokus springt auf die Überschrift „Deine Wiederherstellungscodes“. „Neue Wiederherstellungscodes“ und „Ausschalten“ öffnen Fenster mit Passwort und Code; im Fenster mit neuen Codes steht der Fokus auf dem Warnhinweis, und es schließt nur „Ich habe sie gespeichert“. Sind nur noch wenige Codes übrig, steht ein Hinweis in Bernstein; ohne Codes ein Warnhinweis (`Alert variant="warning"`).
-- **Anmelden:** Nach dem Passwort folgt eine eigene Seite „Anmeldung bestätigen“ (auf derselben Bühne wie die Anmeldung, siehe „Anmeldeseiten als Kinobühne“): Feld „Code aus der App“ mit Fokus und Zifferntastatur am Handy, darunter ein gut treffbarer Umschalter „Kein Zugriff auf die App? Wiederherstellungscode verwenden“ (mindestens 44 px) und „Abbrechen“.
+- **Anmelden:** Nach dem Passwort folgt eine eigene Seite „Anmeldung bestätigen“ (im selben Rahmen wie die Anmeldung, siehe „Anmeldeseiten mit Schloss“): Feld „Code aus der App“ mit Fokus und Zifferntastatur am Handy, darunter ein gut treffbarer Umschalter „Kein Zugriff auf die App? Wiederherstellungscode verwenden“ (mindestens 44 px) und „Abbrechen“.
 - **Verein:** „Zwei-Faktor-Anmeldung zurücksetzen“ steht im „⋯“-Menü der Benutzerverwaltung nur bei Personen, die sie eingeschaltet haben, mit Rückfrage.
 - Geprüft in `tests/e2e/zwei-faktor.spec.ts` und `zwei-faktor.mobil.spec.ts`, Ablauf und Schutz in `tests/integration/two-factor.test.ts`.
 

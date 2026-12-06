@@ -1,14 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { violations } from "./axe";
-import {
-  USERS,
-  animationsDone,
-  inviteNewPerson,
-  login,
-  open,
-  waitForHydratedForm,
-} from "./helpers";
+import { USERS, inviteNewPerson, login, open, waitForHydratedForm } from "./helpers";
 import { TestAuthenticator } from "./totp";
 
 /**
@@ -77,7 +70,6 @@ test("Smartphone: Einrichten und zweiter Schritt der Anmeldung passen ins Bild",
   await expect(phone.locator('[data-slot="login-stage"]')).toBeVisible();
   await expect(phone.getByLabel("Code aus der App")).toBeFocused();
   await expect(phone.getByLabel("Code aus der App")).toBeInViewport();
-  await animationsDone(phone); // die Glasfläche erscheint mit einem kurzen Auftritt (leicht verkleinert)
   const toggle = phone.getByRole("button", { name: /Wiederherstellungscode verwenden/ });
   const toggleBox = (await toggle.boundingBox())!;
   expect(toggleBox.height).toBeGreaterThanOrEqual(44);
