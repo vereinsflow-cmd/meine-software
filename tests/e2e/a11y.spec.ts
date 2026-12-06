@@ -82,19 +82,17 @@ test.describe("Barrierefreiheit (axe) – öffentliche Seiten", () => {
   }
 });
 
-test.describe("Barrierefreiheit (axe) – Anmeldebühne in allen Zuständen", () => {
-  test("dunkle Darstellung, Bewegung angehalten, Formularfehler am Feld", async ({ page }) => {
+test.describe("Barrierefreiheit (axe) – Anmeldeseite in allen Zuständen", () => {
+  test("dunkle Darstellung, Formularfehler am Feld", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page, "/anmelden");
-    await page.getByRole("button", { name: "Bewegung anhalten" }).click();
-    await expect(page.getByRole("button", { name: "Bewegung fortsetzen" })).toBeVisible();
     expect(await violations(page)).toEqual([]);
     await page.getByRole("button", { name: "Anmelden" }).click();
     await expect(page.getByText("Bitte gib dein Passwort ein.")).toBeVisible();
     expect(await violations(page)).toEqual([]);
   });
 
-  test("„Bewegung reduzieren“ (Standbild) und falsche Zugangsdaten", async ({ page }) => {
+  test("„Bewegung reduzieren“ und falsche Zugangsdaten (Schloss bleibt zu)", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "/anmelden");
     expect(await violations(page)).toEqual([]);

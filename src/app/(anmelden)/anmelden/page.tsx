@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { StageCard } from "@/modules/auth/components/login-stage";
 import { LoginForm } from "@/modules/auth/components/auth-forms";
-import { getCurrentSession } from "@/server/auth/session";
+import { getCurrentSession, isRenderAfterAction } from "@/server/auth/session";
 import { isFirstRunOpen } from "@/server/platform/first-run";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
@@ -15,9 +15,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const params = await searchParams;
   const next = first(params.next);
 
-  // Bereits angemeldet? Dann direkt weiter (die Prüfung der Sitzung erfolgt hier auf dem Server).
+  // Bereits angemeldet? Dann direkt weiter (die Prüfung der Sitzung erfolgt hier auf dem Server). Nicht aber gleich nach der
+  // Anmeldung auf dieser Seite: Dann lädt der Browser das Ziel, sobald das Schloss offen ist (`isRenderAfterAction`).
   const session = await getCurrentSession();
-  if (session) redirect(safeRedirectPath(next));
+  if (session && !(await isRenderAfterAction())) redirect(safeRedirectPath(next));
   // Leere Version, noch kein Konto: zuerst Verein und Administrator anlegen.
   if (await isFirstRunOpen()) redirect("/einrichten");
 

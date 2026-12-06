@@ -140,7 +140,7 @@ test.describe("App-Ansicht", () => {
     expect(await cachedPaths(page)).toEqual(["/offline.html"]);
   });
 
-  test("Farbe der Statusleiste: Anmeldebühne fest nachtblau, in der Anwendung nach dem gewählten Design", async ({
+  test("Farbe der Statusleiste: Anmeldeseiten fest dunkel, in der Anwendung nach dem gewählten Design", async ({
     page,
   }) => {
     const themeColors = () =>
@@ -151,7 +151,7 @@ test.describe("App-Ansicht", () => {
             (meta) => `${meta.getAttribute("media") ?? "immer"}: ${meta.getAttribute("content")}`,
           ),
         );
-    const STAGE = ["immer: #0b1838"];
+    const STAGE = ["immer: #070b14"];
 
     // Die Bühne ist in Hell und Dunkel Nacht – eine feste Farbe, damit Uhrzeit und Akku darüber lesbar bleiben (helle Schrift).
     await page.goto("/anmelden");

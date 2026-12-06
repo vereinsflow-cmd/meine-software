@@ -132,7 +132,7 @@ test.describe("Produktions-Build", () => {
     expect(findings.errors, "Konsolenfehler").toEqual([]);
   });
 
-  test("Anmeldebühne (ohne Anmeldung): Karussell, Lichtstaub und Glas ohne Verstöße gegen die Sicherheitsrichtlinie, Skriptfehler und fehlgeschlagene Anfragen", async ({
+  test("Anmeldeseiten (ohne Anmeldung): Raum und Glas ohne Verstöße gegen die Sicherheitsrichtlinie, Skriptfehler und fehlgeschlagene Anfragen", async ({
     page,
   }) => {
     const findings = await watch(page);
@@ -144,9 +144,7 @@ test.describe("Produktions-Build", () => {
     ]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
-      await expect(page.locator('[data-slot="login-stage"][data-ready="true"]'), path).toHaveCount(
-        1,
-      );
+      await expect(page.locator('[data-slot="login-stage"]'), path).toHaveCount(1);
       await page.waitForLoadState("networkidle");
       await collectCsp(page, findings);
     }

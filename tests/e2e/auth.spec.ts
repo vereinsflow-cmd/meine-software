@@ -10,8 +10,6 @@ import {
   login,
   logout,
   open,
-  ringTurns,
-  stageState,
   waitForHydratedForm,
 } from "./helpers";
 
@@ -228,38 +226,21 @@ test.describe("Abmeldung wegen Inaktivität", () => {
 });
 
 /**
- * Wie lange auf das Stillstehen des Rings gewartet wird. Die Schleife rechnet je Bild höchstens 50 ms: Bei 6–10 Bildern je
- * Sekunde (gemessen in der CI, ohne Grafikkarte) laufen Auftritt (2,8 s) und Auslaufen in Zeitlupe – allein der Auftritt dauert
- * dort rund 9 s, nach ihm angehalten stand der Ring nach gut 3 s (am Mac gleich nach dem Laden angehalten: nach 3 s).
+ * Anmeldeseiten mit Schloss (`LoginStage`, Entwurf 10): dunkler Raum, Glasfläche mit dem echten LoginForm, Hauptknopf mit
+ * Schloss (`UnlockButton`). Dieselbe Glasfläche tragen Passwort vergessen, neues Passwort und der zweite Schritt (Code).
  */
-const STOPPED = { timeout: 20_000 };
-
-/**
- * Anmeldeseite als Kinobühne („3D-Fotokarussell“, `LoginStage`): Das Formular bleibt das echte LoginForm, der Ring dahinter ist
- * reine Schmuckszene – mit Knopf zum Anhalten (WCAG 2.2.2), Standbild bei „Bewegung reduzieren“, ohne Fallen für Tastatur
- * und Eingabe. Dieselbe Bühne tragen Passwort vergessen, neues Passwort und der zweite Schritt (Code).
- */
-test.describe("Anmeldeseite als Kinobühne", () => {
-  test("Formular zuerst: Szene schmückend und nicht fokussierbar, Tab-Reihenfolge Sprunglink → Logo → Bewegung → Formular", async ({
+test.describe("Anmeldeseite mit Schloss", () => {
+  test("Formular zuerst: Tab-Reihenfolge Sprunglink → Logo → Formular, weißer Fokussaum, Sprunglink führt ins Formular", async ({
     page,
   }) => {
     await open(page, "/anmelden");
-    const stage = page.locator('[data-slot="login-stage"]');
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Anmelden");
-    // Die Szene (Ring, 16 Plakate mit Spiegelbild, Licht) ist ausgeblendet und enthält nichts Bedienbares.
-    const scene = stage.locator(':scope > [aria-hidden="true"]').first();
-    await expect(scene.locator('[data-stage="panel"]')).toHaveCount(16);
-    await expect(scene.locator("img:not([alt=''])")).toHaveCount(0);
-    await expect(scene.locator("a, button, input, [tabindex]")).toHaveCount(0);
-    // Die große Zeile mit ihren Nachbildern und „Im Fokus“ sind ausgeblendet; vorgelesen wird der Satz einmal (sr-only).
-    await expect(page.locator('[aria-hidden="true"] [data-stage="swing"]')).toHaveCount(1);
-    await expect(page.locator('[aria-hidden="true"] [data-stage="ghost"]')).toHaveCount(3);
-    await expect(page.locator('[aria-hidden="true"] [data-stage="focus"]')).toHaveCount(8);
+    // Nur ein Bild auf der Seite (das Logo im Link mit Namen), keine Schmuckszene mehr.
+    await expect(page.locator('[data-slot="login-stage"] img')).toHaveCount(1);
 
     for (const target of [
       page.getByRole("link", { name: "Zum Inhalt springen" }),
       page.getByRole("link", { name: "VereinsFlow – Startseite" }),
-      page.getByRole("button", { name: "Bewegung anhalten" }),
       page.getByLabel("E-Mail-Adresse"),
       page.getByLabel("Passwort"),
       page.getByRole("button", { name: "Passwort: Anzeigen" }),
@@ -268,13 +249,16 @@ test.describe("Anmeldeseite als Kinobühne", () => {
       await page.keyboard.press("Tab");
       await expect(target).toBeFocused();
     }
-    // Sichtbarer Fokussaum auf „Anmelden“ (WCAG 2.4.7): Der Stil der Bühne ersetzt den Ring des Knopfes durch eine weiße Linie.
+    // Sichtbarer Fokussaum auf „Anmelden“ (WCAG 2.4.7): Der Stil der Seite ersetzt den Ring des Knopfes durch eine weiße Linie.
     const submit = page.getByRole("button", { name: "Anmelden" });
     expect(await submit.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
     await expect(submit).toHaveCSS("outline-style", "solid");
     await expect(submit).toHaveCSS("outline-width", "2px");
     await expect(submit).toHaveCSS("outline-color", "rgb(255, 255, 255)");
-    // Der Sprunglink führt direkt ins Formular.
+    // Weißer Knopf mit dunkler Schrift, Schloss zu
+    await expect(submit).toHaveCSS("background-color", "rgb(248, 250, 252)");
+    await expect(submit).toHaveAttribute("data-lock", "idle");
+    // Der Sprunglink führt direkt ins Formular (am Logo vorbei).
     await open(page, "/anmelden");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
@@ -282,115 +266,86 @@ test.describe("Anmeldeseite als Kinobühne", () => {
     await expect(page.getByLabel("E-Mail-Adresse")).toBeFocused();
   });
 
-  test("„Bewegung anhalten“ hält den Ring an, bleibt nach dem Neuladen gemerkt; „Bewegung fortsetzen“ dreht wieder", async ({
+  test("falsches Passwort: Schloss schüttelt sich und bleibt zu; richtiges: springt auf, Glanz, dann die Übersicht", async ({
     page,
   }) => {
-    test.setTimeout(90_000); // langsames Auslaufen ohne Grafikkarte, siehe STOPPED
     await open(page, "/anmelden");
-    expect((await stageState(page)).motion).toBe("running");
-    await expect.poll(() => ringTurns(page)).toBe(true);
+    const glass = page.locator('[data-stage="glass"]');
+    const submit = page.locator('button[type="submit"][data-lock]');
+    await page.getByLabel("E-Mail-Adresse").fill(USERS.helfer);
+    await page.getByLabel("Passwort").fill("falsch-falsch-falsch");
+    await submit.click();
+    await expect(glass.getByText("E-Mail-Adresse oder Passwort ist falsch.")).toBeVisible();
+    await expect(submit).toHaveAttribute("data-lock", "denied");
+    await expect(submit).toHaveText("Anmelden");
+    await expect(submit).toBeEnabled();
+    // Das Schütteln läuft am Schloss selbst (einmal, kein Dauerwackeln).
+    expect(
+      await submit
+        .locator("svg")
+        .evaluate((svg) =>
+          svg.getAnimations().map((animation) => (animation as CSSAnimation).animationName),
+        ),
+    ).toEqual([expect.stringMatching(/deny/)]);
 
-    // Links am Rand geklickt: Dort lag früher das Leuchten der (gekippten) Glasfläche über dem Knopf und schluckte den Klick.
-    await page
-      .getByRole("button", { name: "Bewegung anhalten" })
-      .click({ position: { x: 6, y: 18 } });
-    const resume = page.getByRole("button", { name: "Bewegung fortsetzen" });
-    await expect(resume).toBeVisible();
-    expect((await stageState(page)).motion).toBe("paused");
-    // Läuft in gut einer Sekunde aus und steht dann (bei wenigen Bildern je Sekunde später, siehe STOPPED).
-    await expect.poll(() => ringTurns(page), STOPPED).toBe(false);
-
-    await page.reload();
-    await expect(resume).toBeVisible();
-    expect((await stageState(page)).motion).toBe("paused");
-    expect(await ringTurns(page)).toBe(false);
-
-    await resume.click();
-    await expect(page.getByRole("button", { name: "Bewegung anhalten" })).toBeVisible();
-    expect((await stageState(page)).motion).toBe("running");
-    await expect.poll(() => ringTurns(page)).toBe(true);
+    // Die Übersicht antwortet hier 6 s verzögert: Solange bleibt die Anmeldeseite sicher stehen und lässt sich prüfen. Den
+    // Farbübergang des Knopfes schalten wir ab – ohne Grafikkarte zieht er sich, geprüft wird hier nur die Zielfarbe.
+    await page.route(/\/dashboard(\?|$)/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 6000));
+      await route.continue();
+    });
+    await page.addStyleTag({ content: "button[data-lock] { transition: none !important; }" });
+    await page.getByLabel("Passwort").fill(DEMO_PASSWORD);
+    await submit.click();
+    // Offen: Knopf mint mit „Entsperrt“, gesperrt; die Glasfläche leuchtet und der Glanz zieht drüber – erst danach die Übersicht.
+    await expect(submit).toHaveAttribute("data-lock", "open");
+    await expect(submit).toHaveText("Entsperrt");
+    await expect(submit).toBeDisabled();
+    await expect(submit).toHaveCSS("background-color", "rgb(110, 231, 183)");
+    await expect(page.getByRole("status").filter({ hasText: "Angemeldet." })).toBeAttached();
+    expect(await page.url()).toMatch(/\/anmelden$/);
+    expect(
+      await glass.evaluate(
+        (element) =>
+          element.getAnimations({ subtree: false }).length +
+          (getComputedStyle(element, "::after").animationName === "none" ? 0 : 1),
+      ),
+    ).toBeGreaterThan(0);
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 
-  test("„Bewegung reduzieren“: fertiges Standbild ohne Auftritt und ohne Schleife, kein Knopf zum Anhalten", async ({
+  test("„Bewegung reduzieren“: kein Wackeln, Schütteln oder Glanz – nur der Farbwechsel, dann sofort weiter", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "/anmelden");
-    expect((await stageState(page)).motion).toBe("reduced");
-    await expect(page.getByRole("button", { name: /^Bewegung/ })).toBeHidden();
-    // Das Standbild zeichnet allein das CSS: keine Werte der Schleife am Ring, Szene sofort ganz sichtbar, Dart vorn.
-    await expect(page.locator('[data-stage="ring"]')).not.toHaveAttribute("style", /.+/);
-    await expect(page.locator('[data-stage="entrance"]')).toHaveCSS("opacity", "1");
-    await expect(page.locator('[data-stage="glow"][data-still="true"]')).toHaveCSS(
-      "opacity",
-      "0.9",
-    );
-    await expect(page.locator('[data-stage="focus"][data-state="active"]')).toHaveText("04Dart");
-    expect(await ringTurns(page)).toBe(false);
-    // Ziehen dreht nichts.
-    await page.mouse.move(250, 400);
-    await page.mouse.down();
-    await page.mouse.move(450, 400, { steps: 8 });
-    await page.mouse.up();
-    expect(await ringTurns(page)).toBe(false);
-    // Das Formular funktioniert wie immer.
-    await page.getByLabel("E-Mail-Adresse").fill(USERS.admin);
-    await page.getByLabel("Passwort").fill(process.env.SEED_PASSWORD ?? "Vereinsflow-Demo-2026!");
-    await page.getByRole("button", { name: "Anmelden" }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    // Bewegung = CSS-Animationen im Rahmen (Farbübergänge an Feldern und Knopf bleiben erlaubt)
+    const moving = () =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (animation) =>
+                animation instanceof CSSAnimation &&
+                document
+                  .querySelector('[data-slot="login-stage"]')!
+                  .contains((animation.effect as KeyframeEffect).target),
+            ).length,
+      );
+    expect(await moving()).toBe(0);
+    const submit = page.locator('button[type="submit"][data-lock]');
+    await page.getByLabel("E-Mail-Adresse").fill(USERS.helfer);
+    await page.getByLabel("Passwort").fill("falsch-falsch-falsch");
+    await submit.click();
+    await expect(submit).toHaveAttribute("data-lock", "denied");
+    expect(await moving()).toBe(0);
+    await page.getByLabel("Passwort").fill(DEMO_PASSWORD);
+    await submit.click();
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 
-  test("Ziehen dreht den Ring 1 : 1 mit, ohne Fokus oder Eingabe im Formular zu stören; Ziehen im Feld dreht nicht", async ({
-    page,
-  }) => {
-    test.setTimeout(90_000); // langsames Auslaufen ohne Grafikkarte, siehe STOPPED
-    await open(page, "/anmelden");
-    // Angehalten, damit nur das Ziehen dreht.
-    await page.getByRole("button", { name: "Bewegung anhalten" }).click();
-    await expect.poll(() => ringTurns(page), STOPPED).toBe(false);
-    const email = page.getByLabel("E-Mail-Adresse");
-    await email.fill("niemand@example.org");
-    await email.focus();
-
-    const before = (await stageState(page)).ring;
-    await page.mouse.move(250, 420);
-    await page.mouse.down();
-    await page.mouse.move(470, 420, { steps: 12 });
-    expect((await stageState(page)).ring).not.toBe(before);
-    await page.mouse.up();
-    await expect(email).toBeFocused();
-    await expect(email).toHaveValue("niemand@example.org");
-    expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
-    await expect.poll(() => ringTurns(page), STOPPED).toBe(false);
-
-    // Text im Feld markieren (Ziehen im Formular) dreht nichts.
-    const still = (await stageState(page)).ring;
-    const box = (await email.boundingBox())!;
-    await page.mouse.move(box.x + 12, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width - 12, box.y + box.height / 2, { steps: 8 });
-    await page.mouse.up();
-    expect((await stageState(page)).ring).toBe(still);
-    await page.keyboard.type("x");
-    await expect(email).toHaveValue("x"); // der markierte Text wurde ersetzt
-  });
-
-  test("verborgener Tab: die Schleife ruht", async ({ page }) => {
-    await open(page, "/anmelden");
-    await expect.poll(() => ringTurns(page)).toBe(true);
-    await page.evaluate(() => {
-      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    expect(await ringTurns(page)).toBe(false);
-    await page.evaluate(() => {
-      Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await expect.poll(() => ringTurns(page)).toBe(true);
-  });
-
-  test("angemeldete Personen sehen die Bühne nicht, sondern landen am sicheren Rücksprungziel", async ({
+  test("angemeldete Personen sehen die Anmeldung nicht, sondern landen am sicheren Rücksprungziel", async ({
     page,
   }) => {
     await login(page, USERS.helfer);
@@ -420,24 +375,28 @@ test.describe("Anmeldeseite als Kinobühne", () => {
     );
   });
 
-  test("Passwort vergessen und zurück: dieselbe Bühne dreht weiter, die Seite lädt nicht neu", async ({
+  test("Passwort vergessen und zurück: derselbe Rahmen bleibt stehen, die Seite lädt nicht neu", async ({
     page,
   }) => {
     await open(page, "/anmelden");
-    await page.evaluate(() => ((window as unknown as { __buehne: number }).__buehne = 1));
+    await page.evaluate(() => ((window as unknown as { __rahmen: number }).__rahmen = 1));
     await page.getByRole("link", { name: "Passwort vergessen?" }).click();
     await expect(page).toHaveURL(/\/passwort-vergessen$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Passwort vergessen");
-    expect(await page.evaluate(() => (window as unknown as { __buehne?: number }).__buehne)).toBe(
+    expect(await page.evaluate(() => (window as unknown as { __rahmen?: number }).__rahmen)).toBe(
       1,
     );
-    expect(await ringTurns(page)).toBe(true);
+    // Auch hier der weiße Hauptknopf (ohne Schloss)
+    await expect(page.getByRole("button", { name: "Link anfordern" })).toHaveCSS(
+      "background-color",
+      "rgb(248, 250, 252)",
+    );
     await page.getByRole("link", { name: "Zurück zur Anmeldung" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Anmelden");
-    expect(await page.evaluate(() => (window as unknown as { __buehne?: number }).__buehne)).toBe(
+    expect(await page.evaluate(() => (window as unknown as { __rahmen?: number }).__rahmen)).toBe(
       1,
     );
-    // Neues Passwort mit ungültigem Link: ebenfalls auf der Bühne
+    // Neues Passwort mit ungültigem Link: ebenfalls im Rahmen
     await page.goto("/passwort-zuruecksetzen?token=ungueltig-ungueltig");
     await expect(page.locator('[data-slot="login-stage"]')).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -445,15 +404,8 @@ test.describe("Anmeldeseite als Kinobühne", () => {
     );
   });
 
-  test("Fotos nur in passender Größe und je einmal; keine Verstöße gegen die Sicherheitsrichtlinie, keine Konsolenfehler", async ({
-    page,
-  }) => {
-    const photos = new Set<string>();
+  test("keine Verstöße gegen die Sicherheitsrichtlinie, keine Konsolenfehler", async ({ page }) => {
     const errors: string[] = [];
-    page.on("request", (request) => {
-      const match = /\/bilder\/abteilungen\/([a-z]+-\d+)\.webp$/.exec(request.url());
-      if (match) photos.add(match[1]);
-    });
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
@@ -465,24 +417,10 @@ test.describe("Anmeldeseite als Kinobühne", () => {
       });
     });
     await open(page, "/anmelden");
-    await page.waitForTimeout(3000); // Auftritt ganz
-    await page.mouse.move(250, 420);
-    await page.mouse.down();
-    await page.mouse.move(450, 420, { steps: 8 });
-    await page.mouse.up();
-    // 1280 px bei einfacher Pixeldichte: Fotos werden ≈ 486 px breit gezeichnet → die 800er Fassung, acht Fotos für 16 Plakate
-    expect([...photos].sort()).toEqual(
-      [
-        "badminton",
-        "basketball",
-        "dart",
-        "fussball",
-        "handball",
-        "tennis",
-        "tischtennis",
-        "volleyball",
-      ].map((sport) => `${sport}-800`),
-    );
+    await page.getByLabel("E-Mail-Adresse").fill(USERS.helfer);
+    await page.getByLabel("Passwort").fill(DEMO_PASSWORD);
+    await page.getByRole("button", { name: "Anmelden" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
     expect(
       await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []),
     ).toEqual([]);
