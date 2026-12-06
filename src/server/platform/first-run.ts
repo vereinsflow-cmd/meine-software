@@ -1,8 +1,8 @@
 import "server-only";
 import { todayCalendarDate } from "@/lib/dates";
 import { TERMS_VERSION } from "@/lib/legal";
-import { getPasswordIssues } from "@/lib/password-policy";
 import { recordSystemAudit } from "@/server/audit/audit";
+import { getNewPasswordIssues } from "@/server/auth/breached-passwords";
 import { hashPassword } from "@/server/auth/password";
 import { normalizeEmail, type ClientMeta } from "@/server/auth/service";
 import { prisma } from "@/server/db/client";
@@ -56,7 +56,7 @@ export async function completeFirstRun(
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
   const clubName = input.clubName.trim();
-  const issues = getPasswordIssues(input.password, { email, firstName, lastName });
+  const issues = await getNewPasswordIssues(input.password, { email, firstName, lastName });
   if (issues.length > 0) throw validationFailed({ password: issues });
 
   const passwordHash = await hashPassword(input.password);

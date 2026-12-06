@@ -120,6 +120,13 @@ zusammengesetzte Fremdschlüssel). **Getestet** in jedem Fachbereich mit zwei Ve
 
 - **Passwörter:** Argon2id (19 MiB, 2 Durchläufe – Mindestprofil der OWASP-Empfehlung), Länge 10–128, keine häufigen oder
   einfachen Folgen, kein Name oder E-Mail-Teil im Passwort. Es gibt keine Passwort-Hinweise oder -Fragen.
+- **Bekannte Datenlecks:** Jedes neue Passwort (Einladung annehmen, Passwort zurücksetzen oder ändern, Ersteinrichtung) wird gegen
+  „Pwned Passwords“ von Have I Been Pwned geprüft und abgelehnt, wenn es dort vorkommt (`src/server/auth/breached-passwords.ts`).
+  k-Anonymität: Der Server schickt nur die ersten 5 Zeichen des SHA-1-Hashs, mit Auffüllung der Antwort (`Add-Padding`);
+  verglichen wird auf dem Server – Passwort, vollständiger Hash, E-Mail und IP der Person verlassen ihn nicht. Geprüft wird nur,
+  wenn die übrigen Regeln erfüllt sind. Ist der Dienst gestört (Zeitlimit 3 s), gilt das Passwort ohne diese Prüfung und das
+  Protokoll bekommt eine Warnung (ohne Passwort und Hash) – ein fremder Dienst soll niemanden aussperren.
+  `PASSWORD_BREACH_CHECK=false` schaltet die Prüfung ab; Tests tun das und arbeiten mit einer Attrappe.
 - **Keine Konto-Aufzählung:** Unbekannte E-Mail und falsches Passwort liefern dieselbe Meldung und – über einen Blind-Hash – die
   gleiche Antwortzeit. „Passwort vergessen“ antwortet immer gleich.
 - **Sperren:** 8 Fehlversuche je Konto und 30 je IP in 15 Minuten führen zu einer Wartezeit (Rate-Limit in der Datenbank).
