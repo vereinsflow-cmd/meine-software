@@ -118,6 +118,16 @@ export default function PrivacyPolicyPage() {
           ausgetretener Mitglieder werden nach [Aufbewahrungsfrist] gelöscht bzw. anonymisiert,
           soweit keine gesetzlichen Aufbewahrungspflichten entgegenstehen.
         </p>
+        <p>
+          <strong>Datensicherungen:</strong> Zum Schutz vor Datenverlust erstellt der Betreiber der
+          Plattform jede Nacht eine verschlüsselte Sicherung der Datenbank und der hochgeladenen
+          Dateien. Sie wird auf dem Server 14 Tage und als zusätzliche, ebenfalls verschlüsselte
+          Kopie außerhalb des Servers 30 Tage aufbewahrt und danach automatisch gelöscht. Gelöschte
+          oder geänderte Daten sind deshalb noch bis zu 30 Tage in diesen Sicherungen enthalten. Die
+          Sicherungen werden ausschließlich genutzt, um Daten nach einem Fehler oder Ausfall
+          wiederherzustellen; wird eine Sicherung eingespielt, werden die seitdem ausgeführten
+          Löschungen erneut vorgenommen.
+        </p>
       </section>
 
       <section className="space-y-2">
