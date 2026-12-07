@@ -1,8 +1,9 @@
 import { formatDateTime } from "@/lib/dates";
-import type { MailMessage } from "./index";
+import type { MailInlineImage, MailMessage } from "./index";
 
 /**
- * E-Mail-Vorlagen (Text + einfaches HTML). Dynamische Werte werden für HTML immer maskiert.
+ * E-Mail-Vorlagen (Text + HTML). Dynamische Werte werden für HTML immer maskiert.
+ * `render` ist das schlichte Layout; `renderBranded` das gestaltete mit Logo (bisher nur „Passwort vergessen“).
  */
 const escapeHtml = (value: string) =>
   value
@@ -48,6 +49,97 @@ ${
   return { to, subject, text, html };
 }
 
+/** Kopf der Mails im Stil der Anmeldeseite: dunkler Raum mit Licht, weißes Logo (`scripts/build-mail-header.mjs`). */
+const MAIL_HEADER: MailInlineImage = {
+  cid: "kopf@vereins-flow.app",
+  filename: "vereinsflow.png",
+  publicPath: "brand/mail-kopf.png",
+};
+
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+interface BrandedLayout {
+  /** Vorschauzeile im Posteingang (im Text der Mail unsichtbar). */
+  preheader: string;
+  /** Kleine Zeile in Versalien über der Überschrift, wie auf der Anmeldeseite. */
+  eyebrow: string;
+  title: string;
+  paragraphs: string[];
+  /** Ersatz für `paragraphs` im reinen Text, wo es keinen Knopf gibt. */
+  textParagraphs?: string[];
+  action: { label: string; url: string };
+  /** Kleine Zeile unter dem Knopf, z. B. die Gültigkeit des Links. */
+  note?: string;
+  /** Hervorgehobener Kasten, z. B. „Du warst das nicht?“. */
+  hint?: { lead: string; text: string };
+}
+
+/**
+ * Gestaltete Mail (Entwurf A „Schloss“, 07.12.2026): dunkler Kopf mit Logo, helle Karte, ein blauer Knopf.
+ * Aufbau mit Tabellen und Stilangaben direkt an den Elementen, weil viele Mailprogramme kein CSS im Kopf lesen;
+ * die einzige Regel im Kopf macht den Knopf am Handy breit. Impressum und Datenschutz zeigen auf dieselbe Adresse wie der Link.
+ */
+function renderBranded(subject: string, to: string, layout: BrandedLayout): MailMessage {
+  const footer = "Diese E-Mail wurde automatisch verschickt. Bitte nicht darauf antworten.";
+  const text = [
+    layout.title,
+    "",
+    ...(layout.textParagraphs ?? layout.paragraphs),
+    "",
+    layout.action.url,
+    ...(layout.note ? ["", layout.note] : []),
+    ...(layout.hint ? ["", `${layout.hint.lead} ${layout.hint.text}`] : []),
+    "",
+    "--",
+    "VereinsFlow – Vereinsverwaltung",
+    footer,
+  ].join("\n");
+
+  const origin = new URL(layout.action.url).origin;
+  const url = escapeHtml(layout.action.url);
+  const html = `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+<title>${escapeHtml(subject)}</title>
+<style>@media (max-width:480px){.px{padding-left:22px!important;padding-right:22px!important}.outer{padding:12px 10px!important}.btn{width:100%!important}.btn td{display:block!important}.btn a{display:block!important;text-align:center}h1{font-size:24px!important}}</style>
+</head>
+<body style="margin:0;padding:0;background:#eef1f6;">
+<div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(layout.preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;"><tr><td class="outer" align="center" style="padding:32px 16px;">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;overflow:hidden;border-collapse:separate;font-family:${FONT};">
+<tr><td bgcolor="#070b14" align="center" style="background:#070b14;"><img src="cid:${MAIL_HEADER.cid}" width="560" alt="VereinsFlow" style="display:block;width:100%;max-width:560px;height:auto;border:0;color:#ffffff;font-family:${FONT};font-size:24px;font-weight:700;"></td></tr>
+<tr><td class="px" style="padding:30px 32px 0;">
+<p style="margin:0 0 10px;font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#0b7a57;">${escapeHtml(layout.eyebrow)}</p>
+<h1 style="margin:0 0 14px;font-size:26px;line-height:1.25;font-weight:700;color:#0f172a;">${escapeHtml(layout.title)}</h1>
+${layout.paragraphs.map((p) => `<p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#334155;">${escapeHtml(p)}</p>`).join("\n")}
+<table role="presentation" class="btn" cellpadding="0" cellspacing="0"><tr><td bgcolor="#0555b7" style="border-radius:12px;background:#0555b7;">
+<a href="${url}" style="display:inline-block;padding:15px 28px;font-size:16px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">${escapeHtml(layout.action.label)}</a>
+</td></tr></table>
+${layout.note ? `<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#64748b;">${escapeHtml(layout.note)}</p>` : ""}
+</td></tr>
+${
+  layout.hint
+    ? `<tr><td class="px" style="padding:24px 32px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:#f4f7fb;border-left:3px solid #10a877;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.5;color:#334155;">
+<strong style="color:#0f172a;">${escapeHtml(layout.hint.lead)}</strong> ${escapeHtml(layout.hint.text)}
+</td></tr></table>
+</td></tr>`
+    : ""
+}
+<tr><td class="px" style="padding:24px 32px 30px;">
+<p style="margin:0;font-size:13px;line-height:1.5;color:#64748b;">Der Knopf funktioniert nicht? Kopiere diesen Link in deinen Browser:<br><a href="${url}" style="color:#0555b7;word-break:break-all;">${url}</a></p>
+</td></tr>
+</table>
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;font-family:${FONT};"><tr><td align="center" style="padding:20px 16px 8px;font-size:12px;line-height:1.6;color:#576579;">
+VereinsFlow – Vereinsverwaltung<br>${escapeHtml(footer)}<br>
+<a href="${escapeHtml(origin)}/impressum" style="color:#576579;">Impressum</a> &nbsp;·&nbsp; <a href="${escapeHtml(origin)}/datenschutzerklaerung" style="color:#576579;">Datenschutz</a>
+</td></tr></table>
+</td></tr></table>
+</body></html>`;
+
+  return { to, subject, text, html, inlineImages: [MAIL_HEADER] };
+}
+
 export function invitationEmail(input: {
   to: string;
   clubName: string;
@@ -74,15 +166,22 @@ export function passwordResetEmail(input: {
   url: string;
   validMinutes: number;
 }): MailMessage {
-  return render("Passwort zurücksetzen", input.to, {
-    title: "Passwort zurücksetzen",
+  return renderBranded("Passwort zurücksetzen", input.to, {
+    preheader: `Lege mit dem Link ein neues Passwort fest. Er gilt ${input.validMinutes} Minuten.`,
+    eyebrow: "Zugang wiederherstellen",
+    title: "Neues Passwort festlegen",
     paragraphs: [
-      "Für dein VereinsFlow-Konto wurde das Zurücksetzen des Passworts angefordert.",
-      `Der Link ist ${input.validMinutes} Minuten gültig und kann nur einmal verwendet werden.`,
+      "Für dein VereinsFlow-Konto wurde ein neues Passwort angefordert. Über den Knopf legst du es fest.",
+    ],
+    textParagraphs: [
+      "Für dein VereinsFlow-Konto wurde ein neues Passwort angefordert. Über diesen Link legst du es fest:",
     ],
     action: { label: "Neues Passwort festlegen", url: input.url },
-    footer:
-      "Wenn du das nicht angefordert hast, ignoriere diese E-Mail – dein Passwort bleibt unverändert.",
+    note: `Der Link ist ${input.validMinutes} Minuten gültig und funktioniert nur einmal.`,
+    hint: {
+      lead: "Du warst das nicht?",
+      text: "Dann ignoriere diese E-Mail. Dein Passwort bleibt unverändert.",
+    },
   });
 }
 

@@ -1,16 +1,28 @@
 import "server-only";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import nodemailer, { type Transporter } from "nodemailer";
 import { after } from "next/server";
 import { env } from "@/server/env";
 
+/**
+ * Bild, das als Anhang mitgeschickt und im HTML über `cid:` angezeigt wird (z. B. der Kopf mit dem Logo).
+ * Eingebettet statt aus dem Netz geladen: So erscheint es auch, wenn ein Mailprogramm Bilder aus dem Internet blockiert.
+ */
+export interface MailInlineImage {
+  cid: string;
+  filename: string;
+  /** Pfad einer PNG-Datei unterhalb von `public/` (liegt im Docker-Image unter `/app/public`). */
+  publicPath: string;
+}
+
 export interface MailMessage {
   to: string;
   subject: string;
   text: string;
   html?: string;
+  inlineImages?: MailInlineImage[];
 }
 
 let transporter: Transporter | undefined;
@@ -72,9 +84,33 @@ export async function sendMail(message: MailMessage): Promise<void> {
         subject: message.subject,
         text: message.text,
         html: message.html,
+        attachments: await inlineAttachments(message.inlineImages),
       });
       return;
   }
+}
+
+/**
+ * Liest eingebettete Bilder aus `public/`. Fehlt eine Datei, geht die Mail trotzdem raus –
+ * dann steht an der Stelle der Alternativtext. Eine Mail wie „Passwort vergessen“ darf an einem Bild nicht scheitern.
+ */
+async function inlineAttachments(images: MailInlineImage[] | undefined) {
+  const attachments = [];
+  for (const image of images ?? []) {
+    try {
+      const content = await readFile(path.join(process.cwd(), "public", image.publicPath));
+      attachments.push({
+        filename: image.filename,
+        content,
+        cid: image.cid,
+        contentType: "image/png",
+        contentDisposition: "inline" as const,
+      });
+    } catch {
+      console.error(`[mail] Bild fehlt: ${image.publicPath}`);
+    }
+  }
+  return attachments;
 }
 
 /**
