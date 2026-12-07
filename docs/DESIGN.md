@@ -612,12 +612,22 @@ gestellt).
   Versalien in Mint („Willkommen zurück“, „Schritt 2 von 2“, „Zugang wiederherstellen“), die Überschrift der Seite (`h1`),
   Beschreibung, Formular und ein Hinweis unter einer Trennlinie. Unter dem Glas Impressum, Datenschutz, „Konto löschen“.
   Felder dunkel (`rgb(5 8 16 / 55 %)`, Rand Weiß 50 %, 50 px hoch), Hauptknopf weiß mit dunkler Schrift (54 px).
-- **Das Schloss** (`data-lock` am Knopf „Anmelden“ bzw. „Bestätigen“): `idle` zu → `checking` wackelt, solange der Server
-  prüft („Wird geprüft …“) → `open`: Der Bügel springt federnd auf (0,45 s), der Knopf wird mint mit „Entsperrt“, die
-  Glasfläche wächst auf 102 %, bekommt einen mintgrünen Rand und Schein, ein Glanz zieht einmal schräg darüber (1 s). Nach
-  0,7 s lädt der Browser das Ziel als ganze Seite (der Glanz läuft beim Laden weiter). Bei falschen Angaben `denied`: Das
-  Schloss schüttelt sich einmal (bei jedem Fehlversuch neu) und bleibt zu, die Fehlermeldung steht wie gewohnt über den
-  Feldern. Die übrigen Hauptknöpfe („Link anfordern“, „Passwort speichern“) sind gleich gestaltet, aber ohne Schloss.
+- **Das Schloss** (`data-lock` am Knopf „Anmelden“ bzw. „Bestätigen“): `idle` zu → `checking` („Wird geprüft …“); dauert
+  die Prüfung länger als 0,25 s, wackelt das Schloss → `open`: Der Bügel hebt sich aus dem Schloss und schwenkt dann auf, mit
+  sanftem Nachfedern (0,75 s; das Schloss-Bild schneidet nicht ab, der offene Bügel ragt oben darüber hinaus). Der Knopf wird
+  in 0,5 s mint mit „Entsperrt“, der Rahmen um die Glasfläche wächst auf 102 % und blendet einen mintgrünen Rand und Schein
+  ein (0,9 bzw. 0,8 s), ein Glanz zieht einmal schräg über das Glas (ab 0,15 s, 1 s lang). Nach 1,2 s lädt der Browser das
+  Ziel als ganze Seite – dann ist alles fertig. Bei falschen Angaben `denied`: Das Schloss schüttelt sich einmal (bei jedem
+  Fehlversuch neu) und bleibt zu, die Fehlermeldung steht wie gewohnt über den Feldern. Die übrigen Hauptknöpfe („Link
+  anfordern“, „Passwort speichern“) sind gleich gestaltet, aber ohne Schloss.
+- **Flüssig** (seit 07.12.2026; Luis: „fühlt sich etwas unflüssig an, vielleicht weil er zu schnell ist“, dazu war der offene
+  Bügel oben abgeschnitten): Bewegt werden nur `transform` und `opacity`, dazu die Farbe des Knopfes. Leuchten und Vergrößern
+  sitzen auf dem Rahmen (`.frame`), nicht auf der Glasfläche – deren Weichzeichner müsste sonst in jedem Bild neu gemalt
+  werden; der Schein ist fertig gemalt und wird nur eingeblendet, der Glanz zieht per `transform`. Das Wackeln ist eine
+  Web-Animation in `unlock-button.tsx`, keine CSS-Animation: Kommt die Antwort mitten in einer Schwingung, schwingt das
+  Schloss bis zur Ruhelage aus, statt gerade zu springen. Bis dahin sprang der Bügel in 0,45 s mit starkem Überschwingen auf,
+  nach 0,7 s schnitt der Seitenwechsel den Glanz ab, und das Wackeln endete mit einem Ruck. Vergleich als Video:
+  `~/VereinsFlow-Medien/anmeldefenster-videos/12-schloss-fluessiger-vorher-nachher.mp4`.
 - **Erfolg ohne Weiterleitung vom Server:** `loginAction` und `verifySecondFactorAction` geben bei Erfolg
   `{ redirectTo }` zurück (mit `safeRedirectPath` geprüft) statt `redirect()` – sonst wechselte die Seite, bevor das
   Schloss aufgeht. Weil das Setzen des Sitzungs-Cookies die aktuelle Seite im selben Request neu darstellen lässt, leiten
