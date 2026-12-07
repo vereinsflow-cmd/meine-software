@@ -215,7 +215,7 @@ export default async function AccountDeletionPage() {
           </li>
           <li>
             <strong>Datensicherungen:</strong> Kopien in den Sicherungen des Betreibers verschwinden
-            erst, wenn die jeweilige Sicherung abläuft.
+            erst, wenn die jeweilige Sicherung abläuft – spätestens nach 30 Tagen.
           </li>
         </ul>
       </section>
