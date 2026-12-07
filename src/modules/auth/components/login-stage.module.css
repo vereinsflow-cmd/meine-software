@@ -5,7 +5,11 @@
  * dunkles Glas gestellt. Eigene Regeln stehen ohne Ebene und schlagen damit gezielt die Tailwind-Klassen der Bausteine.
  *
  * Der Raum ist in Hell und Dunkel derselbe (dunkel), deshalb `color-scheme: dark` und feste Farben. Bewegt werden nur
- * `transform`, `opacity`, Farbe und Schatten; alles Bewegte entfällt bei „Bewegung reduzieren“.
+ * `transform`, `opacity` und die Farbe des Knopfes; alles Bewegte entfällt bei „Bewegung reduzieren“.
+ *
+ * Flüssig beim Aufspringen (07.12.2026, Luis: „fühlt sich etwas unflüssig an, vielleicht weil er zu schnell ist“): Leuchten und
+ * Vergrößern liegen auf dem Rahmen um die Glasfläche, nicht auf ihr selbst – die weichgezeichnete Fläche müsste sonst in jedem
+ * Bild neu gemalt werden. Das Leuchten blendet nur über `opacity` ein, der Glanz zieht per `transform`.
  */
 
 .stage {
@@ -17,8 +21,6 @@
   --link: #a5c4ff;
   --error: oklch(0.82 0.11 22);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Federnd über das Ziel hinaus und zurück – der Bügel des Schlosses „springt“ auf */
-  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
 
   position: relative;
   isolation: isolate;
@@ -54,30 +56,53 @@
   justify-content: center;
 }
 
+/* Rahmen um die Glasfläche: wird beim Aufspringen etwas größer und leuchtet grün (siehe Kopf der Datei) */
+.frame {
+  position: relative;
+  width: min(100%, 25.625rem);
+  margin-block: auto;
+  border-radius: 26px;
+  transition: transform 900ms var(--ease-out);
+}
+/* Grüner Rand und grünes Licht, fertig gemalt und nur ein- statt hochgeblendet */
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(110 231 183 / 0.55),
+    0 0 0 1px rgb(110 231 183 / 0.35),
+    0 30px 90px -20px rgb(16 168 119 / 0.6);
+  opacity: 0;
+  transition: opacity 800ms var(--ease-out);
+  pointer-events: none;
+}
+.frame:has([data-lock="open"]) {
+  transform: scale(1.02);
+}
+.frame:has([data-lock="open"])::after {
+  opacity: 1;
+}
+
 .glass {
   position: relative;
   overflow: hidden;
-  width: min(100%, 25.625rem);
-  margin-block: auto;
   padding: 2.375rem;
   border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 26px;
+  border-radius: inherit;
   background: rgb(255 255 255 / 0.06);
   box-shadow: 0 30px 80px -24px rgb(0 0 0 / 0.7);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  transition:
-    transform 600ms var(--ease-out),
-    box-shadow 600ms var(--ease-out),
-    border-color 600ms var(--ease-out);
 }
-/* Glanz, der beim Aufspringen einmal schräg über die Glasfläche zieht */
+/* Glanz, der beim Aufspringen einmal schräg über die Glasfläche zieht (kurz nach dem Bügel, fertig vor dem Seitenwechsel) */
 .glass::after {
   content: "";
   position: absolute;
   top: -20%;
   bottom: -20%;
-  left: -60%;
+  left: 0;
   width: 38%;
   background: linear-gradient(
     100deg,
@@ -85,19 +110,12 @@
     rgb(255 255 255 / 0.3),
     rgb(255 255 255 / 0)
   );
-  transform: skewX(-18deg);
+  transform: translateX(-160%) skewX(-18deg);
   opacity: 0;
   pointer-events: none;
 }
-.glass:has([data-lock="open"]) {
-  border-color: rgb(110 231 183 / 0.55);
-  transform: scale(1.02);
-  box-shadow:
-    0 0 0 1px rgb(110 231 183 / 0.35),
-    0 30px 90px -20px rgb(16 168 119 / 0.6);
-}
 .glass:has([data-lock="open"])::after {
-  animation: sheen 1s ease-out forwards;
+  animation: sheen 1000ms cubic-bezier(0.45, 0, 0.25, 1) 150ms both;
 }
 
 .logo {
@@ -212,7 +230,7 @@
   font-size: 1rem;
   font-weight: 600;
   transition:
-    background-color 350ms ease,
+    background-color 500ms var(--ease-out),
     transform 120ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -267,21 +285,22 @@
   width: 1.375rem;
   height: 1.375rem;
   transform-origin: 50% 60%;
+  /* Der offene Bügel ragt oben über das Bild hinaus – nicht abschneiden */
+  overflow: visible;
 }
 .shackle {
   transform-box: view-box;
   /* Drehpunkt am rechten Bein des Bügels: Das linke Bein hebt sich heraus */
   transform-origin: 17px 11px;
-  transition: transform 450ms var(--ease-spring);
 }
-[data-lock="checking"] .lock {
-  animation: wiggle 800ms ease-in-out infinite;
-}
+/* Das Wackeln während der Prüfung steuert unlock-button.tsx: Es setzt erst bei spürbarer Wartezeit ein und schwingt aus, statt
+   beim Aufspringen zurückzuspringen. */
 [data-lock="denied"] .lock {
   animation: deny 450ms ease-in-out;
 }
 [data-lock="open"] .shackle {
   transform: translateY(-3px) rotate(28deg);
+  animation: shackle-open 750ms both;
 }
 
 .cardFoot {
@@ -321,27 +340,33 @@
   outline-offset: 3px;
 }
 
+/* Der Glanz ist 38 % so breit wie die Glasfläche: −160 % bis 345 % seiner Breite führen ganz von links nach ganz rechts */
 @keyframes sheen {
   0% {
-    left: -60%;
+    transform: translateX(-160%) skewX(-18deg);
+    opacity: 0;
+  }
+  15%,
+  85% {
     opacity: 1;
   }
   100% {
-    left: 130%;
-    opacity: 1;
+    transform: translateX(345%) skewX(-18deg);
+    opacity: 0;
   }
 }
-@keyframes wiggle {
-  0%,
-  50%,
+/* Erst hebt sich der Bügel aus dem Schloss, dann schwenkt er auf und federt sanft nach */
+@keyframes shackle-open {
+  0% {
+    transform: translateY(0) rotate(0);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  30% {
+    transform: translateY(-3px) rotate(0);
+    animation-timing-function: cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
   100% {
-    transform: rotate(0);
-  }
-  12.5% {
-    transform: rotate(-12deg);
-  }
-  37.5% {
-    transform: rotate(12deg);
+    transform: translateY(-3px) rotate(28deg);
   }
 }
 @keyframes deny {
@@ -361,9 +386,11 @@
 
 /* Handy: etwas weniger Innenabstand, damit „Anmelden“ auch auf 360 × 640 im ersten Bild steht */
 @media (max-width: 30rem) {
+  .frame {
+    border-radius: 22px;
+  }
   .glass {
     padding: 1.625rem 1.375rem 1.5rem;
-    border-radius: 22px;
   }
   .logo {
     margin-bottom: 1.125rem;
@@ -384,15 +411,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .glass:has([data-lock="open"])::after,
-  [data-lock="checking"] .lock,
-  [data-lock="denied"] .lock {
+  [data-lock="denied"] .lock,
+  [data-lock="open"] .shackle {
     animation: none;
   }
-  .glass,
-  .shackle {
+  .frame {
     transition: none;
   }
-  .glass:has([data-lock="open"]) {
+  .frame:has([data-lock="open"]) {
     transform: none;
   }
 }

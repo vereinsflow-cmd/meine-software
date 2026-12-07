@@ -7,9 +7,9 @@ import styles from "./login-stage.module.css";
  * früheren Kinobühne ist entfallen): dunkler Raum mit zwei weichen Lichtern in Grün und Blau, in der Mitte eine Glasfläche mit
  * Logo und dem Formular der Seite (`children`, gebaut mit `StageCard`), darunter Impressum, Datenschutz und „Konto löschen“.
  *
- * Der Hauptknopf trägt ein Schloss (`UnlockButton`): Es wackelt, solange der Server prüft, springt bei Erfolg auf (der Knopf wird
- * mint, ein Glanz zieht über die Glasfläche) und schüttelt sich bei einem Fehler. Die Glasfläche reagiert darauf per
- * `:has([data-lock="open"])` – dieser Rahmen braucht dafür kein Skript.
+ * Der Hauptknopf trägt ein Schloss (`UnlockButton`): Es wackelt, wenn der Server spürbar lange prüft, springt bei Erfolg auf
+ * (der Knopf wird mint, die Glasfläche leuchtet, ein Glanz zieht darüber) und schüttelt sich bei einem Fehler. Glasfläche und
+ * Rahmen reagieren darauf per `:has([data-lock="open"])` – dieser Rahmen braucht dafür kein Skript.
  *
  * Sitzt im Layout der Routen-Gruppe `(anmelden)`: Beim Wechsel zwischen Anmelden, Code, Passwort vergessen und neuem Passwort
  * bleibt der Rahmen stehen, nur der Inhalt der Glasfläche wechselt.
@@ -22,14 +22,17 @@ export function LoginStage({ children }: { children: React.ReactNode }) {
   return (
     <div data-slot="login-stage" className={styles.stage}>
       <main className={styles.holder}>
-        <div className={styles.glass} data-stage="glass">
-          <Link href="/" className={styles.logo} aria-label="VereinsFlow – Startseite">
-            {/* eslint-disable-next-line @next/next/no-img-element -- SVG aus public/, immer die weiße Fassung (Raum ist stets dunkel) */}
-            <img src="/brand/logo-weiss.svg" width={840} height={204} alt="" draggable={false} />
-          </Link>
-          {/* Ziel von „Zum Inhalt springen“: Der nächste Tab-Schritt landet im ersten Feld, nicht auf dem Logo. */}
-          <div id="inhalt" className={styles.core}>
-            {children}
+        {/* Rahmen: trägt Vergrößern und grünes Leuchten beim Aufspringen, damit die weichgezeichnete Glasfläche ruhig bleibt */}
+        <div className={styles.frame}>
+          <div className={styles.glass} data-stage="glass">
+            <Link href="/" className={styles.logo} aria-label="VereinsFlow – Startseite">
+              {/* eslint-disable-next-line @next/next/no-img-element -- SVG aus public/, immer die weiße Fassung (Raum ist stets dunkel) */}
+              <img src="/brand/logo-weiss.svg" width={840} height={204} alt="" draggable={false} />
+            </Link>
+            {/* Ziel von „Zum Inhalt springen“: Der nächste Tab-Schritt landet im ersten Feld, nicht auf dem Logo. */}
+            <div id="inhalt" className={styles.core}>
+              {children}
+            </div>
           </div>
         </div>
       </main>
