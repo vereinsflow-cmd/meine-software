@@ -72,20 +72,23 @@ export function RsvpPanel({
         <p className="text-sm text-muted-foreground">{reason}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
+          {/* Genau ein Knopf zum Zusagen – nach einer Absage heißt er „Doch zusagen“. Ist die Veranstaltung voll, gilt
+              auch dann „Auf die Warteliste“ bzw. „Ausgebucht“. */}
           {myStatus !== "ACCEPTED" && myStatus !== "WAITLISTED" && open && (
             <Button onClick={() => respond("ACCEPTED")} disabled={pending}>
               <CheckIcon />{" "}
-              {full ? (waitlistEnabled ? "Auf die Warteliste" : "Ausgebucht") : "Zusagen"}
+              {full
+                ? waitlistEnabled
+                  ? "Auf die Warteliste"
+                  : "Ausgebucht"
+                : myStatus === "DECLINED"
+                  ? "Doch zusagen"
+                  : "Zusagen"}
             </Button>
           )}
           {myStatus !== "DECLINED" && (
             <Button variant="outline" onClick={() => respond("DECLINED")} disabled={pending}>
               <XIcon /> {myStatus === null ? "Absagen" : "Abmelden"}
-            </Button>
-          )}
-          {myStatus === "DECLINED" && open && (
-            <Button onClick={() => respond("ACCEPTED")} disabled={pending}>
-              <CheckIcon /> Doch zusagen
             </Button>
           )}
         </div>
