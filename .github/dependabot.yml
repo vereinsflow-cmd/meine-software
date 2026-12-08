@@ -5,6 +5,18 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # Keine Hauptversionen für Pakete, deren Linie bewusst festgelegt ist – ein Wechsel kommt als eigener Schritt:
+    # TypeScript 5.9 und ESLint 9 (ADR-0007), @types/node passend zu Node 24 (CI und Docker),
+    # embedded-postgres passend zu Postgres 18 auf dem Server.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: embedded-postgres
+        update-types: ["version-update:semver-major"]
     groups:
       # Kleine Aktualisierungen gesammelt – die CI prüft sie alle auf einmal.
       minor-and-patch:
