@@ -800,16 +800,20 @@ in `modules/platform/display.ts`, Stand eines Vereins in `modules/platform/club-
 
 ## E-Mails
 
-Seit 07.12.2026 hat die Mail **„Passwort vergessen“** ein gestaltetes Layout (Entwurf A „Schloss“ aus drei Entwürfen;
-Luis: „A · Schloss“). Die übrigen Mails (Einladung, Sicherheitsmeldungen, Löschanträge, Benachrichtigungen) nutzen weiter
-das schlichte Layout `render` in `src/server/mail/templates.ts`.
+Alle Mails der App haben dasselbe gestaltete Layout (Entwurf A „Schloss“ aus drei Entwürfen; Luis: „A · Schloss“):
+„Passwort vergessen“ seit 07.12.2026, Einladung, Sicherheitsmeldungen, Löschanträge und Benachrichtigungen seit
+08.12.2026. Es gibt nur noch die eine Funktion `render` in `src/server/mail/templates.ts`.
 
-- **Aufbau** (`renderBranded`): grauer Grund `#eef1f6`, weiße Karte (560 px, Radius 20 px). Oben ein Kopfbild mit
+- **Aufbau** (`render`): grauer Grund `#eef1f6`, weiße Karte (560 px, Radius 20 px). Oben ein Kopfbild mit
   dem weißen Logo im dunklen Raum der Anmeldeseite (`#070b14`, grünes Licht links oben, blaues rechts unten), darunter
   die kleine Zeile in Versalien (Grün `#0b7a57`, auf Weiß über 5 : 1), Überschrift, Text, ein blauer Knopf
-  (`#0555b7` = `--primary`), eine kleine Zeile zur Gültigkeit, ein Kasten mit grünem Rand („Du warst das nicht?“) und
-  der Link zum Kopieren. Darunter Absender, „Bitte nicht darauf antworten“, Impressum und Datenschutz (gleiche Adresse
-  wie der Link). Kontraste: Text mindestens 4,7 : 1, der Fuß auf dem grauen Grund `#576579` mit 5,2 : 1, der Knopf 7 : 1. Am Handy (bis 480 px) geht der Knopf über die ganze Breite.
+  (`#0555b7` = `--primary`), eine kleine graue Zeile (Gültigkeit, Hinweis zum Abschalten), ein Kasten mit grünem Rand
+  („Warst du das nicht?“) und der Link zum Kopieren. Darunter Absender, „Bitte nicht darauf antworten“, Impressum und
+  Datenschutz (Adresse aus `APP_URL`). Kontraste: Text mindestens 4,7 : 1, der Fuß auf dem grauen Grund `#576579` mit 5,2 : 1, der Knopf 7 : 1. Am Handy (bis 480 px) geht der Knopf über die ganze Breite.
+- **Bausteine je Mail:** Knopf, graue Zeile und Kasten sind wahlweise. Mails ohne etwas zu tun (z. B. „Passwort geändert“,
+  Zwei-Faktor-Meldungen) haben keinen Knopf; Sicherheitsmeldungen zeigen „Warst du das nicht?“ im Kasten. Die kleine
+  Zeile über der Überschrift sagt, worum es geht: „Einladung“, „Sicherheit“, „Datenschutz“, „Dein Konto“, bei
+  Benachrichtigungen der Vereinsname. Zeilenumbrüche im Text einer Benachrichtigung bleiben erhalten.
 - **Logo eingebettet:** Das Kopfbild `public/brand/mail-kopf.png` (1120 × 320 px, doppelte Auflösung, 24 KB) hängt als
   Inline-Bild an der Mail (`cid:`), statt aus dem Netz zu laden. So erscheint es auch, wenn ein Mailprogramm Bilder aus
   dem Internet blockiert. Fehlt das Bild, steht „VereinsFlow“ weiß auf dem dunklen Streifen; die Mail geht trotzdem raus.
@@ -817,8 +821,8 @@ das schlichte Layout `render` in `src/server/mail/templates.ts`.
 - **Dunkle Mailprogramme:** Das Logo steckt im Bild und bleibt deshalb lesbar, auch wenn ein Programm die Karte
   abdunkelt. `color-scheme: light` bittet Apple Mail, die Mail hell zu lassen.
 - **Technik:** Tabellen und Stilangaben an den Elementen (viele Mailprogramme lesen kein CSS im Kopf), Hintergründe
-  zusätzlich als `bgcolor`. Die Vorschauzeile im Posteingang steht unsichtbar am Anfang. Der reine Text hat denselben
-  Inhalt ohne Knopf, der Link steht auf eigener Zeile. Geprüft in `tests/unit/mail-templates.test.ts`; in Mailpit
+  zusätzlich als `bgcolor`. Die Vorschauzeile im Posteingang steht unsichtbar am Anfang. Ohne eigene Angabe ist es der erste
+  Absatz. Der reine Text hat denselben Inhalt ohne Knopf, der Link steht auf eigener Zeile. Geprüft in `tests/unit/mail-templates.test.ts`; in Mailpit
   93 % der Stilangaben in allen Mailprogrammen unterstützt, der Rest (Rundungen, Regel fürs Handy) fällt nur weg.
 
 ## Ansichten prüfen
