@@ -50,6 +50,38 @@ test.describe("Veranstaltung", () => {
     }
   });
 
+  test("Nach einer Absage gibt es genau einen Knopf zum Zusagen: „Doch zusagen“", async ({
+    page,
+  }) => {
+    // Im Seed hat das Mitglied für das Sommerfest zugesagt; am Ende des Tests ist das wieder so.
+    await login(page, USERS.mitglied);
+    await openSommerfest(page);
+    // Die sichtbare Karte „Deine Teilnahme“ (die ausgeblendete Handy-Fassung zählt nicht mit).
+    const card = page
+      .getByRole("main")
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByRole("heading", { name: "Deine Teilnahme", exact: true }) });
+    const status = card.getByRole("status");
+    await expect(status).toHaveText("Du hast zugesagt.");
+
+    // Ein Klick vor der Hydration geht verloren – deshalb wiederholen, bis der Status wechselt.
+    const leave = card.getByRole("button", { name: "Abmelden" });
+    await expect(async () => {
+      if (await leave.isVisible()) await leave.click();
+      await expect(status).toHaveText("Du hast abgesagt.", { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
+
+    // Früher standen hier „Zusagen“ und „Doch zusagen“ nebeneinander.
+    await expect(card.getByRole("button")).toHaveCount(1);
+    await expect(card.getByRole("button", { name: "Zusagen", exact: true })).toHaveCount(0);
+    const again = card.getByRole("button", { name: "Doch zusagen" });
+    await expect(again).toBeVisible();
+
+    await again.click();
+    await expect(status).toHaveText("Du hast zugesagt.");
+    await expect(card.getByRole("button", { name: "Abmelden" })).toBeVisible();
+  });
+
   test("Teilnehmerliste: zunächst fünf Personen, der Rest hinter „weitere Personen anzeigen“", async ({
     page,
   }) => {
