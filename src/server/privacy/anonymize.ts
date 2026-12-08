@@ -11,11 +11,13 @@ import { NOTIFICATION_TITLE_MAX } from "@/modules/notifications/service";
  * Teilnehmerzahlen vergangener Veranstaltungen) und Verweise heil bleiben – aber er lässt keinen Rückschluss auf die
  * Person mehr zu: keine Namen, Kontaktdaten, Geburtsdaten, Notizen, Einwilligungen, Gruppenzugehörigkeiten,
  * Qualifikationen, keine Anwesenheiten und keine Klartext-Namen im Änderungsprotokoll oder an den Namensstellen von
- * Benachrichtigungen anderer Personen.
+ * Benachrichtigungen anderer Personen. Ein schon gesperrter Zugang des verknüpften Kontos zum Verein entfällt mit, damit
+ * Name und E-Mail-Adresse des Kontos nicht in der Benutzerverwaltung des Vereins stehen bleiben.
  */
 export const ANONYMOUS_FIRST_NAME = "Gelöschtes";
 export const ANONYMOUS_LAST_NAME = "Mitglied";
 export const ANONYMOUS_AUDIT_SUMMARY = "Mitglied (anonymisiert)";
+export const ACCESS_REMOVED_AUDIT_SUMMARY = "Zugang eines anonymisierten Mitglieds entfernt";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -34,6 +36,7 @@ export async function anonymizeMemberData(
     where: { id: memberId, clubId },
     select: {
       id: true,
+      userId: true,
       firstName: true,
       lastName: true,
       street: true,
@@ -101,6 +104,9 @@ export async function anonymizeMemberData(
       anonymizedAt: now,
     },
   });
+
+  // Zugang des Kontos zum Verein (SEC-3) – erst jetzt, denn die Verknüpfung oben musste zuerst gelöst sein.
+  const accountName = member.userId ? await removeSuspendedAccess(tx, clubId, member.userId) : null;
 
   await tx.memberDepartment.deleteMany({ where: { clubId, memberId } });
   await tx.groupMember.deleteMany({ where: { clubId, memberId } });
@@ -181,9 +187,48 @@ export async function anonymizeMemberData(
     where: { clubId, entityType: "Member", entityId: memberId },
     data: { summary: ANONYMOUS_AUDIT_SUMMARY, changes: Prisma.JsonNull },
   });
-  await scrubNamesInAudit(tx, [clubId], [fullName]);
-  await scrubNamesInNotifications(tx, [clubId], [fullName]);
+  // Der Kontoname kann vom Mitgliedsnamen abweichen (frei wählbar) und steht etwa in „Zugang von … gesperrt“.
+  // Längere Namen zuerst, damit „Max Muster“ nicht schon einen Teil von „Max Mustermann“ ersetzt.
+  const names = (accountName ? [fullName, accountName] : [fullName]).sort(
+    (a, b) => b.length - a.length,
+  );
+  await scrubNamesInAudit(tx, [clubId], names);
+  await scrubNamesInNotifications(tx, [clubId], names);
   return true;
+}
+
+/**
+ * Entfernt den Zugang eines Kontos zu EINEM Verein, wenn er gesperrt ist (SEC-3), und gibt den Kontonamen zurück, damit er
+ * im Änderungsprotokoll und in Benachrichtigungen dieses Vereins geschwärzt werden kann; sonst `null`.
+ *
+ * Gesperrt ist der Normalfall: Austritt, Archivieren und Löschen eines Mitglieds sperren den Zugang. Ohne diesen Schritt
+ * stünden Name und E-Mail-Adresse des Kontos nach der Anonymisierung weiter in der Benutzerverwaltung. Benachrichtigungen
+ * und Kalender-Abos der Person in diesem Verein entfallen mit (Datenbank). Ein AKTIVER Zugang bleibt: Den hat der Verein
+ * bewusst (wieder) freigegeben, die Person nutzt ihn noch – und so wird auch nie der letzte Vereinsadministrator
+ * ausgesperrt. Das Konto selbst bleibt in jedem Fall bestehen (andere Vereine; gelöscht wird es nur per Löschantrag).
+ */
+async function removeSuspendedAccess(
+  tx: Tx,
+  clubId: string,
+  userId: string,
+): Promise<string | null> {
+  const membership = await tx.clubMembership.findUnique({
+    where: { clubId_userId: { clubId, userId } },
+    select: { id: true, status: true, user: { select: { firstName: true, lastName: true } } },
+  });
+  if (!membership || membership.status !== "SUSPENDED") return null;
+  await tx.clubMembership.delete({ where: { id: membership.id } });
+  await tx.auditLog.create({
+    data: {
+      clubId,
+      actorType: "SYSTEM",
+      action: "user.removed",
+      entityType: "ClubMembership",
+      entityId: membership.id,
+      summary: ACCESS_REMOVED_AUDIT_SUMMARY,
+    },
+  });
+  return `${membership.user.firstName} ${membership.user.lastName}`;
 }
 
 /** Schaltet die Datenschutzroutine der Datenbank für DIESE Transaktion frei (Trigger "audit_log_guard"). */

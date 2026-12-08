@@ -1060,6 +1060,112 @@ describe("Aufbewahrungsfristen", () => {
       body: "Bruno Benach hat sich aus „Aufbau“ (Sommerfest) ausgetragen – ein Platz ist wieder frei.",
     });
   });
+
+  it("entfernt den gesperrten Zugang des Kontos zum Verein – Name und E-Mail stehen nicht mehr in der Benutzerverwaltung (SEC-3)", async () => {
+    const { club, helper } = await clubWithPeople();
+    const second = await createClub("Zweitverein");
+    // Kontoname und Mitgliedsname dürfen abweichen: Konto „Maxi Mustermann“, Mitglied „Max Muster“.
+    const gone = await addUserToClub(club, "HELPER", { firstName: "Maxi", lastName: "Mustermann" });
+    await addUserToClub(second, "HELPER", { user: gone.user });
+    await prisma.member.update({
+      where: { id: gone.member.id },
+      data: {
+        firstName: "Max",
+        lastName: "Muster",
+        deletedAt: ago(31 * DAY),
+        archivedAt: ago(31 * DAY),
+      },
+    });
+    // So sperren Austritt, Archivieren und Löschen den Zugang (members/service, suspendAccess).
+    await prisma.clubMembership.update({
+      where: { id: gone.membershipId },
+      data: { status: "SUSPENDED" },
+    });
+    const note = (clubId: string) =>
+      prisma.notification.create({
+        data: { clubId, userId: gone.user.id, type: "SYSTEM", title: "Hinweis", body: "Text" },
+      });
+    const ownNote = await note(club.id);
+    const secondNote = await note(second.id);
+    const suspended = await prisma.auditLog.create({
+      data: {
+        clubId: club.id,
+        action: "user.suspended",
+        entityType: "ClubMembership",
+        entityId: gone.membershipId,
+        summary: "Zugang von Maxi Mustermann gesperrt",
+      },
+    });
+
+    await applyRetention();
+
+    expect(await prisma.member.findUniqueOrThrow({ where: { id: gone.member.id } })).toMatchObject({
+      firstName: "Gelöschtes",
+      userId: null,
+      anonymizedAt: expect.any(Date),
+    });
+    expect(await prisma.clubMembership.findUnique({ where: { id: gone.membershipId } })).toBeNull();
+    expect(await prisma.notification.findUnique({ where: { id: ownNote.id } })).toBeNull();
+    // Das Konto bleibt bestehen, ebenso sein Zugang zum anderen Verein und alles dort.
+    expect(await prisma.user.findUnique({ where: { id: gone.user.id } })).not.toBeNull();
+    expect(
+      await prisma.clubMembership.findUniqueOrThrow({
+        where: { clubId_userId: { clubId: second.id, userId: gone.user.id } },
+      }),
+    ).toMatchObject({ status: "ACTIVE" });
+    expect(await prisma.notification.findUnique({ where: { id: secondNote.id } })).not.toBeNull();
+    // Andere behalten ihren Zugang.
+    expect(
+      await prisma.clubMembership.findUniqueOrThrow({ where: { id: helper.membershipId } }),
+    ).toMatchObject({ status: "ACTIVE" });
+    // Protokoll: auch der abweichende Kontoname ist geschwärzt (vollständig, nicht nur „Max Muster…“), der neue Eintrag
+    // nennt niemanden.
+    expect((await prisma.auditLog.findUniqueOrThrow({ where: { id: suspended.id } })).summary).toBe(
+      "Zugang von Gelöschtes Mitglied gesperrt",
+    );
+    expect(
+      await prisma.auditLog.findFirstOrThrow({
+        where: { clubId: club.id, action: "user.removed" },
+      }),
+    ).toMatchObject({
+      actorType: "SYSTEM",
+      entityType: "ClubMembership",
+      entityId: gone.membershipId,
+      summary: anonymize.ACCESS_REMOVED_AUDIT_SUMMARY,
+    });
+
+    // Wiederholbar: kein zweiter Eintrag.
+    await applyRetention();
+    expect(
+      await prisma.auditLog.count({ where: { clubId: club.id, action: "user.removed" } }),
+    ).toBe(1);
+  });
+
+  it("ein aktiver Zugang bleibt – so wird auch der letzte Vereinsadministrator nie ausgesperrt", async () => {
+    const club = await createClub("Adminverein");
+    const admin = await addUserToClub(club, "CLUB_ADMIN", { firstName: "Alma", lastName: "Admin" });
+    // Der Mitgliedsdatensatz liegt seit 31 Tagen im Papierkorb, der Zugang ist aber (wieder) freigegeben.
+    await prisma.member.update({
+      where: { id: admin.member.id },
+      data: { deletedAt: ago(31 * DAY), archivedAt: ago(31 * DAY) },
+    });
+
+    await applyRetention();
+
+    expect(await prisma.member.findUniqueOrThrow({ where: { id: admin.member.id } })).toMatchObject(
+      {
+        firstName: "Gelöschtes",
+        userId: null,
+        anonymizedAt: expect.any(Date),
+      },
+    );
+    expect(
+      await prisma.clubMembership.findUniqueOrThrow({ where: { id: admin.membershipId } }),
+    ).toMatchObject({ status: "ACTIVE" });
+    expect(
+      await prisma.auditLog.count({ where: { clubId: club.id, action: "user.removed" } }),
+    ).toBe(0);
+  });
 });
 
 describe("Job-Läufer", () => {

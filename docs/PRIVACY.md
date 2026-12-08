@@ -153,7 +153,13 @@ Recht „Finanzen ansehen“) und der Person gesondert mitteilen.
 
 **Anonymisierung** heißt: Der Datensatz bleibt als leere Hülle („Gelöschtes Mitglied“) bestehen, damit Statistiken (Helferstunden,
 Teilnehmerzahlen vergangener Veranstaltungen) und Verweise heil bleiben – aber Name, Kontakt, Adresse, Geburtsdatum, Notizen,
-Einwilligungen, Gruppen- und Abteilungszugehörigkeiten und Dokumente der Person sind entfernt bzw. im Papierkorb. In Texten des
+Einwilligungen, Gruppen- und Abteilungszugehörigkeiten und Dokumente der Person sind entfernt bzw. im Papierkorb. Ist ein
+Benutzerkonto mit dem Mitglied verknüpft und sein Zugang zum Verein **gesperrt** (so nach Austritt, Archivieren oder Löschen),
+entfällt dieser Zugang mit: Name und E-Mail-Adresse des Kontos stehen nicht mehr in der Benutzerverwaltung, Benachrichtigungen und
+Kalender-Abos der Person in diesem Verein sind gelöscht, und auch ein abweichender Kontoname wird im Änderungsprotokoll
+geschwärzt. Ein **aktiver** Zugang bleibt – den hat der Verein bewusst freigegeben, und so wird nie der letzte
+Vereinsadministrator ausgesperrt. Das Konto selbst bleibt bestehen (andere Vereine; löschen kann es die Person per Löschantrag).
+In Texten des
 Änderungsprotokolls ersetzt „Gelöschtes Mitglied“ den Namen. In Benachrichtigungen anderer Personen geschieht das nur an den
 Stellen, an denen die Anwendung selbst den Namen einsetzt („Löschantrag: …“ an den Vorstand, „… hat sich für … eingetragen“ bzw.
 „… ausgetragen“ an Schichtverantwortliche, „Frage von …“ bei Meldungen, „… hat dich hinzugefügt“ im Chat). Freie Texte wie
