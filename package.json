@@ -97,5 +97,8 @@
     "unrs-resolver@1.12.2": true,
     "@embedded-postgres/windows-x64@18.4.0-beta.17": true,
     "@embedded-postgres/darwin-arm64@18.4.0-beta.17": true
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
