@@ -49,8 +49,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -95,8 +95,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -109,7 +109,7 @@ jobs:
       # Auch nach einem Abbruch (Zeitlimit): Dann fehlt zwar der HTML-Bericht, die Spuren in test-results sind aber da.
       - name: Berichte sichern (nur bei Fehlern oder Abbruch)
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-bericht-${{ matrix.shard }}
           path: |
@@ -137,8 +137,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -152,7 +152,7 @@ jobs:
         run: npm run test:prod-smoke
       - name: Berichte sichern (nur bei Fehlern)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prod-smoke-bericht
           path: test-results
@@ -168,7 +168,7 @@ jobs:
     env:
       COMPOSE: docker compose -f docker-compose.prod.yml --env-file .env.production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Konfigurationsprüfung des Einrichtungsskripts (trägt ein fehlendes POSTGRES_APP_PASSWORD ein)
         run: |
           # Wie auf dem Server: eine Konfiguration von vor dem 05.12.2026 (ohne POSTGRES_APP_PASSWORD), geprüft als root unter
