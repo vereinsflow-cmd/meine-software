@@ -324,12 +324,14 @@ Anfragen wie eine IP aus – und nur dann, wenn der Proxy `X-Forwarded-For` selb
   `package.json`, je Version). Nach einem Update solcher Pakete (z. B. Prisma) die Freigabe auf die neue Version ziehen – sonst laufen
   deren Skripte still nicht mehr; `npm install-scripts ls` zeigt, was fehlt.
 - Empfehlung für den Betrieb: regelmäßig `npm audit` ausführen und Updates einspielen; die CI führt Typprüfung, Lint und alle Tests bei jeder Änderung aus, Dependabot schlägt Aktualisierungen vor.
-- **Bekannter Befund (Stand 05.12.2026):** `npm audit --omit=dev` meldet drei Hinweise (hoch) zu `effect`: über das
-  **Prisma-Kommandozeilenwerkzeug** (`prisma` → `@prisma/config`) und über `@hookform/resolvers` (nur dessen Anbindung an Effect,
-  die VereinsFlow nicht nutzt – Formulare prüfen mit zod). Beides gehört nicht zur laufenden Anwendung: Das Laufzeit-Image enthält
-  das Prisma-Werkzeug nicht, und die Effect-Anbindung wird nie geladen. Eine Behebung ist zurzeit nur durch ein Downgrade auf Prisma 6
-  möglich; wir warten auf eine korrigierte 7er-Version. Alle übrigen Hinweise sind mit `npm audit fix` behoben. Bitte bei jedem Update
-  erneut prüfen.
+- **Behobener Befund (seit 08.12.2026):** `npm audit` meldete drei Hinweise (hoch) zu `effect` 3.20.0 (ReDoS in
+  `Schema.TemplateLiteral`, GHSA-7589-6fvf-x4pw): über das **Prisma-Kommandozeilenwerkzeug** (`prisma` → `@prisma/config`,
+  das `effect` genau auf 3.20.0 festlegt) und über `@hookform/resolvers` (nur dessen Anbindung an Effect, die VereinsFlow nicht
+  nutzt – Formulare prüfen mit zod). Ausnutzbar war das nicht: Das Laufzeit-Image enthält das Prisma-Werkzeug nicht, und die
+  Effect-Anbindung wird nie geladen. Behoben mit `"overrides": { "effect": "3.22.6" }` in `package.json` (gleiche Hauptversion,
+  korrigierte Fassung); `npm audit` meldet seitdem 0 Hinweise. Der Vorschlag von `npm audit fix --force`, auf Prisma 6
+  zurückzugehen, ist falsch. **Die Zeile wieder entfernen**, sobald eine Prisma-Version `effect` ≥ 3.22.1 selbst mitbringt
+  (`npm view @prisma/config@<version> dependencies.effect`). Bitte bei jedem Update erneut `npm audit` prüfen.
 
 ## Nicht abgedeckt (bewusst benannt)
 
