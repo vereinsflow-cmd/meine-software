@@ -43,6 +43,15 @@ describe("Dashboard selbst einstellen", () => {
     ).toEqual(["fuer-dich", "finanzen", "fuer-dich"]);
   });
 
+  it("Rollen ohne Mitgliederzahlen: Termine, Einsätze, Beitrag und Benachrichtigungen stehen zusammen unter „Für dich“", () => {
+    const personal = ["benachrichtigungen", "beitrag", "einsaetze", "meine-termine"];
+    const { shown } = arrangeBlocks("uebersicht", personal);
+    expect(shown).toEqual(["meine-termine", "einsaetze", "beitrag", "benachrichtigungen"]);
+    expect(segmentBlocks("uebersicht", shown)).toEqual([
+      { kind: "group", group: "fuer-dich", ids: shown },
+    ]);
+  });
+
   it("liest gespeicherte Einstellungen tolerant: Unbekanntes fällt weg, Ungültiges ergibt die Standard-Ansicht", () => {
     expect(
       parseDashboardLayout({

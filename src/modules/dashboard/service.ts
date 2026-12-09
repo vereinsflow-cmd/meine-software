@@ -110,13 +110,22 @@ export interface DashboardData {
 const FIRST_PAGE = { page: 1, pageSize: 5, skip: 0 } as const;
 const DAY = 86_400_000;
 
+/**
+ * Sieht die Rolle Mitgliederzahlen (Mitglieder vereinsweit oder der eigenen Abteilungen)? Ohne – Mitglied, Helfer, Kassenprüfer:
+ * „nur eigener Datensatz“ – gibt es keine Kennzahlen; die Übersicht zeigt dann zuerst das Eigene (Termine, Einsätze, Beitrag).
+ */
+export function seesMemberFigures(ctx: TenantContext): boolean {
+  const scope = scopeOf(ctx, "members:read");
+  return scope === "CLUB" || scope === "DEPARTMENT";
+}
+
 async function loadMembers(
   ctx: TenantContext,
   now: Date,
   sources: DashboardSources,
 ): Promise<DashboardData["members"]> {
   const scope = scopeOf(ctx, "members:read");
-  if (scope !== "CLUB" && scope !== "DEPARTMENT") return null; // "nur eigener Datensatz" braucht keine Kennzahlen
+  if (scope !== "CLUB" && scope !== "DEPARTMENT") return null; // wie `seesMemberFigures` – "nur eigener Datensatz" braucht keine Kennzahlen
   // Für den Verlauf alle Mitglieder samt Archiv und Papierkorb: Sie zählen bis zum Archivieren bzw. Löschen mit – genau wie
   // die Zahl auf der Karte (`memberCounts` in quote.ts), der Verlauf endet deshalb immer bei ihr.
   const { records, byStatus } = await sources.members();

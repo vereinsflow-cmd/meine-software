@@ -24,8 +24,12 @@ export const DASHBOARD_BLOCKS: Record<DashboardTabId, readonly DashboardBlock[]>
     { id: "erste-schritte", label: "Erste Schritte" },
     { id: "kennzahlen", label: "Kennzahlen" },
     { id: "zahlungen", label: "Offene Zahlungen", group: "finanzen" },
+    // Nur für Rollen ohne Mitgliederzahlen (Mitglied, Helfer, Kassenprüfer – seit 09.12.2026): die nächsten Termine mit der
+    // eigenen Antwort und der eigene Beitrag, beides unter „Für dich“.
+    { id: "meine-termine", label: "Meine nächsten Termine", group: "fuer-dich" },
     { id: "aufgaben", label: "Meine Aufgaben", group: "fuer-dich" },
     { id: "einsaetze", label: "Meine Einsätze", group: "fuer-dich" },
+    { id: "beitrag", label: "Mein Beitrag", group: "fuer-dich" },
     { id: "benachrichtigungen", label: "Benachrichtigungen", group: "fuer-dich" },
   ],
   termine: [

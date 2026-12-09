@@ -8,6 +8,7 @@ import {
   loginSettled as login,
   renameSelf,
   open,
+  setDashboardLayout,
 } from "./helpers";
 
 /**
@@ -332,44 +333,6 @@ test.describe("Dashboard-Folien – Wischen (Touch)", () => {
     await expect(selected(page)).toHaveText("Aufgaben & Aktivität");
   });
 
-  // Das Karussell der Kennzahlen gibt es nur im einfachen Raster (Rollen ohne Mitgliederzahlen, z. B. Helfer: „Ungelesen“,
-  // Termine, freie Plätze, eigene Stunden); Vorstand und Vereinsadministrator sehen die große Fassung ohne Karussell (unten).
-  test("Auf der Kennzahlen-Reihe gehört das Wischen dem Karussell und blättert nicht den Bereich", async ({
-    page,
-  }) => {
-    await login(page, USERS.helfer);
-    const scroller = page.getByRole("group", { name: "Kennzahlen", exact: true });
-    await expect(scroller).toHaveAttribute("aria-roledescription", "Karussell");
-    await scroller.scrollIntoViewIfNeeded();
-    const box = (await scroller.boundingBox())!;
-    const from = { x: box.x + box.width - 60, y: box.y + box.height / 2 };
-    await swipe(page, from, { x: from.x - 240, y: from.y });
-    await expect
-      .poll(() => scroller.evaluate((element) => element.scrollLeft))
-      .toBeGreaterThan(100);
-    await expect(selected(page)).toHaveText("Übersicht");
-  });
-
-  test("Auch auf dem Kursverlauf einer Kennzahl gehört das Wischen dem Karussell", async ({
-    page,
-  }) => {
-    await login(page, USERS.helfer);
-    const scroller = page.getByRole("group", { name: "Kennzahlen", exact: true });
-    await scroller.scrollIntoViewIfNeeded();
-    // Der erste Kurs steht auf der zweiten Karte („Ungelesen“ hat keinen), die nur zum Teil ins Bild ragt: im sichtbaren
-    // Stück ansetzen.
-    const chart = scroller.locator('[data-slot="quote-chart"]').first();
-    const box = (await chart.boundingBox())!;
-    const right = Math.min(box.x + box.width, page.viewportSize()!.width);
-    const from = { x: right - 40, y: box.y + box.height / 2 };
-    expect(from.x).toBeGreaterThan(box.x);
-    await swipe(page, from, { x: from.x - 240, y: from.y });
-    await expect
-      .poll(() => scroller.evaluate((element) => element.scrollLeft))
-      .toBeGreaterThan(100);
-    await expect(selected(page)).toHaveText("Übersicht");
-  });
-
   test("Große Fassung (ohne Karussell): Wischen auf einer Kennzahl blättert den Bereich", async ({
     page,
   }) => {
@@ -402,20 +365,33 @@ test.describe("Dashboard-Folien – Wischen (Touch)", () => {
 });
 
 /**
- * Kennzahlen im einfachen Raster (Rollen ohne Mitgliederzahlen, hier der Helfer mit „Ungelesen“, Terminen, freien Plätzen und
- * den eigenen Stunden): am Smartphone ein Karussell mit Punkten, ab Tablet-Breite ein Raster.
+ * Kennzahlen im einfachen Raster: am Smartphone ein Karussell mit Punkten, ab Tablet-Breite ein Raster. Seit 09.12.2026 sehen
+ * Rollen ohne Mitgliederzahlen (Mitglied, Helfer) keine Kennzahlen mehr – das Karussell gibt es noch für die Größe „Klein“ (und
+ * Rollen, denen Termine oder Schichten fehlen). Hier der Abteilungsleiter mit Kennzahlen „Klein“ (Mitglieder, Termine, freie
+ * Plätze, Helferstunden; ohne Grafiken), direkt in der Test-Datenbank eingestellt und danach zurückgesetzt.
  */
-test.describe("Dashboard – Kennzahlen als Karussell", () => {
-  test("Smartphone: vier Karten nebeneinander, die nächste ragt ins Bild; Punkte zeigen den Stand und springen", async ({
+/** Kennzahlen „Klein“ – die einzige Standard-Lage, in der Rollen mit Mitgliederzahlen das Karussell sehen. */
+const SMALL_KPIS = {
+  v: 1,
+  tabs: { uebersicht: { order: [], hidden: [], sizes: { kennzahlen: "s" } } },
+};
+
+test.describe("Dashboard – Kennzahlen als Karussell („Klein“)", () => {
+  test.beforeAll(() => setDashboardLayout(USERS.abteilung, SMALL_KPIS));
+  test.afterAll(() => setDashboardLayout(USERS.abteilung, null));
+  const kpis = (page: Page) => page.getByRole("group", { name: "Kennzahlen", exact: true });
+
+  test("Smartphone: vier Karten nebeneinander, die dritte ragt ins Bild; Punkte zeigen den Stand und springen", async ({
     page,
   }) => {
-    await login(page, USERS.helfer);
-    await expect(page.locator('[data-layout="grid"]')).toHaveCount(1);
+    await login(page, USERS.abteilung);
+    await expect(page.locator('[data-layout="grid"]')).toHaveAttribute("data-size", "s");
     await expect(page.locator('[data-layout="studio"]')).toHaveCount(0);
-    const scroller = page.getByRole("group", { name: "Kennzahlen", exact: true });
-    const cards = scroller.getByRole("link");
+    const scroller = kpis(page);
+    await expect(scroller).toHaveAttribute("aria-roledescription", "Karussell");
+    const cards = scroller.locator('[data-slot="kpi-link"]');
     await expect(cards).toHaveCount(4);
-    await expect(cards.nth(0)).toHaveAccessibleName(/^Ungelesen/);
+    await expect(cards.nth(0)).toHaveAccessibleName(/^Mitglieder/);
     const view = page.viewportSize()!;
     const metrics = await scroller.evaluate((element) => ({
       scrollable: element.scrollWidth > element.clientWidth,
@@ -423,12 +399,13 @@ test.describe("Dashboard – Kennzahlen als Karussell", () => {
     }));
     expect(metrics.scrollable).toBe(true);
     expect(metrics.snap).toContain("x");
-    // Nebeneinander statt untereinander; die zweite ragt am Rand ins Bild (Hinweis „geht weiter“)
+    // Nebeneinander statt untereinander; zwei passen ganz ins Bild, die dritte ragt am Rand hinein (Hinweis „geht weiter“)
+    await scroller.scrollIntoViewIfNeeded();
     const one = (await cards.nth(0).boundingBox())!;
-    const two = (await cards.nth(1).boundingBox())!;
-    expect(Math.abs(one.y - two.y)).toBeLessThan(2);
-    expect(two.x).toBeLessThan(view.width);
-    expect(two.x + two.width).toBeGreaterThan(view.width);
+    const three = (await cards.nth(2).boundingBox())!;
+    expect(Math.abs(one.y - three.y)).toBeLessThan(2);
+    expect(three.x).toBeLessThan(view.width);
+    expect(three.x + three.width).toBeGreaterThan(view.width);
     expect(await overflow(page)).toBeLessThanOrEqual(1);
 
     // Punkte: einer je Karte, der erste ist aktuell; Zielgröße mindestens 24 px
@@ -439,35 +416,53 @@ test.describe("Dashboard – Kennzahlen als Karussell", () => {
       const size = (await dot.boundingBox())!;
       expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(24);
     }
+    // Bei „Klein“ stehen am Ende der Reihe die dritte und vierte Karte zusammen im Bild – der Sprung auf die dritte zeigt beide.
     await dots.nth(2).click();
     await expect(dots.nth(2)).toHaveAttribute("aria-current", "true");
     await expect(dots.nth(0)).not.toHaveAttribute("aria-current", "true");
     await expect(cards.nth(2)).toBeInViewport({ ratio: 0.95 });
+    await expect(cards.nth(3)).toBeInViewport({ ratio: 0.95 });
     await dots.nth(0).click();
     await expect(dots.nth(0)).toHaveAttribute("aria-current", "true");
+  });
+
+  test("Auf der Kennzahlen-Reihe gehört das Wischen dem Karussell und blättert nicht den Bereich", async ({
+    page,
+  }) => {
+    await login(page, USERS.abteilung);
+    const scroller = kpis(page);
+    await expect(scroller).toHaveAttribute("aria-roledescription", "Karussell");
+    await scroller.scrollIntoViewIfNeeded();
+    const box = (await scroller.boundingBox())!;
+    const from = { x: box.x + box.width - 60, y: box.y + box.height / 2 };
+    await swipe(page, from, { x: from.x - 240, y: from.y });
+    await expect
+      .poll(() => scroller.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(100);
+    await expect(selected(page)).toHaveText("Übersicht");
   });
 
   test("Karten bleiben Links mit Zahl und Hinweis – mit der Tastatur erreichbar, ein fokussierter Link kommt ins Bild", async ({
     page,
   }) => {
-    await login(page, USERS.helfer);
-    const scroller = page.getByRole("group", { name: "Kennzahlen", exact: true });
-    const last = scroller.getByRole("link").nth(3);
-    await expect(last).toHaveAccessibleName(/^Meine Helferstunden \d{4}/);
+    await login(page, USERS.abteilung);
+    const last = kpis(page).locator('[data-slot="kpi-link"]').nth(3);
+    await expect(last).toHaveAccessibleName(/^(Meine )?Helferstunden \d{4}/);
     await last.focus();
     await expect(last).toBeInViewport({ ratio: 0.95 });
-    await expect(page.getByRole("button", { name: "Kennzahl 4 von 4" })).toHaveAttribute(
+    // Die Punkte folgen: Die erste Karte ist nicht mehr die aktuelle.
+    await expect(page.getByRole("button", { name: "Kennzahl 1 von 4" })).not.toHaveAttribute(
       "aria-current",
       "true",
     );
   });
 
-  test("Ab Tablet-Breite (820 px) ein Raster aus zwei Spalten: kein Karussell, keine Punkte, noch keine Reihe aus vier", async ({
+  test("Ab Tablet-Breite (820 px) ein Raster: kein Karussell, keine Punkte, nichts scrollt seitlich", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
-    await login(page, USERS.helfer);
-    const scroller = page.getByRole("group", { name: "Kennzahlen", exact: true });
+    await login(page, USERS.abteilung);
+    const scroller = kpis(page);
     const kpiLinks = scroller.locator('[data-slot="kpi-link"]');
     await expect(kpiLinks).toHaveCount(4);
     await expect(page.getByRole("button", { name: /^Kennzahl \d von/ })).toHaveCount(0);
@@ -478,12 +473,6 @@ test.describe("Dashboard – Kennzahlen als Karussell", () => {
     const one = (await kpiLinks.nth(0).boundingBox())!;
     const two = (await kpiLinks.nth(1).boundingBox())!;
     expect(Math.abs(one.y - two.y)).toBeLessThan(2);
-    // genau zwei Spalten (vier nebeneinander erst ab 58 rem Inhaltsbreite)
-    expect(
-      await scroller.evaluate(
-        (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
-      ),
-    ).toBe(2);
     expect(await overflow(page)).toBeLessThanOrEqual(1);
   });
 });
@@ -597,15 +586,31 @@ test.describe("Dashboard mobil – Barrierefreiheit (axe)", () => {
       expect(await violations(page)).toEqual([]);
     });
 
-    // Das Karussell samt Punkten gibt es nur noch im einfachen Raster – geprüft mit dem Helfer.
-    test(`${scheme}: Übersicht mit Kennzahlen-Karussell und Punkten (Helfer) ohne Verstöße`, async ({
+    // Ohne Mitgliederzahlen (seit 09.12.2026): „Für dich“ mit Terminen samt „Zu- oder absagen“, Einsätzen und Beitrag.
+    test(`${scheme}: Übersicht ohne Mitgliederzahlen (Mitglied) ohne Verstöße`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await login(page, USERS.helfer);
-      await expect(page.locator('[aria-roledescription="Karussell"]')).toHaveCount(1);
-      await expect(page.getByRole("button", { name: /^Kennzahl \d von 4$/ })).toHaveCount(4);
+      await login(page, USERS.mitglied);
+      await expect(page.getByRole("region", { name: "Meine nächsten Termine" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Mein Beitrag" })).toBeVisible();
       expect(await violations(page)).toEqual([]);
+    });
+
+    // Das Karussell samt Punkten gibt es nur noch im einfachen Raster – geprüft mit dem Abteilungsleiter und „Klein“.
+    test(`${scheme}: Übersicht mit Kennzahlen-Karussell und Punkten („Klein“) ohne Verstöße`, async ({
+      page,
+    }) => {
+      await setDashboardLayout(USERS.abteilung, SMALL_KPIS);
+      try {
+        await page.emulateMedia({ colorScheme: scheme });
+        await login(page, USERS.abteilung);
+        await expect(page.locator('[aria-roledescription="Karussell"]')).toHaveCount(1);
+        await expect(page.getByRole("button", { name: /^Kennzahl \d von 4$/ })).toHaveCount(4);
+        expect(await violations(page)).toEqual([]);
+      } finally {
+        await setDashboardLayout(USERS.abteilung, null);
+      }
     });
   }
 });

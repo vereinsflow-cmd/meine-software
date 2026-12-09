@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { USERS, login, open, openNavGroup, preferWideSidebar } from "./helpers";
+import { USERS, login, loginSettled, open, openNavGroup, preferWideSidebar } from "./helpers";
 
 test.describe("Logo", () => {
   test("Seiten im schmalen Rahmen (Registrierung, Einladung …) zeigen das gestapelte Logo (Symbol oben, Wortmarke darunter) als Link zur Startseite", async ({
@@ -141,7 +141,7 @@ test.describe("Logo", () => {
 
   test("Smartphone-Menü: Logo steht oben im ausgeklappten Menü", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
-    await login(page, USERS.helfer);
+    await loginSettled(page, USERS.helfer); // erst bedienbar, dann tippen – ein Tipp davor geht verloren
     await page.getByRole("button", { name: "Menü öffnen" }).click();
     const menu = page.getByRole("dialog");
     await expect(menu.getByRole("img", { name: /VereinsFlow/ })).toBeVisible();

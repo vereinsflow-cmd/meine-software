@@ -36,11 +36,9 @@ async function closeNavGroup(page: Page, group: string | RegExp): Promise<void> 
 
 /**
  * Große Fassung der Kennzahlen (Stil „Vertix“, `StudioFrame`): Mitglieder-Karte, Viererblock der Kacheln und Helferstunden in
- * einer Gruppe. `kpiSide`: die frühere zweite Gruppe – es darf sie nicht mehr geben.
+ * einer Gruppe.
  */
 const kpiPair = (page: Page) => page.getByRole("group", { name: "Kennzahlen", exact: true });
-const kpiSide = (page: Page) =>
-  page.getByRole("group", { name: "Weitere Kennzahlen", exact: true });
 
 test.describe("Dashboard-Reiter", () => {
   test("Seitenleiste: weiterhin genau ein Punkt „Dashboard“, die Reiter erscheinen dort nicht", async ({
@@ -338,53 +336,56 @@ test.describe("Dashboard-Reiter", () => {
     }
   });
 
-  test("Ohne Mitgliederzahlen (Helfer): einfaches Raster gleich großer Karten statt der großen Fassung, Zahlen auf einer Höhe, „Ungelesen“ ohne Grafik", async ({
+  test("Ohne Mitgliederzahlen (Mitglied): keine Kennzahlen – zuerst „Für dich“ mit den nächsten Terminen samt eigener Antwort, den Einsätzen, dem Beitrag und den Benachrichtigungen, zweispaltig", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1470, height: 900 });
-    await login(page, USERS.helfer);
-    const group = page.getByRole("group", { name: "Kennzahlen", exact: true });
-    await expect(page.locator('[data-layout="grid"]')).toHaveCount(1);
-    await expect(page.locator('[data-layout="studio"]')).toHaveCount(0);
-    await expect(kpiSide(page)).toHaveCount(0); // keine zweite Gruppe: alle Kennzahlen im einen Raster
-    await expect(group).toHaveAttribute("aria-roledescription", "Karussell");
-    await expect(group.locator('[data-slot="card"]')).toHaveCount(4);
-    await expect
-      .poll(() =>
-        group.evaluate(
-          (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
-        ),
-      )
-      .toBe(4); // ab 58 rem vier nebeneinander
-    // Maus weg und ohne Bewegung: Eine überfahrene Karte hebt sich sonst um 2 px an
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.mouse.move(0, 0);
-    const cards = await group.locator('[data-slot="card"]').evaluateAll((elements) =>
-      elements.map((element) => {
-        const card = element.getBoundingClientRect();
-        const value = element.querySelector('[data-slot="kpi-value"]')!.getBoundingClientRect();
-        const label = element.querySelector<HTMLElement>('[data-slot="kpi-label"]')!;
-        return {
-          top: card.top,
-          height: card.height,
-          valueTop: value.top,
-          overflow: label.scrollWidth > label.clientWidth + 1,
-        };
-      }),
+    await login(page, USERS.mitglied);
+    const overview = page.getByRole("tabpanel", { name: "Übersicht" });
+    await expect(page.locator("[data-layout]")).toHaveCount(0);
+    await expect(kpiPair(page)).toHaveCount(0);
+    // Eine Gruppe „Für dich“ mit vier Karten, in dieser Reihenfolge
+    const group = overview.getByRole("region", { name: "Für dich", exact: true });
+    await expect(group).toHaveCount(1);
+    const cards = group.getByRole("region");
+    const names = [
+      "Meine nächsten Termine",
+      "Meine Einsätze",
+      "Mein Beitrag",
+      "Benachrichtigungen",
+    ];
+    await expect(cards).toHaveCount(names.length);
+    for (const [index, name] of names.entries())
+      await expect(cards.nth(index)).toHaveAccessibleName(name);
+
+    // Am breiten Bildschirm zwei Spalten: Termine links, Einsätze rechts daneben
+    const events = (await cards.nth(0).boundingBox())!;
+    const shifts = (await cards.nth(1).boundingBox())!;
+    expect(Math.abs(events.y - shifts.y)).toBeLessThanOrEqual(1);
+    expect(shifts.x).toBeGreaterThanOrEqual(events.x + events.width - 1);
+
+    // Fehlt die eigene Antwort, führt „Zu- oder absagen“ zur Veranstaltung; der Name nennt den Termin
+    const answer = cards
+      .nth(0)
+      .getByRole("link", { name: /^Zu- oder absagen: \S/ })
+      .first();
+    await expect(answer).toHaveAttribute("href", /^\/veranstaltungen\/[^/]+$/);
+    // Der Beitrag in einer Zeile – bezahlt oder offen –, die Einzelheiten auf „Mein Beitrag“
+    await expect(cards.nth(2).getByText(/^(Alles bezahlt|.+ offen)$/)).toBeVisible();
+    await expect(cards.nth(2).getByRole("link", { name: "Zu meinem Beitrag" })).toHaveAttribute(
+      "href",
+      "/mein-beitrag",
     );
-    for (const card of cards) {
-      expect(Math.abs(card.top - cards[0]!.top)).toBeLessThanOrEqual(1); // eine Reihe …
-      expect(Math.abs(card.height - cards[0]!.height)).toBeLessThanOrEqual(1); // … gleich hoch …
-      expect(Math.abs(card.valueTop - cards[0]!.valueTop)).toBeLessThanOrEqual(1); // … die Zahlen auf einer Höhe
-      expect(card.overflow).toBe(false); // keine Beschriftung läuft aus ihrer Spalte
-    }
-    // „Ungelesen“ hat keinen Kursverlauf (die Zahl ändert sich nicht über die Zeit)
-    await expect(
-      group
-        .locator('[data-slot="card"]')
-        .filter({ has: page.getByRole("link", { name: /^Ungelesen/ }) })
-        .locator('[data-slot="quote-chart"]'),
-    ).toHaveCount(0);
+  });
+
+  test("Kassenprüfer (ohne Mitgliedsprofil): keine Kennzahlen, keine Karte „Mein Beitrag“ – die offenen Zahlungen stehen vor „Für dich“", async ({
+    page,
+  }) => {
+    await login(page, USERS.kassenpruefer);
+    const overview = page.getByRole("tabpanel", { name: "Übersicht" });
+    await expect(overview.getByRole("heading", { level: 2 })).toHaveText(["Finanzen", "Für dich"]);
+    await expect(kpiPair(page)).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Mein Beitrag" })).toHaveCount(0);
   });
 
   test("Leiste bleibt beim Scrollen unter der Kopfzeile stehen", async ({ page }) => {

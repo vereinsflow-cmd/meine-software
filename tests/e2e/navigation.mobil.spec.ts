@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { USERS, login, openNavGroup } from "./helpers";
+import { USERS, loginSettled, openNavGroup } from "./helpers";
 
 /**
  * Ausklappendes Menü auf dem Smartphone: Die Einträge blenden gestaffelt ein, solange „Bewegung reduzieren“ nicht
  * eingestellt ist, und sind gut mit dem Finger zu treffen. Läuft nur im Projekt "mobil" (Dateiendung `.mobil.spec.ts`).
  */
 async function openMenu(page: Page) {
-  await login(page, USERS.helfer);
+  await loginSettled(page, USERS.helfer); // erst bedienbar, dann tippen – ein Tipp davor geht verloren
   await page.getByRole("button", { name: "Menü öffnen" }).click();
   return page.getByRole("dialog");
 }

@@ -4,7 +4,11 @@ import {
   AwardIcon,
   BellOffIcon,
   CakeIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CircleAlertIcon,
   CircleCheckBigIcon,
+  ClockIcon,
   FaceSlightlySmilingIcon,
   GiftIcon,
   PartyPopperIcon,
@@ -31,14 +35,16 @@ import {
   formatTimeRange,
   inDaysLabel,
 } from "@/lib/dates";
-import { EVENT_TYPE_LABEL } from "@/lib/labels";
+import { EVENT_TYPE_LABEL, PARTICIPANT_STATUS_LABEL } from "@/lib/labels";
 import { URGENCY_LABEL } from "@/lib/shift-health";
 import { cn } from "@/lib/utils";
 import { MarkPaidButton } from "@/modules/finance/components/mark-paid-button";
 import { dueText } from "@/modules/finance/invoice-format";
 import { QuickSignUpButton } from "@/modules/shifts/components/quick-actions";
 import { FillBar, UrgencyBadge } from "@/modules/shifts/components/shift-status";
+import type { MyFees } from "@/modules/fees/my-fees";
 import { DEFAULT_BLOCK_SIZE, initialRows, type BlockSize } from "../layout-prefs";
+import { myFeeSummary, type MyFeeTone } from "../my-fee";
 import type { DashboardData } from "../service";
 import { sortByImportance, taskRank } from "../task-order";
 
@@ -372,6 +378,134 @@ export function MyShifts({
           ))}
         </ExpandableList>
       )}
+    </Widget>
+  );
+}
+
+type UpcomingEvent = NonNullable<DashboardData["events"]>["upcoming"][number];
+
+const ANSWER_TONE = { ACCEPTED: "success", WAITLISTED: "warning", DECLINED: "neutral" } as const;
+
+/**
+ * Die eigene Antwort zu einem Termin: zugesagt, Warteliste oder abgesagt als Plakette (wie im Kalender) – fehlt sie noch, ein
+ * heller Knopf „Zu- oder absagen“ zur Veranstaltung (dort steht, ob und bis wann man sich anmelden kann). Ohne das Recht,
+ * zu- und abzusagen, bleibt die Zeile ohne Knopf.
+ */
+function MyAnswer({ event, canRespond }: { event: UpcomingEvent; canRespond: boolean }) {
+  if (event.myStatus)
+    return (
+      <ToneBadge tone={ANSWER_TONE[event.myStatus]} className="w-fit">
+        {PARTICIPANT_STATUS_LABEL[event.myStatus]}
+      </ToneBadge>
+    );
+  if (!canRespond) return null;
+  return (
+    <Link
+      href={`/veranstaltungen/${event.id}`}
+      aria-label={`Zu- oder absagen: ${event.title}`}
+      className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-sm font-semibold text-primary transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none [&_svg]:size-3.5"
+    >
+      Zu- oder absagen <ChevronRightIcon aria-hidden="true" />
+    </Link>
+  );
+}
+
+/**
+ * „Meine nächsten Termine“ (Rollen ohne Mitgliederzahlen, seit 09.12.2026): die kommenden Veranstaltungen mit der eigenen
+ * Antwort – was als Nächstes ansteht und wo noch eine Zusage fehlt, ohne erst den Kalender zu öffnen.
+ */
+export function MyNextEvents({
+  events,
+  canRespond,
+  size = DEFAULT_BLOCK_SIZE,
+}: {
+  events: NonNullable<DashboardData["events"]>;
+  canRespond: boolean;
+  size?: BlockSize;
+}) {
+  return (
+    <Widget
+      id="w-meine-termine"
+      size={size}
+      title="Meine nächsten Termine"
+      icon={<AREA_ICON.veranstaltungen />}
+      accent="violet"
+      more={{ href: "/kalender", label: "Alle Termine" }}
+    >
+      {events.upcoming.length === 0 ? (
+        <Empty icon={<TelescopeIcon />} accent="violet" title="Keine Termine in Sicht">
+          Neue Veranstaltungen erscheinen hier, sobald sie geplant sind.
+        </Empty>
+      ) : (
+        <ExpandableList
+          className="divide-y"
+          initial={initialRows(size, 3)}
+          itemNoun="weitere Termine"
+        >
+          {events.upcoming.map((event) => (
+            <li
+              key={event.id}
+              className={cn("flex items-start gap-3 py-3 first:pt-0 last:pb-0", LIST_ROW)}
+            >
+              <DateTile value={event.startsAt} accent="violet" />
+              <div className="grid min-w-0 flex-1 gap-1.5">
+                <Link
+                  href={`/veranstaltungen/${event.id}`}
+                  className="grid gap-0.5 underline-offset-4 hover:underline"
+                >
+                  <span className="text-base font-semibold">{event.title}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {formatDateShort(event.startsAt)},{" "}
+                    {event.allDay ? "ganztägig" : formatTimeRange(event.startsAt, event.endsAt)}
+                  </span>
+                </Link>
+                <MyAnswer event={event} canRespond={canRespond} />
+              </div>
+            </li>
+          ))}
+        </ExpandableList>
+      )}
+    </Widget>
+  );
+}
+
+const FEE_LOOK: Record<MyFeeTone, { accent: Accent; icon: React.ReactNode }> = {
+  good: { accent: "emerald", icon: <CheckIcon /> },
+  open: { accent: "amber", icon: <ClockIcon /> },
+  overdue: { accent: "rose", icon: <CircleAlertIcon /> },
+};
+
+/**
+ * „Mein Beitrag“ (Rollen ohne Mitgliederzahlen, seit 09.12.2026): bezahlt oder offen, in einer Zeile – die Einzelheiten
+ * (Rechnungen, Mandat, Überweisung) stehen auf der Seite „Mein Beitrag“. Nur, wenn der Verein Beiträge in VereinsFlow führt.
+ */
+export function MyFee({ fees, size = DEFAULT_BLOCK_SIZE }: { fees: MyFees; size?: BlockSize }) {
+  const summary = myFeeSummary(fees);
+  const look = FEE_LOOK[summary.tone];
+  return (
+    <Widget
+      id="w-mein-beitrag"
+      size={size}
+      title="Mein Beitrag"
+      icon={<AREA_ICON.beitrag />}
+      accent={look.accent}
+      more={{ href: "/mein-beitrag", label: "Zu meinem Beitrag" }}
+    >
+      <div className="flex items-center gap-3" data-tone={summary.tone}>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-full [&_svg]:size-5",
+            ACCENT[look.accent].tile,
+          )}
+        >
+          {look.icon}
+        </span>
+        <p className="grid min-w-0 gap-0.5">
+          <span className="text-lg font-semibold tabular-nums">{summary.headline}</span>
+          <span className="text-sm text-muted-foreground">{summary.detail}</span>
+        </p>
+      </div>
     </Widget>
   );
 }

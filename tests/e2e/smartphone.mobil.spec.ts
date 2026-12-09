@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { violations } from "./axe";
 import { dueBadge, fromToday, seedDay } from "./dates";
-import { DEMO_PASSWORD, USERS, login, open, openNavGroup } from "./helpers";
+import { DEMO_PASSWORD, USERS, login, loginSettled, open, openNavGroup } from "./helpers";
 
 /**
  * Smartphone-Ansicht (Pixel 7, 412 px breit). Läuft nur im Projekt "mobil": `npx playwright test --project=mobil`.
@@ -35,7 +35,7 @@ test.describe("Smartphone", () => {
   test("Menü öffnet sich, Navigation führt zur Helferplanung, kein seitliches Scrollen", async ({
     page,
   }) => {
-    await login(page, USERS.helfer);
+    await loginSettled(page, USERS.helfer); // erst bedienbar, dann klicken – ein Klick davor geht verloren
     await expect(page.getByRole("navigation", { name: "Hauptnavigation" }).first()).toBeHidden(); // Sidebar ist auf dem Smartphone ausgeblendet
     await page.getByRole("button", { name: "Menü öffnen" }).click();
     const menu = page.getByRole("dialog");

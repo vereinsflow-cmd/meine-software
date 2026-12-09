@@ -330,13 +330,18 @@ test.describe("Dashboard", () => {
     await expect(mine.getByRole("link", { name: /Aufbau/ })).toBeVisible();
     await expect(mine.getByRole("link", { name: /Getränkestand/ })).toBeVisible();
 
+    // Ohne Mitgliederzahlen keine Kennzahlen (seit 09.12.2026): zuerst „Für dich“ mit den nächsten Terminen und dem Beitrag.
+    await expect(page.locator("[data-layout]")).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Kennzahlen", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Meine nächsten Termine" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Mein Beitrag" })).toBeVisible();
     // Mindestens die ungelesene Benachrichtigung aus den Demo-Daten – andere Tests (z. B. Aufgaben zuweisen) können weitere erzeugen.
-    await expect(page.getByRole("link", { name: /^Ungelesen [1-9]\d*/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Meine Helferstunden \d{4}/ })).toBeVisible();
-    // Ohne Mitgliederzahlen keine große Fassung: die gleich großen Farbkarten im einfachen Raster
-    await expect(page.locator('[data-layout="grid"]')).toHaveCount(1);
-    await expect(page.locator('[data-layout="studio"]')).toHaveCount(0);
-    await expect(page.getByRole("group", { name: "Weitere Kennzahlen" })).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("region", { name: "Benachrichtigungen" })
+        .getByRole("link", { name: /^Ungelesen: / })
+        .first(),
+    ).toBeVisible();
 
     // Nicht für diese Rolle:
     await expect(page.getByRole("link", { name: /^Mitglieder \d+/ })).toHaveCount(0);

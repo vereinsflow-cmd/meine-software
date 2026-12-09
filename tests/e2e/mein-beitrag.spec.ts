@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { violations } from "./axe";
-import { USERS, createFeeRun, ensureLedger, login, open, revertFeeRun } from "./helpers";
+import {
+  USERS,
+  createFeeRun,
+  ensureLedger,
+  login,
+  loginSettled,
+  open,
+  revertFeeRun,
+} from "./helpers";
 
 /**
  * „Mein Beitrag“ im Browser (Etappe 21): Der Kassenwart erstellt einen Beitragslauf; das Mitglied Maria sieht unter
@@ -17,7 +25,8 @@ test.describe("Mein Beitrag – Mitglied", () => {
     const runUrl = await createFeeRun(page);
     await page.context().clearCookies();
 
-    await login(page, USERS.mitglied);
+    // Erst klicken, wenn die Startseite bedienbar ist – ein Klick davor geht verloren.
+    await loginSettled(page, USERS.mitglied);
     await page.getByRole("button", { name: /Benutzermenü/ }).click();
     await page.getByRole("menuitem", { name: "Mein Beitrag" }).click();
     await expect(page).toHaveURL(/\/mein-beitrag$/);
