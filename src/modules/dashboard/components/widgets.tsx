@@ -877,26 +877,33 @@ export function LatestNotifications({
         <ExpandableList className="grid gap-2" initial={initialRows(size, 3)} itemNoun="weitere">
           {notifications.latest.map((n) => (
             <li key={n.id}>
+              {/* Mit Pfeil rechts (seit 09.12.2026): Ohne Darüberfahren – am Handy – war der Eintrag nicht als Link erkennbar. */}
               <Link
                 href={n.linkUrl ?? "/benachrichtigungen"}
                 className={cn(
-                  "grid gap-0.5 rounded-xl px-3 py-2.5 underline-offset-4 hover:underline",
-                  n.readAt ? "hover:bg-muted" : "bg-primary/10 hover:bg-primary/15",
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 underline-offset-4 hover:underline",
+                  n.readAt ? "bg-muted/60 hover:bg-muted" : "bg-primary/10 hover:bg-primary/15",
                 )}
               >
-                <span className={cn("text-base", !n.readAt && "font-semibold")}>
-                  {!n.readAt && (
-                    <span
-                      className="mr-2 inline-block size-2.5 rounded-full bg-primary align-middle"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {!n.readAt && <span className="sr-only">Ungelesen: </span>}
-                  {n.title}
+                <span className="grid min-w-0 flex-1 gap-0.5">
+                  <span className={cn("text-base", !n.readAt && "font-semibold")}>
+                    {!n.readAt && (
+                      <span
+                        className="mr-2 inline-block size-2.5 rounded-full bg-primary align-middle"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {!n.readAt && <span className="sr-only">Ungelesen: </span>}
+                    {n.title}
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {formatDateTime(n.createdAt)} Uhr
+                  </span>
                 </span>
-                <span className="text-sm text-muted-foreground">
-                  {formatDateTime(n.createdAt)} Uhr
-                </span>
+                <ChevronRightIcon
+                  className="size-5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </Link>
             </li>
           ))}

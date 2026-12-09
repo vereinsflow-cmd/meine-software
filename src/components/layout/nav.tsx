@@ -200,3 +200,32 @@ export function getNavigation(
   groups.push({ label: "Persönlich", items: personalItems });
   return groups;
 }
+
+/** Ein Ziel der Leiste unten am Handy: kurz beschriftet, mit dem Symbol des Bereichs. */
+export interface QuickNavItem {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}
+
+/**
+ * Leiste unten am Handy (seit 09.12.2026, `BottomNav`): Start und die drei häufigsten Ziele – Kalender, Helferplanung,
+ * Nachrichten – mit kurzer Aufschrift; alles Weitere über „Mehr“ (das bisherige Menü). Sichtbar ist, was auch im Menü steht:
+ * gleiche Rechte, gleiche Symbole, nur die Aufschrift ist kürzer.
+ */
+const QUICK: { href: string; label: string }[] = [
+  { href: "/dashboard", label: "Start" },
+  { href: "/kalender", label: "Kalender" },
+  { href: "/helferplanung", label: "Helfer" },
+  { href: "/nachrichten", label: "Nachrichten" },
+];
+
+export function getQuickNavigation(holder: PermissionHolder): QuickNavItem[] {
+  const definitions = [...dashboard, ...verein, ...kommunikation];
+  return QUICK.flatMap(({ href, label }) => {
+    const definition = definitions.find((entry) => entry.href === href);
+    if (!definition || visible([definition], holder).length === 0) return [];
+    const Icon = AREA_ICON[definition.area];
+    return [{ href, label, icon: <Icon className="size-6 shrink-0" aria-hidden="true" /> }];
+  });
+}

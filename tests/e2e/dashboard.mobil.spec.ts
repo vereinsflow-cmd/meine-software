@@ -3,6 +3,7 @@ import { violations } from "./axe";
 import {
   USERS,
   chooseTab,
+  ensureLedgerAsAdmin,
   greeting,
   heroLayout,
   loginSettled as login,
@@ -589,7 +590,9 @@ test.describe("Dashboard mobil – Barrierefreiheit (axe)", () => {
     // Ohne Mitgliederzahlen (seit 09.12.2026): „Für dich“ mit Terminen samt „Zu- oder absagen“, Einsätzen und Beitrag.
     test(`${scheme}: Übersicht ohne Mitgliederzahlen (Mitglied) ohne Verstöße`, async ({
       page,
+      browser,
     }) => {
+      await ensureLedgerAsAdmin(browser); // für „Mein Beitrag“
       await page.emulateMedia({ colorScheme: scheme });
       await login(page, USERS.mitglied);
       await expect(page.getByRole("region", { name: "Meine nächsten Termine" })).toBeVisible();

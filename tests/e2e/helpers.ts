@@ -443,6 +443,22 @@ export async function ensureLedger(page: Page): Promise<void> {
 }
 
 /**
+ * Wie `ensureLedger`, aber in einem eigenen Fenster als Administratorin – für Tests, die als Mitglied oder Helfer laufen.
+ * Die Karte „Mein Beitrag“ auf dem Dashboard erscheint nur, wenn der Verein Beiträge in VereinsFlow führt (gespeicherte
+ * Finanzeinstellungen); ohne diesen Schritt hinge sie davon ab, ob vorher schon ein Finanz-Test lief.
+ */
+export async function ensureLedgerAsAdmin(browser: Browser): Promise<void> {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await login(page, USERS.admin);
+    await ensureLedger(page);
+  } finally {
+    await context.close();
+  }
+}
+
+/**
  * Öffnet auf einer Spenden-Seite (Cockpit oder „Alle Spenden“) das Fenster „Spende erfassen“. Ein Klick vor der Hydration
  * ginge verloren – deshalb wird er wiederholt, bis das Fenster offen ist.
  */

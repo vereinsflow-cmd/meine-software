@@ -49,8 +49,8 @@ test.describe("App-Ansicht – sichere Bereiche", () => {
     const box = (await header(page).boundingBox())!;
     expect(box.y).toBe(0);
     expect(box.height).toBe(HEADER + TOP);
+    // Das Menü steckt seit 09.12.2026 hinter „Mehr“ in der Leiste unten
     const menuButton = page.getByRole("button", { name: "Menü öffnen" });
-    expect((await menuButton.boundingBox())!.y).toBeGreaterThanOrEqual(TOP);
     const tabsTop = await page.getByRole("tablist").evaluate((element) => {
       let node: Element | null = element;
       while (node && getComputedStyle(node).position !== "sticky") node = node.parentElement;
@@ -58,12 +58,20 @@ test.describe("App-Ansicht – sichere Bereiche", () => {
     });
     expect(tabsTop).toBe(`${HEADER + TOP}px`);
 
-    // Ganz nach unten gescrollt endet der Inhalt über dem Home-Indikator.
+    // Die Leiste unten liegt am Rand, ihre Felder über dem Home-Indikator; ganz nach unten gescrollt endet der Inhalt über ihr.
+    const bar = page.getByRole("navigation", { name: "Schnellzugriff" });
+    const barBox = (await bar.boundingBox())!;
+    expect(Math.round(barBox.y + barBox.height)).toBe(page.viewportSize()!.height);
+    expect(px(await style(bar, "padding-bottom"))).toBe(BOTTOM);
+    const moreBox = (await menuButton.boundingBox())!;
+    expect(moreBox.y + moreBox.height).toBeLessThanOrEqual(
+      page.viewportSize()!.height - BOTTOM + 0.5,
+    );
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const mainBottom = await page
       .locator("main")
       .evaluate((element) => element.getBoundingClientRect().bottom);
-    expect(mainBottom).toBeLessThanOrEqual(page.viewportSize()!.height - BOTTOM + 0.5);
+    expect(mainBottom).toBeLessThanOrEqual(barBox.y + 0.5);
 
     // Menü (Sheet von links): Inhalt unterhalb der Statusleiste und oberhalb des Home-Indikators.
     await menuButton.click();

@@ -1,7 +1,7 @@
 import { ClubSwitcher } from "@/components/layout/club-switcher";
 import { IdleLogout } from "@/components/layout/idle-logout";
-import { MobileNav } from "@/components/layout/mobile-nav";
-import { getNavigation } from "@/components/layout/nav";
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { getNavigation, getQuickNavigation } from "@/components/layout/nav";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { Sidebar } from "@/components/layout/sidebar";
 import { SidebarCollapseProvider } from "@/components/layout/sidebar-collapse";
@@ -54,6 +54,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     isPlatformAdmin: ctx.user.isPlatformAdmin,
     badges: { tasks: taskStats?.mineOpen, notifications: unread },
   });
+  const quick = getQuickNavigation(ctx);
+  const logoUrl = clubLogoUrl(ctx.clubId, ctx.club.logoSha256);
   const name = `${ctx.user.firstName} ${ctx.user.lastName}`;
   const staticSearchEntries = getStaticSearchEntries(ctx, {
     isPlatformAdmin: ctx.user.isPlatformAdmin,
@@ -67,15 +69,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Sidebar groups={groups} userName={name} />
 
           {/* App-Ansicht: Die Kopfzeile reicht bis unter die Statusleiste (`--safe-top`), ihr Inhalt beginnt darunter; unten hält der
-              Rahmen den Home-Indikator frei (`--safe-bottom`). Im Browser sind beide 0 (siehe globals.css). */}
-          <div className="flex min-w-0 flex-col pb-(--safe-bottom)">
+              Rahmen den Home-Indikator frei (`--safe-bottom`), unter `lg` zusätzlich die Leiste unten (`--app-bottom-offset` = beides).
+              Im Browser ist der sichere Bereich 0 (siehe globals.css). */}
+          <div className="flex min-w-0 flex-col pb-(--app-bottom-offset)">
             {/* Kopfzeile wie in der Vorlage „Vertix“ (18.10.2026): ohne eigene Fläche und Linie, die Teile als weiße Pillen. */}
             <header className="sticky top-0 z-30 flex h-(--app-header-offset) items-center gap-2 bg-background/90 px-3 pt-(--safe-top) backdrop-blur supports-[backdrop-filter]:bg-background/75 sm:px-6 xl:px-8 print:hidden">
-              <MobileNav
-                groups={groups}
-                clubName={ctx.club.name}
-                clubLogoUrl={clubLogoUrl(ctx.clubId, ctx.club.logoSha256)}
-              />
+              {/* Das Menü steckt unter `lg` seit 09.12.2026 hinter „Mehr“ in der Leiste unten (`BottomNav`). */}
               <ClubSwitcher clubs={clubs} activeId={ctx.clubId} />
               <div className="flex flex-1 justify-center px-2 sm:px-4">
                 <SearchTrigger />
@@ -92,6 +91,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               {children}
             </main>
           </div>
+
+          <BottomNav items={quick} groups={groups} clubName={ctx.club.name} clubLogoUrl={logoUrl} />
 
           <IdleLogout idleMinutes={env.SESSION_IDLE_MINUTES} />
         </SidebarCollapseProvider>

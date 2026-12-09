@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { USERS, loginSettled, openNavGroup } from "./helpers";
+import { USERS, loginSettled, open, openNavGroup } from "./helpers";
 
 /**
  * Ausklappendes Menü auf dem Smartphone: Die Einträge blenden gestaffelt ein, solange „Bewegung reduzieren“ nicht
@@ -77,5 +77,72 @@ test.describe("Smartphone-Menü – Animationen", () => {
     const link = menu.getByRole("link", { name: "Dashboard", exact: true });
     await expect(link).toBeVisible();
     expect(await style(link, "animation-name")).toBe("none");
+  });
+});
+
+test.describe("Leiste unten (seit 09.12.2026)", () => {
+  const bar = (page: Page) => page.getByRole("navigation", { name: "Schnellzugriff" });
+
+  test("Start, Kalender, Helfer, Nachrichten und „Mehr“ – ein Tipp bis zum Kalender, die aktuelle Seite ist markiert", async ({
+    page,
+  }) => {
+    await loginSettled(page, USERS.helfer);
+    await expect(bar(page)).toBeVisible();
+    await expect(bar(page).getByRole("link")).toHaveText([
+      "Start",
+      "Kalender",
+      "Helfer",
+      "Nachrichten",
+    ]);
+    const more = bar(page).getByRole("button", { name: "Mehr – Menü öffnen" });
+    await expect(more).toHaveText("Mehr");
+    await expect(bar(page).getByRole("link", { name: "Start" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    // Gut zu treffen: jedes Feld mindestens 44 px hoch, die Leiste liegt ganz unten
+    for (const target of [...(await bar(page).getByRole("link").all()), more]) {
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    const box = (await bar(page).boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
+
+    await bar(page).getByRole("link", { name: "Kalender" }).click();
+    await expect(page).toHaveURL(/\/kalender/);
+    await expect(bar(page).getByRole("link", { name: "Kalender" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(bar(page).getByRole("link", { name: "Start" })).not.toHaveAttribute(
+      "aria-current",
+    );
+
+    // „Mehr“ öffnet das Menü mit allen Bereichen
+    await more.click();
+    const menu = page.getByRole("dialog");
+    await expect(menu.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Hilfe & Support" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  });
+
+  test("nichts verschwindet hinter der Leiste: Seitenende darüber, die Nachrichten-Seite passt genau dazwischen; am Rechner gibt es sie nicht", async ({
+    page,
+  }) => {
+    await loginSettled(page, USERS.admin);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const barTop = (await bar(page).boundingBox())!.y;
+    const mainBottom = await page
+      .locator("main")
+      .evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(mainBottom).toBeLessThanOrEqual(barTop + 0.5);
+
+    await open(page, "/nachrichten");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+    ).toBeLessThanOrEqual(1); // die Chat-Seite passt genau zwischen Kopfzeile und Leiste
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(bar(page)).toBeHidden();
   });
 });

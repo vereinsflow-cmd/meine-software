@@ -180,7 +180,7 @@ export default async function HelperPlanningPage() {
                         label={a.title}
                         quiet
                         focusAfter="meine-einsaetze"
-                        className="-mr-2 max-sm:h-11"
+                        className="-mr-2 bg-transparent max-sm:h-11 dark:bg-transparent"
                       />
                     ) : (
                       // Hat schon begonnen (vorbei ist hier nichts): Austragen geht nicht mehr.
@@ -450,7 +450,7 @@ function OpenShiftRow({ event, shift }: { event: PlanningEvent; shift: PlanningS
             variant="ghost"
             label={shift.title}
             focusAfter={`veranstaltung-${event.eventId}`}
-            className="-mr-2 text-primary hover:text-primary max-sm:h-11"
+            className="-mr-2 bg-transparent text-primary hover:text-primary max-sm:h-11 dark:bg-transparent"
           />
         ) : event.canAssign ? (
           <AssignDialog
@@ -459,7 +459,10 @@ function OpenShiftRow({ event, shift }: { event: PlanningEvent; shift: PlanningS
             title={shift.title}
             focusAfter={`veranstaltung-${event.eventId}`}
             // Den Knopf baut der Dialog selbst (kein Element vom Server in `asChild`, siehe AssignDialog).
-            textTrigger={{ className: "-mr-2 text-primary hover:text-primary max-sm:h-11" }}
+            textTrigger={{
+              className:
+                "-mr-2 bg-transparent text-primary hover:text-primary max-sm:h-11 dark:bg-transparent",
+            }}
           />
         ) : null}
       </span>

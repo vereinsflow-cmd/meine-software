@@ -56,7 +56,8 @@ export function UserMenu({
         <Button
           ref={triggerRef}
           variant="ghost"
-          className="h-10 gap-2 rounded-full px-1.5 sm:pr-3 sm:pl-1.5"
+          // Steht schon in der weißen Pille der Kopfzeile – keine eigene Fläche in Ruhe.
+          className="h-10 gap-2 rounded-full bg-transparent px-1.5 sm:pr-3 sm:pl-1.5 dark:bg-transparent"
         >
           {/* Der Name des Knopfs kommt aus dem unsichtbaren Text („Benutzermenü von …“), nicht aus einem aria-label: Er
               enthält so den sichtbaren Namen, die Initialen sind nur Schmuck (WCAG 2.5.3 „Label in Name“). */}

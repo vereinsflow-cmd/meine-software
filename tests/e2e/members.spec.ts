@@ -510,7 +510,8 @@ test.describe("Mandantentrennung im Browser", () => {
     await otherPage.goto(href!);
     await expect(otherPage.getByText("Nicht gefunden")).toBeVisible();
     await expect(otherPage.getByText("Hans")).toHaveCount(0); // keine Daten des fremden Vereins
-    await expect(otherPage.getByText("Helfer", { exact: true })).toHaveCount(0);
+    // Nur im Inhalt suchen: „Helfer“ heißt seit 09.12.2026 auch ein Ziel der Leiste unten (am Rechner versteckt)
+    await expect(otherPage.getByRole("main").getByText("Helfer", { exact: true })).toHaveCount(0);
 
     await otherPage.goto(`${href}/bearbeiten`);
     await expect(otherPage.getByText("Nicht gefunden")).toBeVisible();

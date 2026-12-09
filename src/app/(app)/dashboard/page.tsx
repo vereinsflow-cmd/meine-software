@@ -146,6 +146,9 @@ export default async function DashboardPage({
   // Die Summe der offenen Zahlungen steht als erste (blaue) Kachel im Viererblock – nur, solange sie nicht über „Anpassen“
   // ausgeblendet sind. Die Karte mit den einzelnen Rechnungen (und „Bezahlt“) bleibt weiter unten.
   const hiddenOverview = new Set(layout?.tabs.uebersicht?.hidden ?? []);
+  // Mitglieder, Termine und freie Helferplätze stehen dann in den Kennzahlen – im Banner nicht noch einmal (seit 09.12.2026,
+  // Design-Durchsicht vom 11.11.2026). Wer die Kennzahlen ausblendet oder keine sieht, behält die Zahlen im Banner.
+  const kpisShown = Boolean(members) && !hiddenOverview.has("kennzahlen");
   const paymentsTile = studio && payments !== null && !hiddenOverview.has("zahlungen");
   const organizer = can(ctx, "tasks:manage");
 
@@ -259,8 +262,8 @@ export default async function DashboardPage({
             ),
           }
         : {}),
-      // Offene Zahlungen nur für Berechtigte (Vereinsadministrator, Vorstand; Kassenprüfer nur lesend) – vor „Für dich“,
-      // weil Fristen drängen.
+      // Offene Zahlungen nur für Berechtigte (Vereinsadministrator, Vorstand; Kassenprüfer nur lesend) – seit 09.12.2026 nach
+      // „Für dich“ (Reihenfolge: `DASHBOARD_BLOCKS`); die Summe samt „überfällig“ steht mit den Kennzahlen schon oben.
       ...(payments
         ? {
             zahlungen: (
@@ -545,7 +548,7 @@ export default async function DashboardPage({
         dateLabel={formatDateLong(now)}
         club={{ name: ctx.club.name, logoUrl: clubLogoUrl(ctx.clubId, ctx.club.logoSha256) }}
         {...heroStage(data.departments ?? [])}
-        figures={heroFigures(data)}
+        figures={kpisShown ? [] : heroFigures(data)}
         can={{
           createEvent: can(ctx, "events:create"),
           createMember: can(ctx, "members:create"),

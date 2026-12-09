@@ -5,7 +5,7 @@ import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCommandPalette } from "./search-provider";
 
-/** Suchfeld-Schaltfläche im Kopfbereich: volle Pille ab `sm`, reines Symbol darunter (siehe MobileNav). */
+/** Suchfeld-Schaltfläche im Kopfbereich: volle Pille ab `sm`, reines Symbol darunter (das Menü steckt dort hinter „Mehr“ in der Leiste unten, `BottomNav`). */
 export function SearchTrigger() {
   const { setOpen } = useCommandPalette();
   const [shortcut, setShortcut] = React.useState("Strg K");

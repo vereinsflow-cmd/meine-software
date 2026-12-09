@@ -48,6 +48,14 @@ const buttonVariants = cva(
     // Kleine Knöpfe bekommen am Handy (grober Zeiger) eine unsichtbar größere Tippfläche von etwa 40 px – sichtbar bleibt
     // alles gleich. Wie bei Checkbox und Radio über ein `::after`.
     compoundVariants: [
+      // Knöpfe ohne Rahmen MIT Aufschrift (seit 09.12.2026): eine leichte graue Fläche schon in Ruhe – vorher sahen sie aus wie
+      // Text und waren nur beim Darüberfahren als Knopf zu erkennen, am Handy nie (Design-Durchsicht vom 11.11.2026). Reine
+      // Symbolknöpfe bleiben ohne Fläche; wo der Knopf schon auf einer Fläche steht, hebt `bg-transparent` das auf.
+      {
+        variant: "ghost",
+        size: ["default", "xs", "sm", "lg"],
+        className: "bg-muted/70 dark:bg-muted/40",
+      },
       {
         size: ["sm", "icon-sm"],
         className:

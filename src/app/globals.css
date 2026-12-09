@@ -214,6 +214,17 @@
   --safe-left: env(safe-area-inset-left, 0px);
   /* Gesamthöhe der festen Kopfzeile samt sicherem Bereich darüber – darunter bleiben z. B. die Dashboard-Reiter stehen. */
   --app-header-offset: calc(var(--app-header-height) + var(--safe-top));
+  /* Leiste unten am Handy und Tablet (`BottomNav`, unter `lg`, seit 09.12.2026): Höhe ohne sicheren Bereich, und was unten frei
+     bleiben muss – Leiste samt Home-Indikator. Ab `lg` gibt es die Leiste nicht, dann nur der sichere Bereich. Damit rechnen
+     der Seitenrahmen, die Nachrichten-Seite, klebende Knopfleisten und `scroll-padding-bottom`. */
+  --bottom-nav-height: 3.75rem;
+  --app-bottom-offset: calc(var(--bottom-nav-height) + var(--safe-bottom));
+}
+
+@media (width >= 64rem) {
+  :root {
+    --app-bottom-offset: var(--safe-bottom);
+  }
 }
 
 @media (width >= 80rem) {
@@ -314,6 +325,8 @@
   }
   html {
     @apply font-sans;
+    /* Was per Sprung oder Tastatur ins Bild rückt, landet über der Leiste unten (unter `lg`) statt dahinter. */
+    scroll-padding-bottom: var(--app-bottom-offset);
   }
   /* Handy: Tippen reagiert ohne Verzögerung, langes Drücken auf Knöpfe markiert keinen Text (Skill mobile-native). */
   a,
