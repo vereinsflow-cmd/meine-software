@@ -35,7 +35,7 @@
     "scan:check": "tsx --conditions=react-server scripts/check-virus-scanner.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.135.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@date-fns/tz": "^1.5.0",
     "@hookform/resolvers": "^5.9.1",
     "@node-rs/argon2": "^2.2.2",
