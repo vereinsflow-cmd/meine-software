@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import type { ConsentType, MemberStatus } from "@/generated/prisma/enums";
+import type { ConsentType, Gender, MemberStatus } from "@/generated/prisma/enums";
 import { nextBirthday } from "@/lib/birthdays";
 import { ageOn, parseCalendarDate, todayCalendarDate } from "@/lib/dates";
 import { paged, type PageRequest, type Paged } from "@/lib/search-params";
@@ -32,6 +32,13 @@ import type {
   MemberView,
 } from "./types";
 import { likeText } from "@/lib/like-pattern";
+import {
+  listActiveCustomFields,
+  readCustomValues,
+  validateCustomValues,
+  writeCustomValues,
+  type CustomFieldDef,
+} from "./custom-fields";
 
 /**
  * Mitgliederverwaltung – Geschäftslogik.
@@ -52,6 +59,7 @@ const MASKED_AUDIT_FIELDS = [
   "city",
   "country",
   "birthDate",
+  "gender",
   "internalNotes",
 ] as const;
 
@@ -132,6 +140,8 @@ export interface MemberListQuery {
   q?: string;
   status?: MemberStatus;
   departmentId?: string;
+  /** Filter auf ein eigenes Feld (Auswahl oder Ja/Nein): genau dieser Wert. */
+  custom?: { fieldId: string; value: string };
   view: MemberView;
   sort: MemberSortField;
   dir: "asc" | "desc";
@@ -173,24 +183,40 @@ function orderBy(
   }
 }
 
-export async function listMembers(
+/**
+ * Filter der Mitgliederliste (Lesereichweite, Ansicht, Suche, Filter) – auch für „alle Treffer“ der Sammelbearbeitung
+ * (bulk.ts), damit dort genau die Mitglieder ankommen, die die Liste zeigt.
+ */
+export function memberListWhere(
   ctx: TenantContext,
-  query: MemberListQuery,
-): Promise<Paged<MemberListItem>> {
+  query: Omit<MemberListQuery, "sort" | "dir" | "request">,
+): Prisma.MemberWhereInput {
   assertCan(ctx, "members:read");
   if (query.view === "archived") assertCan(ctx, "members:archive");
   if (query.view === "trash") assertCan(ctx, "members:delete");
-
-  const where: Prisma.MemberWhereInput = {
+  return {
     AND: [
       viewWhere(query.view),
       readScope(ctx) ?? {},
       query.status ? { status: query.status } : {},
       query.departmentId ? { departments: { some: { departmentId: query.departmentId } } } : {},
+      query.custom
+        ? {
+            customFieldValues: {
+              some: { fieldId: query.custom.fieldId, value: query.custom.value },
+            },
+          }
+        : {},
       query.q ? searchWhere(ctx, query.q) : {},
     ],
   };
+}
 
+export async function listMembers(
+  ctx: TenantContext,
+  query: MemberListQuery,
+): Promise<Paged<MemberListItem>> {
+  const where = memberListWhere(ctx, query);
   const [rows, total] = await Promise.all([
     ctx.db.member.findMany({
       where,
@@ -260,17 +286,44 @@ export async function getMember(ctx: TenantContext, id: string): Promise<MemberD
   const canContact = can(ctx, "members:read_contact", resource);
   const canPrivate = can(ctx, "members:read_private", resource);
   const canUpdate = can(ctx, "members:update", resource);
+  const [fields, values] = await Promise.all([
+    listActiveCustomFields(ctx.db),
+    readCustomValues(ctx.db, id),
+  ]);
 
   return {
     ...toListItem(ctx, row),
+    // Wer nur sich selbst sehen darf, sieht keine Felder „nur Verwaltung“.
+    customFields: fields
+      .filter(
+        (field) => scopeOf(ctx, "members:read") !== "OWN" || field.visibility !== "ADMIN_ONLY",
+      )
+      .map((field) => ({
+        id: field.id,
+        label: field.label,
+        type: field.type,
+        value: values.get(field.id) ?? null,
+      })),
     leftAt: row.leftAt,
     accountStatus: row.membership?.status ?? null,
     contact: canContact
-      ? { street: row.street, postalCode: row.postalCode, city: row.city, country: row.country }
+      ? {
+          street: row.street,
+          postalCode: row.postalCode,
+          city: row.city,
+          country: row.country,
+          guardians: await ctx.db.memberGuardian.findMany({
+            where: { memberId: id },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+            select: { id: true, name: true, email: true, phone: true },
+          }),
+          circularEmailOptOutAt: row.circularEmailOptOutAt,
+        }
       : null,
     private: canPrivate
       ? {
           birthDate: row.birthDate,
+          gender: row.gender,
           internalNotes: row.internalNotes,
           consents: await latestConsents(ctx, id),
         }
@@ -300,9 +353,11 @@ export interface MemberFormValues {
   city: string;
   country: string;
   birthDate: string;
+  gender: Gender | "";
   internalNotes: string;
   departmentIds: string[];
   leaderDepartmentIds: string[];
+  custom: Record<string, string>;
 }
 
 export async function getMemberForEdit(ctx: TenantContext, id: string) {
@@ -311,6 +366,10 @@ export async function getMemberForEdit(ctx: TenantContext, id: string) {
   const dateValue = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : "");
   const canContact = can(ctx, "members:read_contact", resource);
   const canPrivate = can(ctx, "members:read_private", resource);
+  const [fields, stored] = await Promise.all([
+    listActiveCustomFields(ctx.db),
+    readCustomValues(ctx.db, id),
+  ]);
   const values: MemberFormValues = {
     memberNumber: row.memberNumber ?? "",
     firstName: row.firstName,
@@ -326,12 +385,15 @@ export async function getMemberForEdit(ctx: TenantContext, id: string) {
     city: canContact ? (row.city ?? "") : "",
     country: canContact ? (row.country ?? "") : "",
     birthDate: canPrivate ? dateValue(row.birthDate) : "",
+    gender: canPrivate ? (row.gender ?? "") : "",
     internalNotes: canPrivate ? (row.internalNotes ?? "") : "",
     departmentIds: row.departments.map((d) => d.departmentId),
     leaderDepartmentIds: row.departments.filter((d) => d.isLeader).map((d) => d.departmentId),
+    custom: Object.fromEntries(fields.map((f) => [f.id, stored.get(f.id) ?? ""])),
   };
   return {
     values,
+    customFields: fields,
     editable: { contact: canContact, private: canPrivate, leaders: can(ctx, "departments:manage") },
   };
 }
@@ -349,7 +411,7 @@ export interface DepartmentOption {
 /** Abteilungen für das Formular und die Filter der Liste; nicht zuweisbare bleiben sichtbar, sind aber gesperrt. */
 export async function listDepartmentOptions(
   ctx: TenantContext,
-  permission: "members:create" | "members:update",
+  permission: "members:create" | "members:update" | "members:read",
 ): Promise<DepartmentOption[]> {
   const departments = await ctx.db.department.findMany({
     orderBy: { name: "asc" },
@@ -444,7 +506,7 @@ const MORE_RIGHTS_TEXT =
  * (sonst sperrte ein Abteilungsleiter über den Mitgliedsstatus den Vorstand). Ist der Zugang schon gesperrt, sperrt die
  * Aktion niemanden aus. Mit `field` steht die Meldung zusätzlich am Formularfeld (der Status) – dorthin springt das Formular.
  */
-async function assertMayRevokeAccess(
+export async function assertMayRevokeAccess(
   ctx: TenantContext,
   userId: string | null,
   field?: "status",
@@ -466,7 +528,7 @@ async function assertMayRevokeAccess(
  * Sperrt den Zugang (z. B. bei Austritt oder Archivierung): das verknüpfte Benutzerkonto und offene Einladungen zum
  * Mitglied. Ohne Konto nähme die Person sonst eine offene Einladung noch an und bekäme Zugang mit der eingeladenen Rolle.
  */
-async function suspendAccess(
+export async function suspendAccess(
   tx: TenantTx,
   member: { id: string; userId: string | null },
 ): Promise<void> {
@@ -502,6 +564,8 @@ export async function createMember(
   const contact = can(ctx, "members:read_contact", resource);
   const sensitive = can(ctx, "members:read_private", resource);
   const manageLeader = canSetLeader(ctx);
+  const fields = await listActiveCustomFields(ctx.db);
+  const customValues = validateCustomValues(fields, input.custom, { requireAll: true });
 
   return ctx.db.$transaction(async (tx) => {
     const member = await tx.member.create({
@@ -521,9 +585,11 @@ export async function createMember(
         city: contact ? (input.city ?? null) : null,
         country: contact ? (input.country ?? "DE") : "DE",
         birthDate: sensitive ? toDate(input.birthDate) : null,
+        gender: sensitive ? (input.gender ?? null) : null,
         internalNotes: sensitive ? (input.internalNotes ?? null) : null,
       },
     });
+    await writeCustomValues(tx, ctx.clubId, member.id, fields, customValues);
     if (input.departmentIds.length > 0) {
       await tx.memberDepartment.createMany({
         data: [...new Set(input.departmentIds)].map((departmentId) => ({
@@ -556,6 +622,8 @@ export async function updateMember(
   const manageLeader = canSetLeader(ctx);
 
   await assertMemberNumberFree(ctx.db, input.memberNumber, id);
+  const fields: CustomFieldDef[] = await listActiveCustomFields(ctx.db);
+  const customValues = validateCustomValues(fields, input.custom, { requireAll: true });
 
   // Abteilungen: Abteilungsleiter ändern nur Zuordnungen zu ihren eigenen Abteilungen.
   const scope = scopeOf(ctx, "members:update");
@@ -582,6 +650,7 @@ export async function updateMember(
     city: existing.city,
     country: existing.country,
     birthDate: existing.birthDate,
+    gender: existing.gender,
     internalNotes: existing.internalNotes,
   };
   const after = {
@@ -606,7 +675,11 @@ export async function updateMember(
         }
       : {}),
     ...(sensitive
-      ? { birthDate: toDate(input.birthDate), internalNotes: input.internalNotes ?? null }
+      ? {
+          birthDate: toDate(input.birthDate),
+          gender: input.gender ?? null,
+          internalNotes: input.internalNotes ?? null,
+        }
       : {}),
   };
   // Austritt oder Sperre entzieht dem Benutzerkonto den Zugang zum Verein.
@@ -616,6 +689,7 @@ export async function updateMember(
 
   await ctx.db.$transaction(async (tx) => {
     await tx.member.update({ where: { id }, data: after });
+    const changedFields = await writeCustomValues(tx, ctx.clubId, id, fields, customValues);
 
     const currentById = new Map(existing.departments.map((d) => [d.departmentId, d]));
     const removed = existing.departments.filter((d) => !nextIds.has(d.departmentId));
@@ -678,6 +752,8 @@ export async function updateMember(
       ...(JSON.stringify(nameList(currentById.keys())) !== JSON.stringify(nameList(nextIds))
         ? { departments: { from: nameList(currentById.keys()), to: nameList(nextIds) } }
         : {}),
+      // Eigene Felder: nur welche sich geändert haben, ohne Inhalte (Datensparsamkeit).
+      ...(changedFields.length > 0 ? { eigeneFelder: { to: changedFields } } : {}),
     };
     if (Object.keys(changes).length > 0) {
       await recordAudit(tx, auditActor(ctx), {
@@ -985,4 +1061,30 @@ export async function getMemberStats(ctx: TenantContext): Promise<MemberStats> {
       .slice(-8),
     ageGroups,
   };
+}
+
+/**
+ * Rundschreiben per E-Mail an ein Mitglied ohne Konto (ADR-0031) erlauben oder abbestellen – die Verwaltung ändert, was
+ * das Mitglied über den Abmeldelink gewählt hat (z. B. auf Wunsch am Telefon). Abbestellt: Rundschreiben kommen per Brief.
+ */
+export async function setCircularEmail(
+  ctx: TenantContext,
+  id: string,
+  allowed: boolean,
+): Promise<void> {
+  const row = await loadForAction(ctx, id, "members:update");
+  if (!can(ctx, "members:read_contact", resourceOf(row))) throw forbidden();
+  if (allowed === (row.circularEmailOptOutAt === null)) return;
+  await ctx.db.$transaction(async (tx) => {
+    await tx.member.update({
+      where: { id },
+      data: { circularEmailOptOutAt: allowed ? null : new Date() },
+    });
+    await recordAudit(tx, auditActor(ctx), {
+      action: "member.circular_email_changed",
+      entityType: "Member",
+      entityId: id,
+      summary: `Rundschreiben per E-Mail für ${row.firstName} ${row.lastName} ${allowed ? "wieder erlaubt" : "abbestellt"}`,
+    });
+  });
 }

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FilePenLineIcon, PlusIcon } from "lucide-react";
+import { FilePenLineIcon, FlagIcon, PlusIcon } from "lucide-react";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { NoAccess } from "@/components/shared/no-access";
 import { PageHeader } from "@/components/shared/page-header";
+import { canModerateMessages, countOpenReports, getChatRules } from "@/modules/messages/reports";
 import { PageStack } from "@/components/shared/page-section";
 import { CHAT_PAGE_HEIGHT } from "@/components/shared/page-skeletons";
 import { Pagination } from "@/components/shared/pagination";
@@ -49,11 +50,14 @@ export default async function MessagesPage({
   const chat = key
     ? await getChat(ctx, key, { limit: intParam(params, "anzahl", 50, 50, 1000) })
     : null;
-  const [chats, drafts, addMembers] = await Promise.all([
+  const [chats, drafts, addMembers, rules, openReports] = await Promise.all([
     listChats(ctx),
     countDrafts(ctx),
     // „Mitglieder hinzufügen“ nur, wer der Gruppe (Abteilung bzw. Teilnehmern) Mitglieder hinzufügen darf.
     chat ? getAddMembersOptions(ctx, chat.target) : Promise.resolve(null),
+    // Nutzungsregeln vor dem ersten Schreiben (ADR-0027).
+    chat?.canPost ? getChatRules(ctx) : Promise.resolve(null),
+    countOpenReports(ctx),
   ]);
   const chatOpen = key !== undefined;
 
@@ -67,13 +71,28 @@ export default async function MessagesPage({
         title="Nachrichten"
         description="Mitteilungen und Ankündigungen deines Vereins – ein Chat je Gruppe."
         actions={
-          canSend ? (
-            <Button asChild>
-              <Link href="/nachrichten/neu">
-                <PlusIcon /> Neue Nachricht
-              </Link>
-            </Button>
-          ) : undefined
+          <>
+            {canModerateMessages(ctx) && (
+              <Button asChild variant="outline">
+                <Link href="/nachrichten/meldungen">
+                  <FlagIcon /> Gemeldete Nachrichten
+                  {openReports > 0 && (
+                    <span className="rounded-full bg-destructive/10 px-1.5 text-xs text-destructive tabular-nums">
+                      {openReports}
+                      <span className="sr-only"> offen</span>
+                    </span>
+                  )}
+                </Link>
+              </Button>
+            )}
+            {canSend && (
+              <Button asChild>
+                <Link href="/nachrichten/neu">
+                  <PlusIcon /> Neue Nachricht
+                </Link>
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -117,7 +136,11 @@ export default async function MessagesPage({
           className={cn("min-h-0 min-w-0 flex-1 flex-col", chatOpen ? "flex" : "hidden md:flex")}
         >
           {chat ? (
-            <ChatThread chat={chat} addMembers={addMembers} />
+            <ChatThread
+              chat={chat}
+              addMembers={addMembers}
+              rules={rules && !rules.accepted ? rules : null}
+            />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-chat-wallpaper p-6 text-center">
               {chatOpen ? (

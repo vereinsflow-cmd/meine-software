@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { mayReport } from "./reports";
 import { assertCan, can, scopeOf } from "@/server/permissions/policy";
 import type { TenantContext } from "@/server/tenancy/context-core";
 import {
@@ -138,6 +139,8 @@ export interface ChatBubble {
   /** Nur für Absender/Verwalter: wie viele Empfänger die Nachricht geöffnet haben. */
   readCount: number | null;
   canDelete: boolean;
+  /** Fremde Nachricht – darf ich sie melden (ADR-0027)? */
+  canReport: boolean;
 }
 
 export interface ChatDetail {
@@ -301,6 +304,7 @@ export async function getChat(
       // Hinweise im Verlauf haben weder Häkchen noch Zurückrufen – sie gehören zur Gruppe, nicht zu einer Person.
       readCount: row.kind === "TEXT" && manages(ctx, row) ? (readCounts.get(row.id) ?? 0) : null,
       canDelete: row.kind === "TEXT" && manages(ctx, row),
+      canReport: mayReport(ctx, row),
     })),
   };
 }

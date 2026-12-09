@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { CsvError } from "@/lib/csv";
+import { idString } from "@/lib/id-schema";
 import { badRequest } from "@/server/errors";
 import { parseInput, runAction, type ActionResult } from "@/server/action";
 import { requireTenantContext } from "@/server/tenancy/context";
@@ -17,6 +18,7 @@ import {
   recordConsent,
   restoreFromTrash,
   restoreMember,
+  setCircularEmail,
   updateMember,
 } from "./service";
 
@@ -146,4 +148,16 @@ export async function executeImportAction(
       throw error;
     }
   }, "member-import");
+}
+
+const circularEmailSchema = z.object({ id: idString, allowed: z.boolean() });
+
+/** Rundschreiben per E-Mail an ein Mitglied ohne Konto erlauben bzw. abbestellen (ADR-0031). */
+export async function setCircularEmailAction(input: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const data = parseInput(circularEmailSchema, input);
+    await setCircularEmail(await requireTenantContext(), data.id, data.allowed);
+    refresh(data.id);
+    return undefined;
+  }, "member-circular-email");
 }

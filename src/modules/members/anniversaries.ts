@@ -15,6 +15,7 @@ import { recordAudit } from "@/server/audit/audit";
 import { forbidden } from "@/server/errors";
 import { assertCan, scopeOf } from "@/server/permissions/policy";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
+import { exportScopeLabel, memberExportScope } from "./export";
 import { memberReadScope } from "./service";
 
 /**
@@ -92,12 +93,17 @@ const candidateSelect = {
 type CandidateRow = Prisma.MemberGetPayload<{ select: typeof candidateSelect }>;
 
 /** Mitglieder, die in einem der Jahre eine Stufe erreichen könnten (Vorauswahl über das Eintrittsjahr). */
-async function loadCandidates(ctx: TenantContext, years: number[]): Promise<CandidateRow[]> {
+async function loadCandidates(
+  ctx: TenantContext,
+  years: number[],
+  extraScope?: Prisma.MemberWhereInput,
+): Promise<CandidateRow[]> {
   return ctx.db.member.findMany({
     where: {
       AND: [
         { archivedAt: null, deletedAt: null, status: { not: "BLOCKED" } },
         memberReadScope(ctx) ?? {},
+        extraScope ?? {},
         { OR: joinedRanges(years).map((range) => ({ joinedAt: range })) },
       ],
     },
@@ -125,10 +131,18 @@ export async function listAnniversaries(
   ctx: TenantContext,
   options: { year?: number; now?: Date } = {},
 ): Promise<AnniversaryOverview> {
+  return buildAnniversaries(ctx, options);
+}
+
+async function buildAnniversaries(
+  ctx: TenantContext,
+  options: { year?: number; now?: Date },
+  extraScope?: Prisma.MemberWhereInput,
+): Promise<AnniversaryOverview> {
   const scope = assertAnniversaries(ctx);
   const year = options.year ?? referenceYear(options.now);
   const [rows, withoutJoinDate] = await Promise.all([
-    loadCandidates(ctx, [year]),
+    loadCandidates(ctx, [year], extraScope),
     ctx.db.member.count({
       where: {
         AND: [
@@ -215,7 +229,8 @@ export async function exportAnniversariesCsv(
   options: { year?: number; now?: Date } = {},
 ): Promise<{ csv: string; count: number; filename: string }> {
   assertCan(ctx, "members:export");
-  const overview = await listAnniversaries(ctx, options);
+  // Engste Reichweite aus Lese- und Exportrecht (Abteilungsleiter: nur die eigenen Abteilungen).
+  const overview = await buildAnniversaries(ctx, options, memberExportScope(ctx));
   const body = overview.groups.flatMap((group) =>
     group.entries.map((entry) => [
       entry.years,
@@ -238,6 +253,7 @@ export async function exportAnniversariesCsv(
       spalten: { to: [...CSV_HEADER] },
       anzahl: { to: overview.total },
       jahr: { to: overview.year },
+      reichweite: { to: exportScopeLabel(ctx) },
     },
   });
 

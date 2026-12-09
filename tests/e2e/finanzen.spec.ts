@@ -12,9 +12,10 @@ import {
 } from "./helpers";
 
 /**
- * Finanzen im Browser: Der Vorstand (Kassenwart) öffnet den Bereich, richtet das Kassenbuch ein, bucht, storniert und
- * korrigiert. Mitglieder und Helfer haben keinen Zugang. Die E2E-Datenbank wird je Lauf neu aufgebaut – das Kassenbuch
- * ist dort anfangs nicht eingerichtet; der erste Test richtet es ein, die folgenden nutzen es (Tests laufen nacheinander).
+ * Finanzen im Browser: Der Vorstand (Kassenwart) öffnet den Bereich, bucht, storniert und
+ * korrigiert. Mitglieder und Helfer haben keinen Zugang. Die E2E-Datenbank wird je Lauf neu aufgebaut – der Seed richtet
+ * das Kassenbuch mit den Werten von `ensureLedger` ein (Tests laufen nacheinander). Das Einrichten über die Oberfläche
+ * prüft einrichtung.spec.ts in einem neuen Verein, den Leerzustand der Test „Ohne Kassenbuch“ im anderen Verein.
  */
 
 async function book(
@@ -60,7 +61,6 @@ test.describe("Finanzen – Kassenwart", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Finanzen" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Bereiche der Finanzen" })).toBeVisible();
     // Seed: zwei offene Rechnungen (349,50 € und 1.200,00 €, eine davon überfällig) – als Chip im Kopf, der zu ihnen führt.
-    // Ob das Kassenbuch schon eingerichtet ist, hängt davon ab, welche Tests vorher liefen; die Rechnungen stehen immer da.
     const hero = page.getByRole("region", { name: "Kontostand · alle Konten" });
     const invoices = hero.getByRole("link", { name: /^2 Rechnungen offen/ });
     await expect(invoices).toContainText("1.549,50 €");
@@ -88,9 +88,7 @@ test.describe("Finanzen – Kassenwart", () => {
     ).toBeVisible();
   });
 
-  test("Kassenbuch: einrichten, Einnahme und Ausgabe buchen, Kontostand, Storno", async ({
-    page,
-  }) => {
+  test("Kassenbuch: Einnahme und Ausgabe buchen, Kontostand, Storno", async ({ page }) => {
     await login(page, USERS.vorstand);
     await ensureLedger(page);
     const strip = page.getByRole("region", { name: "Kontostände" });

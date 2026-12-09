@@ -875,7 +875,7 @@ export function DeleteDocumentDialog({
       destructive
       {...dialog}
       title="Dokument löschen?"
-      description={`„${name}“ wird gelöscht und ist danach für niemanden mehr sichtbar. Nach 30 Tagen wird die Datei endgültig entfernt.`}
+      description={`„${name}“ kommt in den Papierkorb und ist für niemanden mehr sichtbar. Dort kannst du es 30 Tage lang wiederherstellen, danach wird die Datei endgültig entfernt.`}
       confirmLabel="Löschen"
       action={() => deleteDocumentAction({ id })}
       successMessage="Dokument gelöscht."

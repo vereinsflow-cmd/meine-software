@@ -287,7 +287,7 @@ export function EventActions({
           destructive
           {...more.dialog("delete")}
           title="Veranstaltung löschen?"
-          description="Die Veranstaltung wird gelöscht und ist nicht mehr auffindbar."
+          description="Die Veranstaltung kommt in den Papierkorb. Dort kannst du sie 30 Tage lang wiederherstellen, mit Schichten und Zusagen."
           confirmLabel="Löschen"
           action={() => deleteEventAction({ id })}
           successMessage="Veranstaltung gelöscht."

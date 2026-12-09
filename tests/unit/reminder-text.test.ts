@@ -65,4 +65,25 @@ describe("Erinnerungstexte", () => {
     expect(text).toContain("Zusammen: 48,50 €");
     expect(text).toContain("(Verwendungszweck: B-2026-0001, B-2026-0007)");
   });
+
+  it("GiroCode: Brief mit Hinweis zum Scannen, E-Mail mit Link zu „Mein Beitrag“ – beides nur mit IBAN", () => {
+    const letter = reminderText({ ...base, level: 1, scanHint: true }).text;
+    expect(letter).toContain("QR-Code unten: mit der Banking-App scannen");
+    const mail = reminderText({
+      ...base,
+      level: 1,
+      myFeesUrl: "https://app.example.org/mein-beitrag",
+    }).text;
+    expect(mail).toContain("„Mein Beitrag“");
+    expect(mail).toContain("https://app.example.org/mein-beitrag");
+    const noIban = reminderText({
+      ...base,
+      level: 1,
+      iban: null,
+      scanHint: true,
+      myFeesUrl: "https://app.example.org/mein-beitrag",
+    }).text;
+    expect(noIban).not.toContain("QR-Code");
+    expect(reminderText({ ...base, level: 1 }).text).not.toContain("QR-Code");
+  });
 });

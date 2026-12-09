@@ -1,4 +1,4 @@
-import type { ConsentType, MemberStatus } from "@/generated/prisma/enums";
+import type { ConsentType, CustomFieldType, Gender, MemberStatus } from "@/generated/prisma/enums";
 
 export interface MemberDepartmentRef {
   id: string;
@@ -39,13 +39,20 @@ export interface MemberDetail extends MemberListItem {
     postalCode: string | null;
     city: string | null;
     country: string | null;
+    /** Erziehungsberechtigte (ADR-0030) – nur Kontaktdaten, kein Zugang. */
+    guardians: { id: string; name: string; email: string | null; phone: string | null }[];
+    /** Rundschreiben per E-Mail abbestellt seit (ADR-0031); leer = erwünscht. */
+    circularEmailOptOutAt: Date | null;
   } | null;
   /** Nur bei Berechtigung `members:read_private`. */
   private: {
     birthDate: Date | null;
+    gender: Gender | null;
     internalNotes: string | null;
     consents: ConsentState[];
   } | null;
+  /** Vereinseigene Felder (aktive) mit gespeichertem Wert. */
+  customFields: { id: string; label: string; type: CustomFieldType; value: string | null }[];
   /** Was der aktuelle Benutzer mit DIESEM Mitglied tun darf (für die Anzeige der Schaltflächen; der Server prüft erneut). */
   can: { update: boolean; archive: boolean; delete: boolean; consents: boolean };
 }

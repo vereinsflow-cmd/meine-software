@@ -70,6 +70,10 @@ zusammengesetzte Fremdschlüssel). **Getestet** in jedem Fachbereich mit zwei Ve
 - **Ehrungen** (`src/modules/members/anniversaries.ts`): nur mit `members:read` in der Reichweite Verein oder Abteilung –
   Abteilungsleiter sehen dieselben Mitglieder wie in der Mitgliederliste, wer nur die eigenen Daten sieht, keine Ehrungen. Liste
   und Druckansicht zeigen keine Kontaktdaten; der CSV-Export braucht zusätzlich `members:export` und wird protokolliert.
+- **Mitglieder-Export:** `members:export` haben Vereinsadministrator und Vorstand (Verein) sowie Abteilungsleiter (eigene
+  Abteilungen, ADR-0028). Mitgliederliste, Ehrungen und Bestandsmeldung verknüpfen im Dienst den Filter des Lese- mit dem des
+  Exportrechts – die engere Reichweite gilt, auch bei Filtern aus der Adresse. Geprüft in
+  `tests/integration/department-lead-export.test.ts`.
 - Der **letzte Vereinsadministrator** kann weder entfernt noch herabgestuft werden; der **letzte Plattform-Administrator** kann sich
   nicht löschen.
 

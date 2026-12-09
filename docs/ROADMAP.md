@@ -11,7 +11,42 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 | **Öffentliche Veranstaltungsseite** | „Öffentlich“-Veranstaltungen sollen auf der Vereins-Webseite verlinkbar sein | `Event.visibility = PUBLIC`; Kalender-Export je Termin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Finanzen** (siehe unten)          | Beiträge und Kasse sind der nächste große Verwaltungsaufwand                 | Rechnungen; alle 22 Stufen gebaut (Kassenbuch, Belege, Abschluss, Beiträge, Familien, Beitragslauf, Zahlungen, Kontoauszug mit Vorschlägen, Lastschrift mit Mandaten, SEPA-Datei und Rücklastschriften, Erinnerungen und Mahnungen, Spenden mit Zuwendungsbestätigungen, Kassenbericht und Export als CSV und im DATEV-Format, Töpfe je Abteilung und Veranstaltung, Reiter „Finanzen“ im Dashboard, „Mein Beitrag“ für Mitglieder, Bereinigen nach Ablauf der Aufbewahrungsfrist, Standardrolle „Kassenprüfer“ – ansehen und exportieren, nichts ändern); offen: digitaler Prüfvermerk |
 
-## Zuletzt umgesetzt (05.12.2026)
+## Zuletzt umgesetzt (06.12.2026)
+
+- **Exportrecht für Abteilungsleiter:** Die Standardrolle Abteilungsleiter lädt Mitgliederliste, Ehrungen und
+  Bestandsmeldung als CSV – nur für die eigenen Abteilungen, protokolliert; bestehende Vereine per Daten-Migration
+  ([ADR-0028](adr/0028-eigene-felder-bestandsmeldung.md), Nachtrag).
+- **Umfragen und Terminfindung:** neuer Bereich „Umfragen“ – Umfrage mit einer oder mehreren Antworten oder Terminfindung
+  mit ja / vielleicht / nein; an den ganzen Verein, eine Abteilung oder die Teilnehmer einer Veranstaltung; namentlich oder
+  anonym, Ergebnis sofort, nach eigener Abstimmung, nach dem Ende oder nur für den Ersteller; Hinweis im Dashboard,
+  Benachrichtigung, aus dem besten Termin eine Veranstaltung anlegen; neues Recht „Umfragen erstellen“
+  ([ADR-0032](adr/0032-umfragen-terminfindung.md)).
+- **Rundschreiben auch an Mitglieder ohne Konto:** beim Verfassen per E-Mail (Mail-Warteschlange, Absender „Verein über
+  VereinsFlow“, Antworten an den Verein, Abmeldelink, kein Tracking) und/oder als Serienbrief nach DIN 5008 Form B mit
+  Etiketten; Zustellübersicht je Nachricht; Abmeldung am Mitglied sichtbar und änderbar
+  ([ADR-0031](adr/0031-rundschreiben-ohne-konto.md)).
+- **Vollständiger Beitrittsantrag:** Anschrift, Geschlecht, Beitragsart, eigene Felder, Bestätigung der Satzung; bei
+  Minderjährigen Erziehungsberechtigte mit Bestätigung; Lastschrift schon im Antrag (Vereinseinstellung, Standard aus);
+  beim Annehmen wird alles ins Mitglied übernommen, Mandat und Beitragsangaben mit Finanzrecht sofort, sonst bereit für die
+  Kasse ([ADR-0030](adr/0030-vollstaendiger-beitrittsantrag.md)).
+- **Mehrere Mitglieder auf einmal, Selbstpflege:** Auswahl in der Mitgliederliste mit Aktionsleiste (Abteilung, Status,
+  Beitragsart, eigenes Feld, Einladung, Etiketten, CSV), Vorschau und Bericht; Mitglieder beantragen Änderungen an
+  Anschrift, Kontakt, Geschlecht und eigenen Feldern sowie einen Kontowechsel für die Lastschrift, der Verein gibt frei
+  ([ADR-0029](adr/0029-sammelbearbeitung-selbstpflege.md)).
+- **Geschlecht, eigene Felder, Bestandsmeldung:** freiwilliges Feld „Geschlecht“; eigene Mitgliederfelder je Verein (Text,
+  Zahl, Datum, Ja/Nein, Auswahl; Sichtbarkeit, Filter, Import/Export); Bestandsmeldung an Landessportbund/Fachverband nach
+  Altersgruppe, Geschlecht und Sportart mit Druck und CSV ([ADR-0028](adr/0028-eigene-felder-bestandsmeldung.md)).
+  Nachtrag: Abteilungsleiter sehen die Meldung für ihre eigenen Abteilungen; archivierte Mitglieder ohne Austrittsdatum
+  zählen nicht mit.
+- **Papierkorb, Ämter, Melden:** Papierkorb für Dokumente, Veranstaltungen und Aufgaben (wiederherstellen, nach 30 Tagen
+  endgültig); Ämter mit Amtszeit und Erinnerung 90 Tage vorher; wiederkehrende Aufgaben mit Vorlagen und Erinnerung vor der
+  Frist; „Nachricht melden“ und Nutzungsregeln im Chat ([ADR-0027](adr/0027-papierkorb-aemter-melden.md)).
+- **GiroCode, Austritt in der App, Listen:** QR-Code zum Überweisen unter „Mein Beitrag“ und auf Erinnerungsbriefen; Mitglieder
+  erklären den Austritt selbst (Verein stellt Termin und Frist ein und bestätigt); Telefonliste, Geburtstagsliste,
+  Teilnehmerliste und Adressetiketten (3 × 8, 2 × 7) zum Drucken bzw. als CSV ([ADR-0026](adr/0026-girocode-austritt-listen.md)).
+  Die Demo zeigt den GiroCode (Kassenbuch mit Beispiel-IBAN und offenen Beiträgen im Seed).
+
+## Davor umgesetzt (05.12.2026)
 
 - **Startklar für den Betrieb:** Virenscan (ClamAV) für jeden Upload – bei Fund oder Ausfall wird nichts gespeichert –, eine
   Datenbank-Rolle der Anwendung nur mit Zeilenrechten, Protokoll-Rotation und Sicherheitsupdates (Next.js, React, Prisma). Zusammen
@@ -32,6 +67,8 @@ Web-Rahmen getrennt sind (siehe [ARCHITECTURE.md](ARCHITECTURE.md#erweiterbarkei
 
 ## Weitere Vorhaben
 
+- **Bestandsmeldung als Verbandsdatei:** Export im Format des jeweiligen Meldeportals (z. B. die DOSB-Bestandsdaten-XML-
+  Schnittstelle) statt nur CSV und Druck (ADR-0028).
 - **Nachrichten planen:** Versand zu einem späteren Zeitpunkt (`MessageStatus.SCHEDULED` existiert; es fehlt der Job und die Auswahl im Formular).
 - **Dokumentordner:** Das Modell `DocumentFolder` besteht; die Oberfläche nutzt bisher Kategorien.
 - **E-Mail-Adresse ändern** mit Bestätigung (Token-Typ `EMAIL_CHANGE` besteht).

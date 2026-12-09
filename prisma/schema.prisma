@@ -124,6 +124,27 @@ enum TaskStatus {
   BLOCKED
 }
 
+/// Wiederholung einer Aufgabe (ADR-0027): beim Erledigen entsteht die nächste mit verschobener Frist.
+enum TaskRecurrence {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+}
+
+enum MessageReportReason {
+  OFFENSIVE
+  HARASSMENT
+  INAPPROPRIATE
+  SPAM
+  OTHER
+}
+
+enum MessageReportStatus {
+  OPEN
+  CLOSED
+}
+
 enum TaskPriority {
   LOW
   NORMAL
@@ -144,6 +165,14 @@ enum NotificationType {
   TASK_ASSIGNED
   MESSAGE
   INVITATION
+  /// Frist einer Aufgabe naht (ADR-0027).
+  TASK_DUE
+  /// Amtszeit endet bald (ADR-0027).
+  OFFICE_TERM_ENDING
+  /// Eine Chat-Nachricht wurde gemeldet (ADR-0027).
+  MESSAGE_REPORTED
+  /// Neue Umfrage oder Terminfindung (ADR-0032).
+  POLL_CREATED
 }
 
 enum EmailStatus {
@@ -179,6 +208,17 @@ enum MessageAudience {
 enum MessageKind {
   TEXT
   MEMBERS_ADDED
+}
+
+/// Weg, auf dem eine Nachricht eine Person erreicht (ADR-0031). APP = Mitglied mit Konto (Posteingang/Chat); die übrigen
+/// gelten für Mitglieder ohne Konto: EMAIL (Mail-Warteschlange), LETTER (Serienbrief), SKIPPED (Weg abgeschaltet),
+/// UNREACHABLE (weder E-Mail noch vollständige Anschrift).
+enum MessageChannel {
+  APP
+  EMAIL
+  LETTER
+  SKIPPED
+  UNREACHABLE
 }
 
 enum ConsentType {
@@ -387,6 +427,54 @@ enum MembershipApplicationStatus {
   REJECTED
 }
 
+/// Stand einer Austrittserklärung: offen, vom Verein bestätigt, vom Mitglied zurückgenommen.
+enum MemberResignationStatus {
+  PENDING
+  CONFIRMED
+  WITHDRAWN
+}
+
+/// Art eines Änderungsantrags des Mitglieds (ADR-0029): Kontaktdaten/eigene Felder oder Kontowechsel für die Lastschrift.
+enum MemberChangeRequestKind {
+  CONTACT
+  BANK
+}
+
+/// Stand eines Änderungsantrags: offen, übernommen, abgelehnt, vom Mitglied zurückgenommen.
+enum MemberChangeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+/// Geschlecht für die Bestandsmeldung an Sportverbände (optional; leer = nicht erfasst).
+enum Gender {
+  MALE
+  FEMALE
+  DIVERSE
+  UNSPECIFIED
+}
+
+/// Typ eines vereinseigenen Mitgliederfelds.
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  BOOLEAN
+  SELECT
+}
+
+/// Wer ein vereinseigenes Feld sieht bzw. ändern darf.
+enum CustomFieldVisibility {
+  /// Nur die Verwaltung (Rechte an Mitgliederdaten).
+  ADMIN_ONLY
+  /// Das Mitglied sieht den Wert in „Mein Profil“.
+  MEMBER_VISIBLE
+  /// Das Mitglied darf eine Änderung beantragen (Freigabe durch die Verwaltung).
+  MEMBER_EDITABLE
+}
+
 // ----------------------------------------------------------------------------
 // Plattform: Benutzer, Sitzungen, Tokens (global, ohne clubId)
 // ----------------------------------------------------------------------------
@@ -572,6 +660,8 @@ model Club {
   ledgerAttachments      LedgerAttachment[]
   financePeriodCloses    FinancePeriodClose[]
   memberStatusChanges    MemberStatusChange[]
+  memberResignations     MemberResignation[]
+  memberChangeRequests   MemberChangeRequest[]
   feeTypes               FeeType[]
   feeRates               FeeRate[]
   memberFinances         MemberFinance[]
@@ -591,6 +681,14 @@ model Club {
   financeBudgets         FinanceBudget[]
   financePurges          FinancePurge[]
   directDebitBatches     DirectDebitBatch[]
+  offices                ClubOffice[]
+  memberCustomFields     MemberCustomField[]
+  memberCustomValues     MemberCustomFieldValue[]
+  memberGuardians        MemberGuardian[]
+  messageReports         MessageReport[]
+  polls                  Poll[]
+  pollOptions            PollOption[]
+  pollVotes              PollVote[]
   directDebitItems       DirectDebitItem[]
   donors                 Donor[]
   donations              Donation[]
@@ -640,16 +738,19 @@ model RolePermission {
 
 /// Zugehörigkeit eines Benutzers zu einem Verein (ein Benutzer kann mehreren Vereinen angehören).
 model ClubMembership {
-  id              String           @id @default(uuid(7))
-  clubId          String
-  userId          String
-  roleId          String
-  status          MembershipStatus @default(ACTIVE)
-  joinedAt        DateTime         @default(now()) @db.Timestamptz(3)
-  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  id                  String           @id @default(uuid(7))
+  clubId              String
+  userId              String
+  roleId              String
+  status              MembershipStatus @default(ACTIVE)
+  joinedAt            DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
   /// Eigene Anordnung des Dashboards (Karten je Reiter: Reihenfolge, ausgeblendet); leer = Standard der Rolle.
-  dashboardLayout Json?
+  dashboardLayout     Json?
+  /// Nutzungsregeln des Chats bestätigt (ADR-0027): Zeitpunkt und Fassung des Textes.
+  chatRulesAcceptedAt DateTime?        @db.Timestamptz(3)
+  chatRulesVersion    String?
 
   club   Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -658,6 +759,7 @@ model ClubMembership {
 
   notifications      Notification[]
   calendarFeedTokens CalendarFeedToken[]
+  pollVotes          PollVote[]
 
   @@unique([clubId, userId])
   @@index([userId])
@@ -691,36 +793,40 @@ model Invitation {
 // ----------------------------------------------------------------------------
 
 model Member {
-  id              String       @id @default(uuid(7))
-  clubId          String
+  id                    String       @id @default(uuid(7))
+  clubId                String
   /// Vereinsinterne Mitgliedsnummer (eindeutig je Verein).
-  memberNumber    String?
-  firstName       String
-  lastName        String
-  email           String?
-  phone           String?
-  street          String?
-  postalCode      String?
-  city            String?
-  country         String?      @default("DE")
-  birthDate       DateTime?    @db.Date
-  joinedAt        DateTime?    @db.Date
-  leftAt          DateTime?    @db.Date
-  status          MemberStatus @default(ACTIVE)
+  memberNumber          String?
+  firstName             String
+  lastName              String
+  email                 String?
+  phone                 String?
+  street                String?
+  postalCode            String?
+  city                  String?
+  country               String?      @default("DE")
+  birthDate             DateTime?    @db.Date
+  /// Optional; für die Bestandsmeldung an Sportverbände. Zählt zu den sensiblen Daten (members:read_private).
+  gender                Gender?
+  /// Rundschreiben per E-Mail abbestellt (Abmeldelink oder Verwaltung, ADR-0031) – dann per Brief. Leer = erwünscht.
+  circularEmailOptOutAt DateTime?    @db.Timestamptz(3)
+  joinedAt              DateTime?    @db.Date
+  leftAt                DateTime?    @db.Date
+  status                MemberStatus @default(ACTIVE)
   /// Funktion im Verein, z. B. "1. Vorsitzende", "Kassenwart".
-  clubFunction    String?
+  clubFunction          String?
   /// Interne Notizen – nur für berechtigte Rollen sichtbar.
-  internalNotes   String?
+  internalNotes         String?
   /// Verweis auf ein Document (Profilbild); bewusst ohne Fremdschlüssel (vermeidet Zirkel).
-  photoDocumentId String?
+  photoDocumentId       String?
   /// Verknüpftes Benutzerkonto (Mitgliedschaft im selben Verein erforderlich).
-  userId          String?
-  archivedAt      DateTime?    @db.Timestamptz(3)
-  deletedAt       DateTime?    @db.Timestamptz(3)
+  userId                String?
+  archivedAt            DateTime?    @db.Timestamptz(3)
+  deletedAt             DateTime?    @db.Timestamptz(3)
   /// Gesetzt, wenn die personenbezogenen Daten gelöscht/anonymisiert wurden (Art. 17 DSGVO).
-  anonymizedAt    DateTime?    @db.Timestamptz(3)
-  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  anonymizedAt          DateTime?    @db.Timestamptz(3)
+  createdAt             DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
 
   club       Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
   membership ClubMembership? @relation(fields: [clubId, userId], references: [clubId, userId], onDelete: Restrict)
@@ -732,10 +838,10 @@ model Member {
   /// Anwesenheit bei Terminen (Training, Probe, Versammlung).
   attendances            EventAttendance[]
   shiftAssignments       ShiftAssignment[]
-  contactForEvents       Event[]                 @relation("EventContact")
-  responsibleShifts      EventShift[]            @relation("ShiftResponsible")
-  assignedTasks          Task[]                  @relation("TaskAssignee")
-  checklistItems         ChecklistItem[]         @relation("ChecklistItemAssignee")
+  contactForEvents       Event[]                  @relation("EventContact")
+  responsibleShifts      EventShift[]             @relation("ShiftResponsible")
+  assignedTasks          Task[]                   @relation("TaskAssignee")
+  checklistItems         ChecklistItem[]          @relation("ChecklistItemAssignee")
   documents              Document[]
   invitations            Invitation[]
   messageRecipients      MessageRecipient[]
@@ -744,17 +850,22 @@ model Member {
   /// Buchungen, bei denen das Mitglied Zahler oder Empfänger war (Kassenbuch).
   ledgerEntries          LedgerEntry[]
   statusChanges          MemberStatusChange[]
-  finance                MemberFinance?          @relation("MemberFinanceOf")
+  /// Austrittserklärungen, die das Mitglied in der App abgegeben hat.
+  resignations           MemberResignation[]
+  /// Änderungsanträge des Mitglieds (Selbstpflege mit Freigabe, ADR-0029).
+  changeRequests         MemberChangeRequest[]
+  offices                ClubOffice[]
+  finance                MemberFinance?           @relation("MemberFinanceOf")
   /// Mitglieder, für die dieses Mitglied zahlt.
-  paysFor                MemberFinance[]         @relation("MemberFinancePayer")
+  paysFor                MemberFinance[]          @relation("MemberFinancePayer")
   feeAssignments         MemberFeeAssignment[]
   /// Familien, in denen das Mitglied ist bzw. war (Familienbeitrag).
   feeFamilies            FeeFamilyMember[]
   /// Familien, für die dieses Mitglied zahlt.
-  paysForFamilies        FeeFamily[]             @relation("FeeFamilyPayer")
+  paysForFamilies        FeeFamily[]              @relation("FeeFamilyPayer")
   /// Beiträge (Forderungen) des Mitglieds bzw. die es zahlt.
-  charges                Charge[]                @relation("ChargeMember")
-  chargesPaid            Charge[]                @relation("ChargePayer")
+  charges                Charge[]                 @relation("ChargeMember")
+  chargesPaid            Charge[]                 @relation("ChargePayer")
   chargeCoverages        ChargeCoverage[]
   /// Zahlungen auf Beiträge, die dieses Mitglied geleistet hat (als Zahler).
   feePayments            FeePayment[]
@@ -765,6 +876,10 @@ model Member {
   donor                  Donor?
   /// Qualifikationen und Lizenzen (Übungsleiterlizenz, Erste Hilfe, Schiedsrichter …).
   qualifications         MemberQualification[]
+  /// Werte der vereinseigenen Felder.
+  customFieldValues      MemberCustomFieldValue[]
+  /// Erziehungsberechtigte (bei Minderjährigen, aus dem Beitrittsantrag oder von der Verwaltung).
+  guardians              MemberGuardian[]
 
   @@unique([clubId, id])
   @@unique([clubId, memberNumber])
@@ -780,6 +895,8 @@ model Department {
   name        String
   description String?
   color       String?
+  /// Bezeichnung der Sportart/des Fachverbands für die Bestandsmeldung (leer = Abteilungsname).
+  reportName  String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
@@ -789,6 +906,7 @@ model Department {
   groups                 Group[]
   events                 Event[]
   messages               Message[]
+  polls                  Poll[]
   membershipApplications MembershipApplication[]
   /// Buchungszeilen, die dieser Abteilung zugeordnet sind (Töpfe, Auswertungen).
   ledgerLines            LedgerLine[]
@@ -902,40 +1020,93 @@ model MemberQualification {
 /// Beitrittsantrag über den öffentlichen QR-Code-Link des Vereins. Wer ihn stellt, hat noch KEIN Konto und keinen Zugang:
 /// Erst wenn der Vorstand annimmt, entsteht das Mitglied und bekommt eine Einladung per E-Mail (Mitglieder sehen Chats,
 /// Termine und Dokumente). Entschiedene Anträge werden 30 Tage nach der Entscheidung gelöscht, offene nach 180 Tagen.
+/// Erziehungsberechtigte Person eines (minderjährigen) Mitglieds (ADR-0030). Nur Kontaktdaten – kein Zugang, keine Rechte.
+model MemberGuardian {
+  id        String   @id @default(uuid(7))
+  clubId    String
+  memberId  String
+  name      String
+  email     String?
+  phone     String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, memberId])
+}
+
 model MembershipApplication {
-  id                 String                      @id @default(uuid(7))
-  clubId             String
-  firstName          String
-  lastName           String
+  id                     String                      @id @default(uuid(7))
+  clubId                 String
+  firstName              String
+  lastName               String
   /// Immer klein geschrieben gespeichert (Prüfregel in der Migration).
-  email              String
-  phone              String?
-  birthDate          DateTime?                   @db.Date
+  email                  String
+  phone                  String?
+  birthDate              DateTime?                   @db.Date
   /// Gewünschte Abteilung (freiwillig). Wird die Abteilung gelöscht, leert der Dienst das Feld vorher.
-  departmentId       String?
+  departmentId           String?
   /// Nachricht an den Verein – reiner Text, höchstens 1000 Zeichen.
-  message            String?
+  message                String?
   /// Zeitpunkt der Einwilligung, die Angaben zur Bearbeitung des Antrags zu speichern.
-  consentAt          DateTime                    @db.Timestamptz(3)
+  consentAt              DateTime                    @db.Timestamptz(3)
   /// Fassung des Einwilligungstexts im Formular (`APPLICATION_CONSENT_VERSION`) – Nachweis, welchem Text zugestimmt wurde.
   /// Diese Einwilligung gilt nur für die Bearbeitung des Antrags und wird beim Annehmen NICHT als Einwilligung übernommen.
-  consentTextVersion String
-  status             MembershipApplicationStatus @default(PENDING)
-  createdAt          DateTime                    @default(now()) @db.Timestamptz(3)
-  decidedAt          DateTime?                   @db.Timestamptz(3)
+  consentTextVersion     String
+  status                 MembershipApplicationStatus @default(PENDING)
+  createdAt              DateTime                    @default(now()) @db.Timestamptz(3)
+  decidedAt              DateTime?                   @db.Timestamptz(3)
   /// Wer entschieden hat – Herkunftsangabe ohne Fremdschlüssel (wird beim Löschen des Kontos gelöst).
-  decidedById        String?
+  decidedById            String?
   /// Beim Annehmen angelegtes Mitglied.
-  memberId           String?
+  memberId               String?
   /// Gekürzte IP des Absenders (Nachweis bei Missbrauch, Datensparsamkeit).
-  ipPrefix           String?
+  ipPrefix               String?
   /// Über welchen QR-Code der Antrag kam (Zeitpunkt, zu dem dieser Code eingerichtet wurde) – nur wenn er noch der
   /// aktuelle ist, gibt Ablehnen den Platz zurück. Leer bei Anträgen von vor der Begrenzung über ältere Codes.
-  joinLinkCreatedAt  DateTime?                   @db.Timestamptz(3)
+  joinLinkCreatedAt      DateTime?                   @db.Timestamptz(3)
+  // --- Vollständiger Antrag (ADR-0030) -------------------------------------------------------------
+  street                 String?
+  postalCode             String?
+  city                   String?
+  /// Ländercode wie beim Mitglied („DE“).
+  country                String?
+  gender                 Gender?
+  /// Gewünschte Beitragsart (Grundbeitrag) – Herkunftsangabe ohne Fremdschlüssel, beim Annehmen erneut geprüft.
+  feeTypeId              String?
+  /// Gewünschter Zahlweg (nur Überweisung oder Lastschrift).
+  paymentMethod          PaymentMethod?
+  /// Eigene Felder mit „im Beitrittsantrag abfragen“: { Feld-ID: normalisierter Wert }.
+  customValues           Json?
+  /// Erziehungsberechtigte (nur bei Minderjährigen): [{ name, email, phone }] – erste Person Pflicht, zweite freiwillig.
+  guardians              Json?
+  /// Bestätigung der erziehungsberechtigten Person: Zeitpunkt und Textfassung.
+  guardianConsentAt      DateTime?                   @db.Timestamptz(3)
+  guardianConsentVersion String?
+  /// „Satzung gelesen“ bestätigt (nur wenn der Verein einen Link hinterlegt hat).
+  bylawsConfirmedAt      DateTime?                   @db.Timestamptz(3)
+  /// Lastschrift im Antrag: Kontoinhaber, IBAN verschlüsselt (bis das Mandat angelegt oder der Antrag abgelehnt ist) und
+  /// maskiert, Zustimmung zum Mandat mit Wortlaut, Fassung und Zeitpunkt (= Unterschriftsdatum des Mandats).
+  accountHolder          String?
+  ibanEncrypted          String?
+  ibanMasked             String?
+  mandateText            String?
+  mandateTextVersion     String?
+  mandateConsentAt       DateTime?                   @db.Timestamptz(3)
+  /// Das aus dem Antrag angelegte Mandat (Herkunftsangabe; Mandate werden nie gelöscht, nur widerrufen).
+  mandateId              String?
+  /// Beitragsangaben (Beitragsart, Zahlweg, Mandat) übernommen – beim Annehmen mit Finanzrecht, sonst später durch die
+  /// Kasse. Leer bei angenommenen Anträgen mit Beitragsangaben = „liegt bereit“.
+  financeAppliedAt       DateTime?                   @db.Timestamptz(3)
 
-  club       Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  department Department? @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Restrict)
-  member     Member?     @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Restrict)
+  club       Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  department Department?  @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Restrict)
+  member     Member?      @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Restrict)
+  mandate    SepaMandate? @relation(fields: [clubId, mandateId], references: [clubId, id], onDelete: NoAction)
 
   @@unique([clubId, id])
   @@index([clubId, status, createdAt])
@@ -989,6 +1160,7 @@ model Event {
   checklists    Checklist[]
   documents     Document[]
   messages      Message[]
+  polls         Poll[]
   /// Buchungszeilen dieser Veranstaltung (Ergebnis z. B. des Sommerfests).
   ledgerLines   LedgerLine[]
   /// Topf der Veranstaltung (höchstens einer).
@@ -1112,22 +1284,28 @@ model ShiftAssignment {
 // ----------------------------------------------------------------------------
 
 model Task {
-  id               String       @id @default(uuid(7))
-  clubId           String
-  eventId          String?
-  title            String
-  description      String?
-  assigneeMemberId String?
-  groupId          String?
-  dueDate          DateTime?    @db.Date
-  status           TaskStatus   @default(OPEN)
-  priority         TaskPriority @default(NORMAL)
-  notes            String?
-  completedAt      DateTime?    @db.Timestamptz(3)
-  createdById      String?
-  deletedAt        DateTime?    @db.Timestamptz(3)
-  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
+  id                String          @id @default(uuid(7))
+  clubId            String
+  eventId           String?
+  title             String
+  description       String?
+  assigneeMemberId  String?
+  groupId           String?
+  dueDate           DateTime?       @db.Date
+  status            TaskStatus      @default(OPEN)
+  priority          TaskPriority    @default(NORMAL)
+  notes             String?
+  completedAt       DateTime?       @db.Timestamptz(3)
+  createdById       String?
+  /// Wiederholung (ADR-0027); leer = einmalig.
+  recurrence        TaskRecurrence?
+  /// Vorgänger, aus dem diese Aufgabe beim Erledigen entstand (Herkunftsangabe ohne Fremdschlüssel; eindeutig = keine Doppelten).
+  previousTaskId    String?         @unique
+  /// Erinnerung an die Frist verschickt (Job „reminders“); beim Ändern der Frist geleert.
+  dueReminderSentAt DateTime?       @db.Timestamptz(3)
+  deletedAt         DateTime?       @db.Timestamptz(3)
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
 
   club      Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
   event     Event?     @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
@@ -1225,6 +1403,10 @@ model Message {
   isAnnouncement Boolean         @default(false)
   sendInApp      Boolean         @default(true)
   sendEmail      Boolean         @default(false)
+  /// Mitglieder ohne Konto per E-Mail an `Member.email` erreichen (ADR-0031; nur Verein/Leitung, nicht im Chat).
+  offlineEmail   Boolean         @default(false)
+  /// Mitglieder ohne Konto (und ohne nutzbare E-Mail) per Serienbrief erreichen (ADR-0031).
+  offlineLetters Boolean         @default(false)
   status         MessageStatus   @default(DRAFT)
   scheduledAt    DateTime?       @db.Timestamptz(3)
   sentAt         DateTime?       @db.Timestamptz(3)
@@ -1237,21 +1419,71 @@ model Message {
   department Department?        @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Restrict)
   event      Event?             @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Restrict)
   recipients MessageRecipient[]
+  reports    MessageReport[]
 
   @@unique([clubId, id])
   @@index([clubId, status, scheduledAt])
   @@index([clubId, createdAt])
 }
 
+/// Meldung einer Chat-Nachricht (ADR-0027). Wer gemeldet hat, sehen nur die Moderatoren – nie die gemeldete Person.
+model MessageReport {
+  id             String              @id @default(uuid(7))
+  clubId         String
+  messageId      String
+  /// Meldende Person (Herkunftsangabe ohne Fremdschlüssel; beim Löschen des Kontos geleert).
+  reporterUserId String?
+  reason         MessageReportReason
+  note           String?
+  status         MessageReportStatus @default(OPEN)
+  closedAt       DateTime?           @db.Timestamptz(3)
+  closedById     String?
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+
+  club    Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  message Message @relation(fields: [clubId, messageId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, status, createdAt])
+  @@index([clubId, messageId])
+}
+
+/// Amt im Verein mit Amtszeit (ADR-0027), z. B. Vorsitz oder Kassenprüfung. `Member.clubFunction` bleibt daneben als Freitext.
+model ClubOffice {
+  id             String    @id @default(uuid(7))
+  clubId         String
+  title          String
+  memberId       String
+  /// Kalendertage (UTC-Mitternacht).
+  electedOn      DateTime? @db.Date
+  termEndsOn     DateTime? @db.Date
+  /// Hinweis „Amtszeit endet“ verschickt; beim Ändern des Endes geleert.
+  reminderSentAt DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, termEndsOn])
+  @@index([clubId, memberId])
+}
+
 model MessageRecipient {
-  id          String      @id @default(uuid(7))
-  clubId      String
-  messageId   String
-  memberId    String
-  userId      String?
-  readAt      DateTime?   @db.Timestamptz(3)
-  emailStatus EmailStatus @default(NONE)
-  emailSentAt DateTime?   @db.Timestamptz(3)
+  id                   String         @id @default(uuid(7))
+  clubId               String
+  messageId            String
+  memberId             String
+  userId               String?
+  /// Zustellweg (ADR-0031). Nur APP hat ein Konto (`userId`); E-Mail-Stand in `emailStatus` gilt nur für EMAIL.
+  channel              MessageChannel @default(APP)
+  readAt               DateTime?      @db.Timestamptz(3)
+  emailStatus          EmailStatus    @default(NONE)
+  emailSentAt          DateTime?      @db.Timestamptz(3)
+  /// SHA-256 des Abmeldelinks aus der Rundschreiben-Mail (nie das Token selbst).
+  unsubscribeTokenHash String?        @unique
 
   message Message @relation(fields: [clubId, messageId], references: [clubId, id], onDelete: Cascade)
   member  Member  @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
@@ -1259,6 +1491,7 @@ model MessageRecipient {
   @@unique([messageId, memberId])
   @@index([clubId, userId, readAt])
   @@index([emailStatus])
+  @@index([channel, emailStatus])
 }
 
 // ----------------------------------------------------------------------------
@@ -1826,6 +2059,36 @@ model MemberStatusChange {
   @@index([clubId, memberId, validFrom])
 }
 
+/// Austrittserklärung eines Mitglieds in der App (ADR-0026). Höchstens eine offene je Mitglied (Teilindex in der Migration).
+/// Bestätigt der Verein, setzt der Dienst `Member.leftAt` auf `effectiveOn` (und – ist der Tag erreicht – den Status).
+model MemberResignation {
+  id           String                  @id @default(uuid(7))
+  clubId       String
+  memberId     String
+  status       MemberResignationStatus @default(PENDING)
+  /// Zeitpunkt der Erklärung (Eingang).
+  declaredAt   DateTime                @default(now()) @db.Timestamptz(3)
+  /// Berechnetes Austrittsdatum = letzter Tag der Mitgliedschaft.
+  effectiveOn  DateTime                @db.Date
+  /// Regel zum Zeitpunkt der Erklärung, als Text (z. B. „zum Ende des Kalenderjahres mit einer Frist von 3 Monaten“).
+  rule         String
+  /// Freiwilliger Grund des Mitglieds (kurz).
+  reason       String?
+  /// Benutzer, der erklärt hat (Herkunftsangabe ohne Fremdschlüssel).
+  declaredById String?
+  decidedAt    DateTime?               @db.Timestamptz(3)
+  decidedById  String?
+  createdAt    DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime                @updatedAt @db.Timestamptz(3)
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, status])
+  @@index([clubId, memberId])
+}
+
 /// Beitragsart mit ihren Regeln; die Beträge stehen als Sätze mit „gilt ab“ in FeeRate.
 model FeeType {
   id               String         @id @default(uuid(7))
@@ -2316,9 +2579,10 @@ model SepaMandate {
   createdAt        DateTime          @default(now()) @db.Timestamptz(3)
   createdById      String?
 
-  club         Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  member       Member            @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
+  club         Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member       Member                  @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: NoAction)
   directDebits DirectDebitItem[]
+  applications MembershipApplication[]
 
   @@unique([clubId, id])
   @@unique([clubId, reference])
@@ -2685,4 +2949,184 @@ model DonationAttachment {
   @@unique([clubId, id])
   @@unique([clubId, donationId, documentId])
   @@index([clubId, documentId])
+}
+
+// ----------------------------------------------------------------------------
+// Vereinseigene Mitgliederfelder (ADR-0028)
+// ----------------------------------------------------------------------------
+
+/// Definition eines vereinseigenen Felds am Mitglied (z. B. „Trikotgröße“, „Schlüssel erhalten“).
+model MemberCustomField {
+  id               String                @id @default(uuid(7))
+  clubId           String
+  label            String
+  type             CustomFieldType
+  /// Auswahlmöglichkeiten (nur Typ SELECT), in Anzeigereihenfolge.
+  options          String[]              @default([])
+  /// Pflicht nur im Verwaltungsformular.
+  required         Boolean               @default(false)
+  visibility       CustomFieldVisibility @default(ADMIN_ONLY)
+  /// Im Beitrittsantrag abfragen (genutzt ab Paket C).
+  askOnApplication Boolean               @default(false)
+  sortOrder        Int                   @default(0)
+  archivedAt       DateTime?             @db.Timestamptz(3)
+  createdAt        DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
+
+  club   Club                     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  values MemberCustomFieldValue[]
+
+  @@unique([clubId, id])
+  @@unique([clubId, label])
+  @@index([clubId, archivedAt, sortOrder])
+}
+
+/// Wert eines vereinseigenen Felds an einem Mitglied (als Text gespeichert, nach Typ geprüft).
+model MemberCustomFieldValue {
+  clubId    String
+  fieldId   String
+  memberId  String
+  /// Normalisierter Wert: Text, Zahl („12.5“), Datum („JJJJ-MM-TT“), Ja/Nein („true“/„false“), Auswahl (Option).
+  value     String
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  club   Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  field  MemberCustomField @relation(fields: [clubId, fieldId], references: [clubId, id], onDelete: NoAction)
+  member Member            @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@id([clubId, fieldId, memberId])
+  @@index([clubId, memberId])
+}
+
+/// Änderungsantrag eines Mitglieds an seinen eigenen Daten (ADR-0029). Die Verwaltung übernimmt oder lehnt ab.
+model MemberChangeRequest {
+  id              String                    @id @default(uuid(7))
+  clubId          String
+  memberId        String
+  kind            MemberChangeRequestKind
+  status          MemberChangeRequestStatus @default(PENDING)
+  /// Kontaktdaten: beantragte Felder mit altem und neuem Wert ({ feld: { from, to, label } }).
+  changes         Json?
+  /// Kontowechsel: Kontoinhaber, IBAN verschlüsselt (nur solange offen) und maskiert.
+  accountHolder   String?
+  ibanEncrypted   String?
+  ibanMasked      String?
+  /// Zustimmung zum neuen Mandat: Wortlaut, Fassung und Zeitpunkt (= Unterschriftsdatum des Mandats).
+  consentText     String?
+  consentVersion  String?
+  consentedAt     DateTime?                 @db.Timestamptz(3)
+  /// Benutzer, der beantragt hat (Herkunftsangabe ohne Fremdschlüssel).
+  requestedById   String?
+  decidedAt       DateTime?                 @db.Timestamptz(3)
+  decidedById     String?
+  /// Begründung einer Ablehnung (geht an das Mitglied).
+  rejectionReason String?
+  /// Beim Kontowechsel: das neu angelegte Mandat (ohne Fremdschlüssel).
+  mandateId       String?
+  createdAt       DateTime                  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime                  @updatedAt @db.Timestamptz(3)
+
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [clubId, memberId], references: [clubId, id], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@index([clubId, status])
+  @@index([clubId, memberId])
+}
+
+/// Umfrage: eine oder mehrere Antworten aus Text-Optionen (ADR-0032).
+/// Terminfindung: Optionen sind Zeitpunkte, je Option ja / vielleicht / nein.
+enum PollKind {
+  CHOICE
+  SCHEDULING
+}
+
+/// Wer das Ergebnis wann sieht (ADR-0032). Wer die Umfrage erstellt hat, sieht es immer.
+enum PollResultVisibility {
+  ALWAYS
+  AFTER_VOTE
+  AFTER_CLOSE
+  CREATOR_ONLY
+}
+
+/// Antwort je Option: Bei einer Umfrage immer YES (gewählt), bei einer Terminfindung ja / vielleicht / nein.
+enum PollAnswer {
+  YES
+  MAYBE
+  NO
+}
+
+/// Umfrage oder Terminfindung an eine Zielgruppe (ADR-0032). Unverbindlich – nicht für Beschlüsse und Wahlen.
+/// Zielgruppe wie bei Nachrichten, aber nur Verein, Abteilung oder Teilnehmer einer Veranstaltung (Prüfregel).
+model Poll {
+  id               String               @id @default(uuid(7))
+  clubId           String
+  /// Wer die Umfrage erstellt hat (Herkunftsangabe ohne Fremdschlüssel; beim Löschen des Kontos geleert).
+  authorUserId     String?
+  kind             PollKind
+  title            String
+  description      String?
+  audience         MessageAudience
+  departmentId     String?
+  eventId          String?
+  /// Nur Umfrage: mehrere Antworten erlaubt.
+  multipleChoice   Boolean              @default(false)
+  /// Anonym: andere sehen nur Zahlen. Wer abgestimmt hat, wird trotzdem gespeichert (nur gegen Doppelabgabe).
+  anonymous        Boolean              @default(false)
+  resultVisibility PollResultVisibility @default(ALWAYS)
+  closesAt         DateTime             @db.Timestamptz(3)
+  /// Vorzeitig geschlossen.
+  closedAt         DateTime?            @db.Timestamptz(3)
+  createdAt        DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @db.Timestamptz(3)
+
+  club       Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  department Department?  @relation(fields: [clubId, departmentId], references: [clubId, id], onDelete: Cascade)
+  event      Event?       @relation(fields: [clubId, eventId], references: [clubId, id], onDelete: Cascade)
+  options    PollOption[]
+  votes      PollVote[]
+
+  @@unique([clubId, id])
+  @@index([clubId, closesAt])
+}
+
+/// Antwortmöglichkeit einer Umfrage: Text (Umfrage) oder Zeitpunkt (Terminfindung).
+model PollOption {
+  id       String    @id @default(uuid(7))
+  clubId   String
+  pollId   String
+  position Int
+  label    String?
+  startsAt DateTime? @db.Timestamptz(3)
+
+  club  Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  poll  Poll       @relation(fields: [clubId, pollId], references: [clubId, id], onDelete: Cascade)
+  votes PollVote[]
+
+  @@unique([clubId, id])
+  @@unique([pollId, position])
+  @@index([clubId, pollId])
+}
+
+/// Stimme einer Person zu einer Option. Personendaten (Auskunft, Löschung mit Umfrage, Konto oder Mitgliedschaft).
+/// Bei anonymen Umfragen wird die Person nie ausgegeben – auch nicht im Export oder Protokoll.
+model PollVote {
+  id        String     @id @default(uuid(7))
+  clubId    String
+  pollId    String
+  optionId  String
+  userId    String
+  answer    PollAnswer @default(YES)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  club       Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  poll       Poll           @relation(fields: [clubId, pollId], references: [clubId, id], onDelete: Cascade)
+  option     PollOption     @relation(fields: [clubId, optionId], references: [clubId, id], onDelete: Cascade)
+  membership ClubMembership @relation(fields: [clubId, userId], references: [clubId, userId], onDelete: Cascade)
+
+  @@unique([clubId, id])
+  @@unique([optionId, userId])
+  @@index([clubId, pollId])
+  @@index([clubId, userId])
 }

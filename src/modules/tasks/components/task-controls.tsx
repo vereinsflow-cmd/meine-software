@@ -8,6 +8,7 @@ import {
   EllipsisIcon,
   PencilIcon,
   PlusIcon,
+  RepeatIcon,
   TrashIcon,
   UserIcon,
   UsersIcon,
@@ -49,6 +50,9 @@ import { useMoreActions } from "@/components/shared/more-actions";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/shared/status-badge";
 import { useActionForm } from "@/hooks/use-action-form";
 import { formatCalendarDate } from "@/lib/dates";
+import { TASK_RECURRENCES, TASK_RECURRENCE_LABEL, TASK_TEMPLATES } from "@/lib/club-duties";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { eventOptions } from "@/lib/event-options";
 import { TASK_PRIORITY_LABEL, TASK_STATUS_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -128,6 +132,31 @@ export function TaskFormDialog({
           <div className="sm:col-span-2">
             <FormError message={formError} />
           </div>
+          {!taskId && (
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label htmlFor="aufgabe-vorlage">Vorlage (optional)</Label>
+              <NativeSelect
+                id="aufgabe-vorlage"
+                defaultValue=""
+                onChange={(event) => {
+                  const template = TASK_TEMPLATES.find((t) => t.title === event.target.value);
+                  if (!template) return;
+                  form.setValue("title", template.title, { shouldDirty: true });
+                  form.setValue("recurrence", template.recurrence, { shouldDirty: true });
+                }}
+              >
+                <option value="">Keine Vorlage</option>
+                {TASK_TEMPLATES.map((t) => (
+                  <option key={t.title} value={t.title}>
+                    {t.title}
+                  </option>
+                ))}
+              </NativeSelect>
+              <p className="text-sm text-muted-foreground">
+                Wiederkehrende Vereinspflichten. Die Frist legt ihr selbst fest.
+              </p>
+            </div>
+          )}
           <TextField form={form} name="title" label="Titel" required className="sm:col-span-2" />
           <TextareaField
             form={form}
@@ -144,6 +173,18 @@ export function TaskFormDialog({
             options={options.members.map((m) => ({ value: m.id, label: m.name }))}
           />
           <TextField form={form} name="dueDate" label="Fällig am" type="date" />
+          <SelectField
+            form={form}
+            name="recurrence"
+            label="Wiederholen"
+            placeholder="Nicht wiederholen"
+            options={TASK_RECURRENCES.map((value) => ({
+              value,
+              label: TASK_RECURRENCE_LABEL[value],
+            }))}
+            hint="Beim Erledigen entsteht die nächste Aufgabe mit neuer Frist."
+            className="sm:col-span-2"
+          />
           {/* Veranstaltung über die ganze Breite – in halber Breite würde das Datum der gewählten Veranstaltung abgeschnitten
               („Fußball-Training Herren · Di., 29.09.2026“). Die Gruppe als zweite Verknüpfung ebenso, damit Priorität
               und Status nebeneinander bleiben. */}
@@ -285,6 +326,7 @@ export function TaskRow({ task, options }: { task: TaskDto; options: TaskFormOpt
                   priority: task.priority,
                   status: task.status,
                   notes: task.notes ?? "",
+                  recurrence: task.recurrence ?? "",
                 }}
               />
             )}
@@ -354,6 +396,12 @@ export function TaskRow({ task, options }: { task: TaskDto; options: TaskFormOpt
               {hint && ` · ${hint}`}
             </span>
           )}
+          {task.recurrence && (
+            <span className="inline-flex items-center gap-1">
+              <RepeatIcon className="size-3.5" aria-hidden="true" />{" "}
+              {TASK_RECURRENCE_LABEL[task.recurrence]}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1">
             <UserIcon className="size-3.5" aria-hidden="true" />{" "}
             {task.assignee ? task.assignee.name : "Niemand zugewiesen"}
@@ -387,7 +435,7 @@ export function TaskRow({ task, options }: { task: TaskDto; options: TaskFormOpt
           destructive
           {...dialog("delete")}
           title="Aufgabe löschen?"
-          description={`„${task.title}“ wird gelöscht.`}
+          description={`„${task.title}“ kommt in den Papierkorb. Dort kannst du sie 30 Tage lang wiederherstellen.`}
           confirmLabel="Löschen"
           action={() => deleteTaskAction({ id: task.id })}
           successMessage="Aufgabe gelöscht."

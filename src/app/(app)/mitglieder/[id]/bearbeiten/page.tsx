@@ -23,7 +23,7 @@ export default async function EditMemberPage({ params }: { params: Promise<{ id:
   if (!edit) notFound();
 
   const departments = await listDepartmentOptions(ctx, "members:update");
-  const { values, editable } = edit;
+  const { values, editable, customFields } = edit;
 
   return (
     <PageStack>
@@ -39,6 +39,7 @@ export default async function EditMemberPage({ params }: { params: Promise<{ id:
         memberId={id}
         departments={departments.filter((d) => d.isActive || values.departmentIds.includes(d.id))}
         editable={editable}
+        customFields={customFields}
         defaultValues={values}
       />
     </PageStack>

@@ -361,7 +361,8 @@ describe("CSV-Export", () => {
 
   it("wird verweigert ohne Berechtigung", async () => {
     const { ctx } = await setup();
-    for (const forbidden of [ctx.lead, ctx.helper]) {
+    // Abteilungsleiter dürfen seit 06.12.2026 exportieren (eigene Abteilungen, department-lead-export.test.ts).
+    for (const forbidden of [ctx.helper]) {
       await expect(exportMembersCsv(forbidden)).rejects.toMatchObject({ code: "FORBIDDEN" });
     }
   });
@@ -394,8 +395,10 @@ describe("CSV-Export", () => {
     const role = await prisma.role.findFirstOrThrow({
       where: { clubId: club.id, key: "DEPARTMENT_LEAD" },
     });
-    await prisma.rolePermission.create({
-      data: { clubId: club.id, roleId: role.id, permissionKey: "members:export", scope: "CLUB" },
+    // Exportrecht vereinsweit, Leserecht nur für die eigene Abteilung: Die engere Reichweite gilt.
+    await prisma.rolePermission.update({
+      where: { roleId_permissionKey: { roleId: role.id, permissionKey: "members:export" } },
+      data: { scope: "CLUB" },
     });
     const lead = await contextFor(ctx.lead.userId, club.id);
 

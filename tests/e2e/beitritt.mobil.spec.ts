@@ -62,6 +62,9 @@ test("Antragsformular am Handy: passt auf den Bildschirm, 16-px-Felder, Absenden
     await guest.getByLabel("Vorname").fill("Mia");
     await guest.getByLabel("Nachname").fill(`Mobil${stamp}`);
     await guest.getByLabel("E-Mail-Adresse").fill(`mia.${stamp}@example.org`);
+    await guest.getByLabel("Straße und Hausnummer").fill("Hauptstraße 1");
+    await guest.getByLabel(/^PLZ/).fill("12345");
+    await guest.getByLabel(/^Ort/).fill("Musterstadt");
     await guest.getByLabel(/Ich bin einverstanden/).check();
   };
   await fill();

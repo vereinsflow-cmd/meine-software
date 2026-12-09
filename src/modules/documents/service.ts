@@ -112,7 +112,10 @@ export function searchWhere(q: string): Prisma.DocumentWhereInput {
 }
 
 /** Darf der Benutzer dieses Dokument ändern oder löschen? Verwalter immer; Hochladende ihr eigenes. */
-const canManageDocument = (ctx: TenantContext, row: { uploadedById: string | null }): boolean =>
+export const canManageDocument = (
+  ctx: TenantContext,
+  row: { uploadedById: string | null },
+): boolean =>
   can(ctx, "documents:manage") || (can(ctx, "documents:upload") && row.uploadedById === ctx.userId);
 
 async function toDtos(ctx: TenantContext, rows: DocumentRow[]): Promise<DocumentDto[]> {

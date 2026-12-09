@@ -10,6 +10,7 @@ import { AddMembersDialog } from "./add-members-dialog";
 import { BubbleActions } from "./bubble-actions";
 import { ChatAvatar } from "./chat-avatar";
 import { ChatComposer } from "./chat-composer";
+import { ChatRulesCard } from "./chat-rules-card";
 import { ChatStream } from "./chat-stream";
 
 /**
@@ -28,9 +29,12 @@ import { ChatStream } from "./chat-stream";
 export function ChatThread({
   chat,
   addMembers = null,
+  rules = null,
 }: {
   chat: ChatDetail;
   addMembers?: AddMembersOptions | null;
+  /** Nutzungsregeln, solange sie noch nicht bestätigt sind (ADR-0027) – statt des Eingabefelds. */
+  rules?: { rules: readonly string[]; addition: string | null; version: string } | null;
 }) {
   const messages = withRuns(
     chat.messages.map((message) => ({
@@ -121,7 +125,9 @@ export function ChatThread({
         )}
       </ChatStream>
 
-      {chat.canPost ? (
+      {chat.canPost && rules ? (
+        <ChatRulesCard rules={rules.rules} addition={rules.addition} version={rules.version} />
+      ) : chat.canPost ? (
         <ChatComposer
           target={chat.target}
           title={chat.title}
@@ -151,7 +157,7 @@ function Bubble({ message }: { message: ChatBubble & { firstOfRun: boolean } }) 
           ? "bg-chat-bubble-own text-chat-bubble-foreground"
           : "bg-chat-bubble-other text-chat-bubble-foreground",
         message.firstOfRun && (message.mine ? "rounded-tr-none" : "rounded-tl-none"),
-        message.canDelete && "pr-9",
+        (message.canDelete || message.canReport) && "pr-9",
       )}
     >
       {message.firstOfRun && !message.mine && (
@@ -177,7 +183,14 @@ function Bubble({ message }: { message: ChatBubble & { firstOfRun: boolean } }) 
           <ReadTicks read={message.readCount} total={message.recipientCount} />
         )}
       </p>
-      {message.canDelete && <BubbleActions id={message.id} subject={message.subject} />}
+      {(message.canDelete || message.canReport) && (
+        <BubbleActions
+          id={message.id}
+          subject={message.subject}
+          canRecall={message.canDelete}
+          canReport={message.canReport}
+        />
+      )}
     </article>
   );
 }

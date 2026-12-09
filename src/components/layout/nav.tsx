@@ -103,6 +103,8 @@ const kommunikation: NavDefinition[] = [
     area: "nachrichten",
     permission: "messages:read",
   },
+  // Umfragen und Terminfindung (ADR-0032): Abstimmen darf jedes Mitglied der Zielgruppe – deshalb ohne Recht sichtbar.
+  { href: "/umfragen", label: "Umfragen", area: "umfragen" },
   { href: "/benachrichtigungen", label: "Benachrichtigungen", area: "benachrichtigungen" },
 ];
 

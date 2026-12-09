@@ -298,6 +298,7 @@ Diese Punkte sind Entscheidungen des Inhabers (oder brauchen eine Rechtsprüfung
 - [ ] Store-Eintrag: Texte, Symbol, Feature-Grafik, 8 Screenshots, Kategorie, Kontakt
 - [ ] App-Inhalte: Datenschutzerklärung (URL), Anzeigen, App-Zugriff (Englisch, echte Zugänge), Zielgruppe, Altersfreigabe, Datensicherheit (mit Löschlink), Finanzfunktionen, Gesundheit, Werbe-ID, News/Behörden „Nein“
 - [ ] Nutzungsregeln und Meldeweg für den Chat geklärt (oder bewusst zurückgestellt)
+- [ ] Text der Nutzungsregeln (`src/lib/chat-rules.ts`) rechtlich geprüft – Entscheidung des Inhabers vom 06.12.2026: Prüfung vor dem Store-Start, bis dahin bleibt der Text unverändert ([app-inhalte.md](app-inhalte.md#5-nutzergenerierte-inhalte-und-kinderschutz-richtlinie))
 - [ ] Geschlossener Test mit 15–20 Testern gestartet; 12 davon 14 Tage in Folge dabei
 - [ ] Produktionszugriff beantragt und gewährt
 - [ ] Produktions-Release eingereicht und freigegeben; Store-Link an die Vereine

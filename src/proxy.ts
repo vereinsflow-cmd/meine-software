@@ -34,7 +34,8 @@ const PUBLIC_PATHS = [
   "/einrichten",
 ];
 // „/beitreten/<Schlüssel>“: Antrag „Mitglied werden“ über den QR-Code des Vereins – gerade für Menschen ohne Konto.
-const PUBLIC_PREFIXES = ["/einladung/", "/beitreten/"];
+// „/rundschreiben/abmelden/<Schlüssel>“: Abmeldelink aus Rundschreiben-Mails an Mitglieder ohne Konto (ADR-0031).
+const PUBLIC_PREFIXES = ["/einladung/", "/beitreten/", "/rundschreiben/abmelden/"];
 
 function isPublic(pathname: string): boolean {
   return (

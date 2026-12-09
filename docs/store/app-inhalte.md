@@ -19,7 +19,7 @@ Entwurf der Antworten für die Seite **Richtlinie und Programme → App-Inhalte*
 | Kontaktverfolgung und COVID-19-Status                         | **Nein**                                                                                          | [10](#10-weitere-erklärungen)                                |
 | Werbe-ID                                                      | **Nein**                                                                                          | [10](#10-weitere-erklärungen)                                |
 | Formular zur Erklärung von Berechtigungen                     | nicht erforderlich                                                                                | [10](#10-weitere-erklärungen)                                |
-| Nutzergenerierte Inhalte (Richtlinie, keine eigene Erklärung) | **Risiko – vor dem Produktionsantrag klären**                                                     | [5](#5-nutzergenerierte-inhalte-und-kinderschutz-richtlinie) |
+| Nutzergenerierte Inhalte (Richtlinie, keine eigene Erklärung) | **Melden und Nutzungsregeln umgesetzt – Text noch prüfen lassen**                                 | [5](#5-nutzergenerierte-inhalte-und-kinderschutz-richtlinie) |
 
 ## 1. App-Zugriff (App access) – Text auf Englisch
 
@@ -142,14 +142,16 @@ Google lässt die App von der **IARC** (in Deutschland USK) einstufen; du beantw
 
 **Was VereinsFlow bietet:** geschlossene Gruppen je Verein; Moderation durch den Verein (der Vorstand kann jede Nachricht zurückrufen, die Verwaltung Mitglieder sperren); „Hilfe & Support → Problem melden“ (Meldung an die Vereinsverwaltung, mit Antwort und Status) und ein Ansprechpartner je Verein.
 
-**Was fehlt (Stand des Codes):**
+**Stand des Codes (06.12.2026, [ADR-0027](../adr/0027-papierkorb-aemter-melden.md)):**
 
-- **Keine Nutzungsbedingungen / Nutzungsregeln.** Bei der Annahme einer Einladung bestätigt man nur, die Datenschutzerklärung zur Kenntnis genommen zu haben (`acceptTerms`, `TERMS_VERSION`). Unzulässige Inhalte sind nirgends definiert.
-- **Keine Schaltfläche „Nachricht melden“** an der einzelnen Nachricht; „Problem melden“ ist eine allgemeine Meldung an den Verein, nicht an den Betreiber.
+- **Nutzungsregeln vorhanden.** Vor dem ersten Schreiben im Chat bestätigt jede Person kurze Regeln (Respekt, keine Beleidigung oder Belästigung, keine rechtswidrigen oder jugendgefährdenden Inhalte, keine fremden Daten oder Bilder ohne Erlaubnis, kein Spam, Verein darf ausblenden); gespeichert werden Zeitpunkt und Fassung (`ClubMembership.chatRulesAcceptedAt/chatRulesVersion`). Der Verein kann einen eigenen Zusatz ergänzen (Einstellungen). **Offen:** Text vor dem Store-Start rechtlich prüfen lassen; die Regeln liegen noch nicht öffentlich unter einer festen Adresse.
+- **„Nachricht melden“ vorhanden** an jeder fremden Chat-Nachricht (Grund + optionaler Text). Die Meldung geht an Vorstand und Vereinsverwaltung (Seite „Gemeldete Nachrichten“: ausblenden oder schließen); die meldende Person bleibt anonym. An den Betreiber gehen keine Inhalte – für Fehler der Software bleibt „Hilfe & Support“.
+
+**Vermerk (Entscheidung des Inhabers, 06.12.2026):** Die Nutzungsregeln des Chats (`src/lib/chat-rules.ts`, Fassung `CHAT_RULES_VERSION`) werden **vor dem Store-Start rechtlich geprüft**. Bis dahin bleibt der Text unverändert. Ändert die Prüfung den Text, die Fassung erhöhen – dann bestätigt jede Person die neuen Regeln vor dem nächsten Schreiben.
 
 **Einschätzung:** Ob Google das für einen Vereins-Chat verlangt, ist **nicht sicher [unsicher]** – die App richtet sich an geschlossene Gruppen mit bekannten Personen, was die Richtlinie erleichtert. Ein Ablehnungsgrund kann es trotzdem werden, gerade mit einem Nachrichten-Modul und Jugendlichen ab 16 in der Zielgruppe.
 
-**Empfehlung vor dem Produktionsantrag (Entscheidung und Umsetzung beim Inhaber; hier wurde am Code nichts geändert):**
+**Empfehlung vor dem Produktionsantrag (Punkt 2 und der Kern von Punkt 1 sind seit ADR-0027 umgesetzt; offen: öffentliche Adresse der Regeln, rechtliche Prüfung, Kontaktadresse des Betreibers):**
 
 1. Kurze **Nutzungsregeln** verfassen (Verbot von Beleidigung, Belästigung, rechtswidrigen und jugendgefährdenden Inhalten sowie von sexueller Ausbeutung oder Missbrauch von Kindern, Hinweis auf Moderation durch den Verein), öffentlich unter einer festen Adresse ablegen und bei der Einladung mit einem Häkchen bestätigen lassen (heute nur „Datenschutzerklärung zur Kenntnis genommen“).
 2. Den Weg zum Melden klar machen: entweder „Nachricht melden“ an der Nachricht oder zumindest ein deutlicher Hinweis im Chat und in „Hilfe & Support“, an wen sich Betroffene wenden; dazu eine Kontaktadresse des Betreibers (`SUPPORT_EMAIL`) für Meldungen, die der Verein nicht klärt.

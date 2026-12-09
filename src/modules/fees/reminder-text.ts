@@ -23,6 +23,10 @@ export interface ReminderTextInput {
   deadline: Date;
   /** IBAN des Vereinskontos (für die Überweisung), sonst kein Hinweis darauf. */
   iban: string | null;
+  /** Brief: Hinweis auf den aufgedruckten GiroCode (nur wenn er gedruckt wird). */
+  scanHint?: boolean;
+  /** E-Mail: Adresse von „Mein Beitrag“ in der App, wo der GiroCode zum Scannen steht. */
+  myFeesUrl?: string | null;
 }
 
 const groupIban = (iban: string) => iban.replace(/(.{4})/g, "$1 ").trim();
@@ -60,6 +64,14 @@ export function reminderText(input: ReminderTextInput): { subject: string; text:
     input.iban
       ? `Bitte überweisen Sie den Betrag bis zum ${formatCalendarDate(input.deadline)} auf unser Konto ${groupIban(input.iban)} (Verwendungszweck: ${numbers.join(", ")}).`
       : `Bitte zahlen Sie den Betrag bis zum ${formatCalendarDate(input.deadline)} (Verwendungszweck: ${numbers.join(", ")}).`,
+    ...(input.iban && input.scanHint
+      ? ["Bequemer geht es mit dem QR-Code unten: mit der Banking-App scannen."]
+      : []),
+    ...(input.iban && input.myFeesUrl
+      ? [
+          `Mit einem Zugang zu VereinsFlow finden Sie unter „Mein Beitrag“ einen QR-Code zum Scannen mit der Banking-App: ${input.myFeesUrl}`,
+        ]
+      : []),
     "",
     "Haben Sie schon gezahlt? Dann ist diese Nachricht gegenstandslos. Gibt es Schwierigkeiten, sprechen Sie uns gern an – gemeinsam finden wir eine Lösung.",
     "",

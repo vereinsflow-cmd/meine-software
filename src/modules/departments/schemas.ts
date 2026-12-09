@@ -28,6 +28,8 @@ export const departmentSchema = z.object({
     .min(2, "Der Name muss mindestens 2 Zeichen lang sein.")
     .max(80, "Der Name ist zu lang (höchstens 80 Zeichen)."),
   description: optionalText(500, "Die Beschreibung"),
+  /** Sportart/Fachverband für die Bestandsmeldung (ADR-0028); leer = Abteilungsname. */
+  reportName: optionalText(100, "Die Bezeichnung für die Bestandsmeldung"),
   color: z
     .string()
     .trim()

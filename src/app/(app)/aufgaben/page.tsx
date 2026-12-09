@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TrashLink } from "@/modules/trash/components/trash-link";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -141,7 +142,12 @@ export default async function TasksPage({
         title="Aufgaben"
         description="Was im Verein zu erledigen ist – wer sich kümmert und bis wann."
         actions={
-          canManage ? <TaskFormDialog defaults={emptyTask(eventId)} options={options} /> : undefined
+          canManage ? (
+            <>
+              <TrashLink />
+              <TaskFormDialog defaults={emptyTask(eventId)} options={options} />
+            </>
+          ) : undefined
         }
       />
 

@@ -56,6 +56,8 @@ export interface StaticRegistryEntry {
   iconKey: SearchIconKey;
   /** Ohne Angabe: für jedes angemeldete Vereinsmitglied sichtbar. */
   permission?: PermissionKey;
+  /** Alternativ: sichtbar, wenn eines dieser Rechte vorliegt (für Seiten mit mehreren Zugängen, z. B. Papierkorb). */
+  anyPermission?: PermissionKey[];
   /** Wie NavDefinition.notOwnOnly (nav.tsx): bei reiner OWN-Reichweite nicht sichtbar. */
   notOwnOnly?: boolean;
   /** Nur für Superadministratoren (siehe requirePlatformAdminPage). */

@@ -5,13 +5,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { CompactEmpty } from "@/components/shared/compact-empty";
 import { DescriptionList } from "@/components/shared/description-list";
+import { CircularEmailToggle } from "@/modules/members/components/circular-email-toggle";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageStack } from "@/components/shared/page-section";
 import { MemberStatusBadge, ToneBadge } from "@/components/shared/status-badge";
 import { BackLink } from "@/components/shared/back-link";
 import { formatPercent } from "@/lib/charts/geometry";
 import { formatCalendarDate, formatDate, formatDateTime } from "@/lib/dates";
-import { CONSENT_TYPE_LABEL, MEMBER_FIELD_LABEL } from "@/lib/labels";
+import { formatCustomValue } from "@/lib/custom-fields";
+import { CONSENT_TYPE_LABEL, GENDER_LABEL, MEMBER_FIELD_LABEL } from "@/lib/labels";
 import { phoneHref } from "@/lib/phone";
 import { param, type RawSearchParams } from "@/lib/search-params";
 import { memberAttendanceSummary } from "@/modules/events/attendance";
@@ -19,11 +21,17 @@ import { ATTENDANCE_RESULT_LABEL } from "@/modules/events/attendance-schemas";
 import { ConsentPanel } from "@/modules/members/components/consent-panel";
 import { MemberActions } from "@/modules/members/components/member-actions";
 import { QualificationCard } from "@/modules/members/components/qualification-card";
+import { MemberResignationNotice } from "@/modules/members/components/resignation-notice";
+import { getMemberResignation } from "@/modules/members/resignation";
 import { listMemberQualifications } from "@/modules/members/qualifications";
 import { getMember, getMemberHistory } from "@/modules/members/service";
+import { officesOfMember } from "@/modules/offices/service";
 import { MemberFeeCard } from "@/modules/fees/components/member-fee-card";
 import { listMandates } from "@/modules/sepa/service";
 import { getMemberFee, memberFeeOptions } from "@/modules/fees/service";
+import { ApplyApplicationFinanceButton } from "@/modules/membership-applications/components/join-settings";
+import { getPendingApplicationFinance } from "@/modules/membership-applications/service";
+import { canFinance } from "@/modules/finance/access";
 import { isAppError } from "@/server/errors";
 import { requirePageContext } from "@/server/tenancy/context";
 import type { ConsentType } from "@/generated/prisma/enums";
@@ -53,17 +61,20 @@ export default async function MemberDetailPage({
   });
   if (!member) notFound();
 
-  const [history, fee, attendance, qualifications] = await Promise.all([
+  const [history, fee, attendance, qualifications, resignation, offices] = await Promise.all([
     member.private ? getMemberHistory(ctx, id) : Promise.resolve([]),
     getMemberFee(ctx, id),
     // Nur für die Person selbst und Berechtigte (Teilnehmerlisten ihrer Abteilungen) – sonst `null`.
     memberAttendanceSummary(ctx, id),
     listMemberQualifications(ctx, id),
+    getMemberResignation(ctx, id),
+    officesOfMember(ctx, id),
   ]);
   const ownPage = ctx.memberId === id;
-  const [feeOptions, mandates] = await Promise.all([
+  const [feeOptions, mandates, applicationFinance] = await Promise.all([
     fee?.canManage ? memberFeeOptions(ctx, id) : null,
     fee ? listMandates(ctx, id) : [],
+    getPendingApplicationFinance(ctx, id),
   ]);
   const name = `${member.firstName} ${member.lastName}`;
   const consentRows = CONSENT_ORDER.map((type) => {
@@ -101,6 +112,7 @@ export default async function MemberDetailPage({
           />
         }
       />
+      <MemberResignationNotice resignation={resignation} memberName={name} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="grid content-start gap-6 lg:col-span-2">
@@ -114,6 +126,17 @@ export default async function MemberDetailPage({
               <DescriptionList
                 items={[
                   { label: "Funktion", value: member.clubFunction },
+                  {
+                    label: "Ämter",
+                    value: offices.length
+                      ? offices
+                          .map(
+                            (o) =>
+                              `${o.title}${o.termEndsOn ? ` (bis ${formatCalendarDate(o.termEndsOn)})` : ""}`,
+                          )
+                          .join(", ")
+                      : null,
+                  },
                   { label: "Eintrittsdatum", value: formatCalendarDate(member.joinedAt) },
                   {
                     label: "Austrittsdatum",
@@ -166,7 +189,81 @@ export default async function MemberDetailPage({
                         .join(" "),
                     },
                     { label: "Land", value: member.contact.country },
+                    // Rundschreiben an Mitglieder ohne Konto (ADR-0031): per E-Mail erwünscht oder abbestellt.
+                    ...(member.accountStatus !== "ACTIVE" &&
+                    (member.email || member.contact.circularEmailOptOutAt)
+                      ? [
+                          {
+                            label: "Rundschreiben per E-Mail",
+                            value: (
+                              <span className="flex flex-wrap items-center gap-2">
+                                {member.contact.circularEmailOptOutAt
+                                  ? `abbestellt am ${formatDate(member.contact.circularEmailOptOutAt)} – kommen per Brief`
+                                  : "ja"}
+                                {member.can.update && (
+                                  <CircularEmailToggle
+                                    memberId={member.id}
+                                    allowed={!member.contact.circularEmailOptOutAt}
+                                  />
+                                )}
+                              </span>
+                            ),
+                          },
+                        ]
+                      : []),
                   ]}
+                />
+                {member.contact.guardians.length > 0 && (
+                  <div className="mt-4 grid gap-1 border-t pt-4">
+                    <h3 className="text-sm font-semibold">Erziehungsberechtigte</h3>
+                    <ul className="grid gap-1 text-sm">
+                      {member.contact.guardians.map((guardian) => (
+                        <li key={guardian.id} className="break-words">
+                          <span className="font-medium">{guardian.name}</span>
+                          {guardian.email && (
+                            <>
+                              {" · "}
+                              <a
+                                className="text-primary underline-offset-4 hover:underline"
+                                href={`mailto:${guardian.email}`}
+                              >
+                                {guardian.email}
+                              </a>
+                            </>
+                          )}
+                          {guardian.phone && (
+                            <>
+                              {" · "}
+                              <a
+                                className="text-primary underline-offset-4 hover:underline"
+                                href={phoneHref(guardian.phone)}
+                              >
+                                {guardian.phone}
+                              </a>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {member.customFields.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2}>
+                  Weitere Angaben
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DescriptionList
+                  items={member.customFields.map((field) => ({
+                    label: field.label,
+                    value: formatCustomValue(field.type, field.value) || null,
+                  }))}
                 />
               </CardContent>
             </Card>
@@ -189,6 +286,10 @@ export default async function MemberDetailPage({
                 <DescriptionList
                   items={[
                     { label: "Geburtsdatum", value: formatCalendarDate(member.private.birthDate) },
+                    {
+                      label: "Geschlecht",
+                      value: member.private.gender ? GENDER_LABEL[member.private.gender] : null,
+                    },
                     {
                       label: "Interne Notizen",
                       value: member.private.internalNotes ? (
@@ -269,6 +370,57 @@ export default async function MemberDetailPage({
         </div>
 
         <div className="grid content-start gap-6">
+          {applicationFinance && (
+            <Card>
+              <CardHeader>
+                <CardTitle role="heading" aria-level={2}>
+                  Aus dem Beitrittsantrag
+                </CardTitle>
+                <CardDescription>
+                  {applicationFinance.debit ? "Mandat liegt bereit" : "Angaben liegen bereit"} – die
+                  Kasse legt sie an.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <DescriptionList
+                  items={[
+                    { label: "Beitragsart", value: applicationFinance.feeTypeName },
+                    {
+                      label: "Zahlweg",
+                      value: applicationFinance.paymentMethod
+                        ? applicationFinance.paymentMethod === "DIRECT_DEBIT"
+                          ? "Lastschrift"
+                          : "Überweisung"
+                        : null,
+                    },
+                    {
+                      label: "Konto",
+                      value: applicationFinance.debit
+                        ? `${applicationFinance.debit.accountHolder}, ${applicationFinance.debit.ibanMasked}`
+                        : null,
+                    },
+                    {
+                      label: "Mandat erteilt",
+                      value: applicationFinance.debit?.consentAt
+                        ? `${formatDateTime(applicationFinance.debit.consentAt)} Uhr (online im Antrag)`
+                        : null,
+                    },
+                  ]}
+                />
+                {canFinance(ctx, "finance:manage") ? (
+                  <div>
+                    <ApplyApplicationFinanceButton
+                      applicationId={applicationFinance.applicationId}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Übernehmen kann, wer die Finanzen verwalten darf.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
           {fee && (
             <MemberFeeCard
               memberId={id}

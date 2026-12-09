@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import type { TaskPriority, TaskStatus } from "@/generated/prisma/enums";
+import type { TaskPriority, TaskRecurrence, TaskStatus } from "@/generated/prisma/enums";
 import {
   addBerlinDays,
   formatCalendarDate,
@@ -16,6 +16,7 @@ import { assertCan, can, scopeOf, type ResourceRef } from "@/server/permissions/
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import type { TaskInput } from "./schemas";
 import { likeText } from "@/lib/like-pattern";
+import { nextDueDate } from "@/lib/club-duties";
 
 /**
  * Aufgaben – Geschäftslogik.
@@ -25,7 +26,7 @@ import { likeText } from "@/lib/like-pattern";
  * Verwalten (`tasks:manage`) betrifft Anlegen, Bearbeiten, Zuweisen, Löschen; den STATUS ändern darf, wer verwalten darf
  * oder (`tasks:update`) die Aufgabe selbst bearbeitet. Gelöscht wird weich (Papierkorb-Prinzip: `deletedAt`).
  */
-const taskInclude = {
+export const taskInclude = {
   assignee: {
     select: {
       id: true,
@@ -52,7 +53,8 @@ function departmentsOf(task: TaskRow): string[] {
   return [...ids];
 }
 
-const resourceOf = (task: TaskRow): ResourceRef => ({
+/** Auch vom Papierkorb verwendet (src/modules/trash/service.ts). */
+export const taskResource = (task: TaskRow): ResourceRef => ({
   departmentIds: departmentsOf(task),
   ownerMemberId: task.assigneeMemberId,
   ownerUserId: task.createdById,
@@ -96,11 +98,13 @@ export interface TaskDto {
   assignee: { id: string; name: string } | null;
   event: { id: string; title: string } | null;
   group: { id: string; name: string } | null;
+  /** Wiederholung (ADR-0027); `null` = einmalig. */
+  recurrence: TaskRecurrence | null;
   can: { edit: boolean; setStatus: boolean };
 }
 
 function toDto(ctx: TenantContext, task: TaskRow, today = todayCalendarDate()): TaskDto {
-  const resource = resourceOf(task);
+  const resource = taskResource(task);
   const manage = can(ctx, "tasks:manage", resource);
   return {
     id: task.id,
@@ -120,6 +124,7 @@ function toDto(ctx: TenantContext, task: TaskRow, today = todayCalendarDate()): 
     assignee: task.assignee ? { id: task.assignee.id, name: fullName(task.assignee) } : null,
     event: task.event ? { id: task.event.id, title: task.event.title } : null,
     group: task.group ? { id: task.group.id, name: task.group.name } : null,
+    recurrence: task.recurrence,
     can: { edit: manage, setStatus: manage || can(ctx, "tasks:update", resource) },
   };
 }
@@ -399,6 +404,47 @@ async function notifyAssignee(
   });
 }
 
+/**
+ * Wiederkehrende Aufgabe erledigt (ADR-0027): Die nächste entsteht mit verschobener Frist und derselben Zuständigkeit,
+ * Verknüpfung und Wiederholung. Höchstens einmal je Vorgänger (`previousTaskId` ist eindeutig) – erneutes Öffnen und
+ * Erledigen legt keine zweite an.
+ */
+async function createNextOccurrence(
+  ctx: TenantContext,
+  tx: TenantTx,
+  task: Prisma.TaskGetPayload<object>,
+): Promise<void> {
+  if (!task.recurrence || !task.dueDate) return;
+  const exists = await tx.task.findFirst({
+    where: { previousTaskId: task.id },
+    select: { id: true },
+  });
+  if (exists) return;
+  const next = await tx.task.create({
+    data: {
+      clubId: ctx.clubId,
+      title: task.title,
+      description: task.description,
+      notes: task.notes,
+      assigneeMemberId: task.assigneeMemberId,
+      eventId: task.eventId,
+      groupId: task.groupId,
+      dueDate: nextDueDate(task.dueDate, task.recurrence),
+      priority: task.priority,
+      status: "OPEN",
+      recurrence: task.recurrence,
+      previousTaskId: task.id,
+      createdById: ctx.userId,
+    },
+  });
+  await recordAudit(tx, auditActor(ctx), {
+    action: "task.recurred",
+    entityType: "Task",
+    entityId: next.id,
+    summary: `Nächste Aufgabe „${next.title}“ fällig am ${formatCalendarDate(next.dueDate)} angelegt`,
+  });
+}
+
 export async function createTask(ctx: TenantContext, input: TaskInput): Promise<{ id: string }> {
   assertCan(ctx, "tasks:manage");
   const refs = await loadRefs(ctx.db, input);
@@ -419,6 +465,7 @@ export async function createTask(ctx: TenantContext, input: TaskInput): Promise<
         status: input.status,
         completedAt: input.status === "DONE" ? new Date() : null,
         createdById: ctx.userId,
+        recurrence: input.recurrence ?? null,
       },
     });
     await notifyAssignee(ctx, tx, task, refs.assignee);
@@ -428,6 +475,8 @@ export async function createTask(ctx: TenantContext, input: TaskInput): Promise<
       entityId: task.id,
       summary: `Aufgabe „${task.title}“ angelegt`,
     });
+    // Gleich als erledigt angelegt: Die Wiederholung greift sofort, wie beim späteren Erledigen.
+    if (task.status === "DONE") await createNextOccurrence(ctx, tx, task);
     return { id: task.id };
   });
 }
@@ -438,7 +487,7 @@ async function loadForManage(ctx: TenantContext, id: string): Promise<TaskRow> {
     include: taskInclude,
   });
   if (!row) throw notFound("Die Aufgabe");
-  if (!can(ctx, "tasks:manage", resourceOf(row))) throw forbidden();
+  if (!can(ctx, "tasks:manage", taskResource(row))) throw forbidden();
   return row;
 }
 
@@ -463,8 +512,14 @@ export async function updateTask(ctx: TenantContext, id: string, input: TaskInpu
         priority: input.priority,
         status: input.status,
         completedAt: input.status === "DONE" ? (wasDone ? before.completedAt : new Date()) : null,
+        recurrence: input.recurrence ?? null,
+        // Neue Frist → die Erinnerung kommt für die neue Frist wieder.
+        ...(before.dueDate?.getTime() !== dueOf(input.dueDate)?.getTime()
+          ? { dueReminderSentAt: null }
+          : {}),
       },
     });
+    if (!wasDone && updated.status === "DONE") await createNextOccurrence(ctx, tx, updated);
     if (reassigned) await notifyAssignee(ctx, tx, updated, refs.assignee);
     const changes = diffChanges(
       {
@@ -507,15 +562,16 @@ export async function setTaskStatus(
     include: taskInclude,
   });
   if (!row) throw notFound("Die Aufgabe");
-  const resource = resourceOf(row);
+  const resource = taskResource(row);
   if (!can(ctx, "tasks:manage", resource) && !can(ctx, "tasks:update", resource)) throw forbidden();
   if (row.status === status) return;
 
   await ctx.db.$transaction(async (tx) => {
-    await tx.task.update({
+    const updated = await tx.task.update({
       where: { id },
       data: { status, completedAt: status === "DONE" ? new Date() : null },
     });
+    if (status === "DONE") await createNextOccurrence(ctx, tx, updated);
     await recordAudit(tx, auditActor(ctx), {
       action: "task.status_changed",
       entityType: "Task",

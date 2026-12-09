@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useWatch } from "react-hook-form";
 import { CircleCheckIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ClubLogo } from "@/components/shared/club-logo";
@@ -15,9 +16,33 @@ import {
   TextField,
 } from "@/components/shared/form-fields";
 import { useActionForm } from "@/hooks/use-action-form";
-import { APPLICATION_CONSENT_TEXT } from "@/lib/membership-application";
+import type { CustomFieldType } from "@/generated/prisma/enums";
+import { COUNTRY_OPTIONS } from "@/lib/countries";
+import { CUSTOM_FIELD_TEXT_MAX } from "@/lib/custom-fields";
+import { GENDER_LABEL, options } from "@/lib/labels";
+import { APPLICATION_CONSENT_TEXT, GUARDIAN_CONSENT_TEXT } from "@/lib/membership-application";
 import { submitApplicationAction } from "../actions";
-import { applicationFormSchema } from "../schemas";
+import { buildApplicationFormSchema, isMinorApplicant } from "../schemas";
+
+export interface JoinFormOptions {
+  feeTypes: { id: string; name: string }[];
+  customFields: { id: string; label: string; type: CustomFieldType; options: string[] }[];
+  addressRequired: boolean;
+  notice: string | null;
+  bylawsUrl: string | null;
+  /** Lastschrift angeboten: Wortlaut des Mandats, sonst `null`. */
+  mandateText: string | null;
+}
+
+/** Abschnittsüberschrift im Formular (Gruppe von Feldern). */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="grid gap-4 border-t pt-4">
+      <legend className="float-left mb-1 text-base font-semibold">{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
 
 /**
  * Öffentliches Antragsformular „Mitglied werden“ – geöffnet meist über den QR-Code am Handy. Deshalb: Felder
@@ -31,16 +56,26 @@ export function JoinApplicationCard({
   clubName,
   logoUrl,
   departments,
+  options: join,
 }: {
   token: string;
   clubName: string;
   logoUrl: string | null;
   departments: { id: string; name: string }[];
+  options: JoinFormOptions;
 }) {
   const [sent, setSent] = useState(false);
   const confirmation = useRef<HTMLDivElement>(null);
+  const schema = useMemo(
+    () =>
+      buildApplicationFormSchema({
+        addressRequired: join.addressRequired,
+        bylawsRequired: join.bylawsUrl !== null,
+      }),
+    [join.addressRequired, join.bylawsUrl],
+  );
   const { form, onSubmit, isPending, formError } = useActionForm({
-    schema: applicationFormSchema,
+    schema,
     defaultValues: {
       token,
       firstName: "",
@@ -50,12 +85,38 @@ export function JoinApplicationCard({
       birthDate: "",
       departmentId: "",
       message: "",
+      street: "",
+      postalCode: "",
+      city: "",
+      country: "DE",
+      gender: "",
+      feeTypeId: "",
+      paymentMethod: join.mandateText ? "TRANSFER" : "",
+      accountHolder: "",
+      iban: "",
+      mandateConsent: false,
+      custom: Object.fromEntries(join.customFields.map((field) => [field.id, ""])),
+      guardian1Name: "",
+      guardian1Email: "",
+      guardian1Phone: "",
+      guardian2Name: "",
+      guardian2Email: "",
+      guardian2Phone: "",
+      guardianConsent: false,
+      bylawsConfirmed: false,
       consent: false,
       website: "",
     },
     action: submitApplicationAction,
     onSuccess: () => setSent(true),
   });
+
+  const [birthDate, paymentMethod] = useWatch({
+    control: form.control,
+    name: ["birthDate", "paymentMethod"],
+  });
+  const minor = isMinorApplicant(birthDate || undefined);
+  const required = join.addressRequired;
 
   // Nach dem Absenden den Fokus auf die Bestätigung setzen – sonst stünde er auf dem verschwundenen Knopf.
   useEffect(() => {
@@ -77,6 +138,11 @@ export function JoinApplicationCard({
             Fülle das Formular aus – der Vorstand prüft deinen Antrag und schickt dir dann eine
             Einladung per E-Mail.
           </CardDescription>
+        )}
+        {!sent && join.notice && (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm break-words whitespace-pre-line">
+            {join.notice}
+          </p>
         )}
       </CardHeader>
       <CardContent>
@@ -146,6 +212,191 @@ export function JoinApplicationCard({
               hint="Freiwillig."
               inputClassName="sm:max-w-48"
             />
+            <SelectField
+              form={form}
+              name="gender"
+              label="Geschlecht"
+              placeholder="Keine Angabe"
+              hint="Freiwillig – manche Sportverbände fragen danach."
+              options={options(GENDER_LABEL)}
+            />
+            <Section title="Anschrift">
+              <TextField
+                form={form}
+                name="street"
+                label="Straße und Hausnummer"
+                autoComplete="street-address"
+                required={required}
+                hint={required ? undefined : "Freiwillig."}
+              />
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                <TextField
+                  form={form}
+                  name="postalCode"
+                  label="PLZ"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  required={required}
+                />
+                <TextField
+                  form={form}
+                  name="city"
+                  label="Ort"
+                  autoComplete="address-level2"
+                  required={required}
+                />
+              </div>
+              <SelectField
+                form={form}
+                name="country"
+                label="Land"
+                placeholder="Bitte wählen"
+                options={COUNTRY_OPTIONS}
+              />
+            </Section>
+            {minor && (
+              <Section title="Erziehungsberechtigte">
+                <p className="text-sm text-muted-foreground">
+                  Du bist unter 18 – bitte trage eine erziehungsberechtigte Person ein. Sie
+                  bestätigt den Antrag unten.
+                </p>
+                <TextField
+                  form={form}
+                  name="guardian1Name"
+                  label="Name der erziehungsberechtigten Person"
+                  required
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    form={form}
+                    name="guardian1Email"
+                    label="Ihre E-Mail-Adresse"
+                    type="email"
+                    inputMode="email"
+                    required
+                  />
+                  <TextField
+                    form={form}
+                    name="guardian1Phone"
+                    label="Ihre Telefonnummer"
+                    type="tel"
+                    inputMode="tel"
+                    required
+                  />
+                </div>
+                <TextField
+                  form={form}
+                  name="guardian2Name"
+                  label="Zweite erziehungsberechtigte Person (Name)"
+                  hint="Freiwillig."
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField
+                    form={form}
+                    name="guardian2Email"
+                    label="E-Mail der zweiten Person"
+                    type="email"
+                    inputMode="email"
+                  />
+                  <TextField
+                    form={form}
+                    name="guardian2Phone"
+                    label="Telefon der zweiten Person"
+                    type="tel"
+                    inputMode="tel"
+                  />
+                </div>
+                <CheckboxField
+                  form={form}
+                  name="guardianConsent"
+                  required
+                  label={GUARDIAN_CONSENT_TEXT}
+                />
+              </Section>
+            )}
+            {(join.feeTypes.length > 0 || join.mandateText) && (
+              <Section title="Beitrag">
+                {join.feeTypes.length > 0 && (
+                  <SelectField
+                    form={form}
+                    name="feeTypeId"
+                    label="Beitragsart"
+                    placeholder="Weiß ich noch nicht"
+                    hint="Freiwillig – der Verein prüft die Angabe."
+                    options={join.feeTypes.map((type) => ({ value: type.id, label: type.name }))}
+                  />
+                )}
+                {join.mandateText && (
+                  <SelectField
+                    form={form}
+                    name="paymentMethod"
+                    label="Wie möchtest du zahlen?"
+                    options={[
+                      { value: "TRANSFER", label: "Überweisung" },
+                      { value: "DIRECT_DEBIT", label: "Lastschrift" },
+                    ]}
+                  />
+                )}
+                {join.mandateText && paymentMethod === "DIRECT_DEBIT" && (
+                  <>
+                    <TextField
+                      form={form}
+                      name="accountHolder"
+                      label="Kontoinhaber"
+                      autoComplete="cc-name"
+                      required
+                    />
+                    <TextField form={form} name="iban" label="IBAN" autoComplete="off" required />
+                    <CheckboxField
+                      form={form}
+                      name="mandateConsent"
+                      required
+                      label={<span>{join.mandateText}</span>}
+                    />
+                  </>
+                )}
+              </Section>
+            )}
+            {join.customFields.length > 0 && (
+              <Section title="Weitere Angaben">
+                {join.customFields.map((field) => {
+                  const name = `custom.${field.id}` as const;
+                  if (field.type === "SELECT" || field.type === "BOOLEAN")
+                    return (
+                      <SelectField
+                        key={field.id}
+                        form={form}
+                        name={name}
+                        label={field.label}
+                        placeholder="Keine Angabe"
+                        options={
+                          field.type === "SELECT"
+                            ? field.options.map((o) => ({ value: o, label: o }))
+                            : [
+                                { value: "true", label: "Ja" },
+                                { value: "false", label: "Nein" },
+                              ]
+                        }
+                      />
+                    );
+                  return (
+                    <TextField
+                      key={field.id}
+                      form={form}
+                      name={name}
+                      label={field.label}
+                      type={field.type === "DATE" ? "date" : "text"}
+                      inputMode={field.type === "NUMBER" ? "decimal" : undefined}
+                      hint={
+                        field.type === "TEXT"
+                          ? `Freiwillig, höchstens ${CUSTOM_FIELD_TEXT_MAX} Zeichen.`
+                          : "Freiwillig."
+                      }
+                    />
+                  );
+                })}
+              </Section>
+            )}
             {departments.length > 0 && (
               <SelectField
                 form={form}
@@ -166,6 +417,27 @@ export function JoinApplicationCard({
               hint="Freiwillig, höchstens 1000 Zeichen."
               rows={3}
             />
+            {join.bylawsUrl && (
+              <CheckboxField
+                form={form}
+                name="bylawsConfirmed"
+                required
+                label={
+                  <span>
+                    Ich habe die{" "}
+                    <a
+                      href={join.bylawsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline underline-offset-4"
+                    >
+                      Satzung
+                    </a>{" "}
+                    gelesen.
+                  </span>
+                }
+              />
+            )}
             <CheckboxField
               form={form}
               name="consent"

@@ -26,6 +26,7 @@ export function getStaticSearchEntries(
 ): SearchResultItem[] {
   return SEARCH_REGISTRY.filter((entry) => {
     if (entry.platformAdminOnly) return options.isPlatformAdmin;
+    if (entry.anyPermission) return entry.anyPermission.some((key) => ctx.permissions.has(key));
     if (!entry.permission) return true;
     const scope = ctx.permissions.get(entry.permission);
     if (!scope) return false;

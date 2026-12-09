@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { MemberStatus } from "@/generated/prisma/enums";
 import { enumParam, param } from "@/lib/search-params";
 import { exportMembersCsv } from "@/modules/members/export";
+import { listFilterFromParams } from "@/modules/members/lists";
 import { apiHandler } from "@/server/api";
 import { requireTenantContext } from "@/server/tenancy/context";
 
@@ -16,6 +17,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     status: enumParam(params, "status", Object.values(MemberStatus)),
     departmentId: param(params, "abteilung"),
     archived: param(params, "ansicht") === "archiv",
+    ...(({ memberIds, q, custom }) => ({ memberIds, q, custom }))(listFilterFromParams(params)),
   });
 
   return new NextResponse(csv, {

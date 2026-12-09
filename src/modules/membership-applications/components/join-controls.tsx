@@ -283,6 +283,16 @@ export function AcceptApplicationButton({ id, name }: { id: string; name: string
             { duration: 20_000 },
           );
         else toast.success(`${name} ist jetzt Mitglied und bekommt eine Einladung per E-Mail.`);
+        if (result?.mandateLost)
+          toast.warning(
+            "Die Bankverbindung aus dem Antrag ließ sich nicht lesen und wurde verworfen. Zahlweg ist jetzt Überweisung – bitte das Lastschriftmandat neu einholen.",
+            { duration: 20_000 },
+          );
+        if (result?.financePending)
+          toast.info(
+            "Mandat und Beitragsangaben liegen beim Mitglied bereit – die Kasse (Kassenwart) legt sie an.",
+            { duration: 15_000 },
+          );
         router.refresh();
       }}
     />

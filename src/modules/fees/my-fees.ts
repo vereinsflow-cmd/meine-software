@@ -1,4 +1,5 @@
 import { todayCalendarDate } from "@/lib/dates";
+import { buildGiroCode } from "@/lib/girocode";
 import type { TenantContext } from "@/server/tenancy/context-core";
 import { mandateExpired } from "@/modules/sepa/format";
 import { creditorIban } from "@/modules/sepa/service";
@@ -48,10 +49,36 @@ export interface MyFees {
   creditCents: number;
   charges: MyCharge[];
   /** Für eine Überweisung: Empfänger, IBAN des Vereins (falls hinterlegt) und Verwendungszweck der offenen Beiträge. */
-  transfer: { recipient: string; iban: string | null; reference: string } | null;
+  transfer: {
+    recipient: string;
+    iban: string | null;
+    reference: string;
+    /** Offener Betrag aller Beiträge zum Überweisen (ohne Lastschrift-Fälle). */
+    amountCents: number;
+    /** Text des GiroCodes zum Scannen – nur mit IBAN und offenem Betrag. */
+    giroCode: string | null;
+  } | null;
 }
 
 const groupIban = (iban: string) => iban.replace(/(.{4})/g, "$1 ").trim();
+
+function transferOf(
+  recipient: string,
+  iban: string | null,
+  reference: string,
+  amountCents: number,
+) {
+  return {
+    recipient,
+    iban: iban ? groupIban(iban) : null,
+    reference,
+    amountCents,
+    giroCode:
+      iban && amountCents > 0
+        ? buildGiroCode({ name: recipient, iban, amountCents, reference })
+        : null,
+  };
+}
 
 export async function getMyFees(ctx: TenantContext): Promise<MyFees | null> {
   const memberId = ctx.memberId;
@@ -186,11 +213,12 @@ export async function getMyFees(ctx: TenantContext): Promise<MyFees | null> {
     charges: rows,
     transfer:
       toTransfer.length > 0
-        ? {
-            recipient: finance?.sepaCreditorName ?? club?.name ?? "",
-            iban: iban ? groupIban(iban) : null,
-            reference: toTransfer.map((r) => r.number).join(", "),
-          }
+        ? transferOf(
+            finance?.sepaCreditorName ?? club?.name ?? "",
+            iban,
+            toTransfer.map((r) => r.number).join(", "),
+            toTransfer.reduce((sum, r) => sum + r.openCents, 0),
+          )
         : null,
   };
 }

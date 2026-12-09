@@ -17,6 +17,8 @@ interface Layout {
   paragraphs: string[];
   action?: { label: string; url: string };
   footer?: string;
+  /** Link unter der Fußzeile (z. B. Abmelden), im HTML als einfacher Textlink. */
+  footerLink?: { label: string; url: string };
 }
 
 function render(subject: string, to: string, layout: Layout): MailMessage {
@@ -27,6 +29,7 @@ function render(subject: string, to: string, layout: Layout): MailMessage {
     ...(layout.action ? ["", `${layout.action.label}: ${layout.action.url}`] : []),
     "",
     layout.footer ?? "Diese E-Mail wurde automatisch von VereinsFlow versendet.",
+    ...(layout.footerLink ? [`${layout.footerLink.label}: ${layout.footerLink.url}`] : []),
   ].join("\n");
 
   const html = `<!doctype html>
@@ -42,7 +45,11 @@ ${
 <p style="margin:0 0 12px;font-size:13px;color:#6b7280;">Falls der Button nicht funktioniert, kopiere diesen Link in deinen Browser:<br>${escapeHtml(layout.action.url)}</p>`
     : ""
 }
-<p style="margin:24px 0 0;font-size:12px;color:#6b7280;">${escapeHtml(layout.footer ?? "Diese E-Mail wurde automatisch von VereinsFlow versendet.")}</p>
+<p style="margin:24px 0 0;font-size:12px;color:#6b7280;">${escapeHtml(layout.footer ?? "Diese E-Mail wurde automatisch von VereinsFlow versendet.")}</p>${
+    layout.footerLink
+      ? `\n<p style="margin:8px 0 0;font-size:12px;"><a href="${escapeHtml(layout.footerLink.url)}" style="color:#1d4ed8;">${escapeHtml(layout.footerLink.label)}</a></p>`
+      : ""
+  }
 </td></tr></table></td></tr></table></body></html>`;
 
   return { to, subject, text, html };
@@ -231,4 +238,39 @@ export function twoFactorResetEmail(input: { to: string; by: string }): MailMess
     ],
     footer: "Hast du das nicht veranlasst? Melde dich bitte sofort beim Vereinsadministrator.",
   });
+}
+
+/**
+ * Rundschreiben an ein Mitglied ohne Konto (ADR-0031): Betreff und Text der Nachricht, Absendername „<Verein> über
+ * VereinsFlow“, Antworten an die Kontakt-E-Mail des Vereins. Ohne Anhänge und ohne Zählpixel; Fußzeile mit Grund und
+ * Abmeldelink.
+ */
+export function circularEmail(input: {
+  to: string;
+  clubName: string;
+  replyTo: string | null;
+  subject: string;
+  body: string;
+  unsubscribeUrl: string;
+}): MailMessage {
+  const paragraphs = input.body
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const message = render(input.subject, input.to, {
+    title: input.subject,
+    paragraphs: [`Rundschreiben von ${input.clubName}`, ...paragraphs],
+    footer: `Du bekommst diese E-Mail, weil du Mitglied bei ${input.clubName} bist und (noch) kein Konto in der Vereins-App hast. ${
+      input.replyTo
+        ? "Wenn du auf diese E-Mail antwortest, geht deine Antwort an den Verein."
+        : "Bitte antworte nicht auf diese E-Mail, sondern wende dich direkt an den Verein."
+    }`,
+    footerLink: { label: "Keine Rundschreiben mehr per E-Mail", url: input.unsubscribeUrl },
+  });
+  return {
+    ...message,
+    fromName: `${input.clubName} über VereinsFlow`,
+    ...(input.replyTo ? { replyTo: input.replyTo } : {}),
+    listUnsubscribe: input.unsubscribeUrl,
+  };
 }

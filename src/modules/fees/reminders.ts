@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { formatEuroFromCents, todayCalendarDate } from "@/lib/dates";
 import { trimmedIdString as id } from "@/lib/id-schema";
+import { buildGiroCode } from "@/lib/girocode";
 import { parseEuroToCents } from "@/lib/money";
 import { parseInput } from "@/server/action";
 import { recordAudit } from "@/server/audit/audit";
 import type { TenantDb, TenantTx } from "@/server/db/tenant";
 import { conflict, notFound } from "@/server/errors";
+import { env } from "@/server/env";
 import { sendMailDeferred } from "@/server/mail";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { assertFinance, canFinance } from "@/modules/finance/access";
@@ -268,6 +270,7 @@ export async function sendReminders(
           feeNumber,
           deadline,
           iban,
+          myFeesUrl: `${env.APP_URL}/mein-beitrag`,
         });
         await sendMailDeferred({ to: payer.email, subject: mail.subject, text: mail.text });
       }
@@ -295,20 +298,36 @@ export async function reminderLetters(ctx: TenantContext, options: { all: boolea
   const deadline = new Date(todayCalendarDate().getTime() + 14 * DAY_MS);
   return due.payers
     .filter((payer) => options.all || !payer.email)
-    .map((payer) => ({
-      payer,
-      ...reminderText({
-        level: payer.level,
-        payerName: payer.payerName,
-        clubName,
-        charges: payer.charges,
-        feeCents: payer.level >= 2 ? due.settings.dunningFeeCents : 0,
-        // Den Beitrag der Gebühr (und seine Nummer) gibt es erst beim Vermerken.
-        feeNumber: null,
-        deadline,
-        iban,
-      }),
-    }));
+    .map((payer) => {
+      const feeCents = payer.level >= 2 ? due.settings.dunningFeeCents : 0;
+      // GiroCode über die offenen Beiträge plus Gebühr, Verwendungszweck wie im Brieftext.
+      const giroCode = iban
+        ? buildGiroCode({
+            name: clubName,
+            iban,
+            amountCents: payer.totalCents + feeCents,
+            reference: payer.charges.map((c) => c.number).join(", "),
+          })
+        : null;
+      return {
+        payer,
+        totalCents: payer.totalCents + feeCents,
+        giroCode,
+        ...reminderText({
+          level: payer.level,
+          payerName: payer.payerName,
+          clubName,
+          charges: payer.charges,
+          feeCents,
+          // Den Beitrag der Gebühr (und seine Nummer) gibt es erst beim Vermerken.
+          feeNumber: null,
+          deadline,
+          iban,
+          // Den Hinweis auf den QR-Code nur, wenn es wirklich einen gibt (z. B. nicht bei ungültiger IBAN).
+          scanHint: giroCode !== null,
+        }),
+      };
+    });
 }
 
 export async function updateReminderSettings(ctx: TenantContext, input: unknown): Promise<void> {

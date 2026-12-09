@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseCalendarDate } from "@/lib/dates";
 import { idString, optionalIdString as optionalId } from "@/lib/id-schema";
+import { TASK_RECURRENCES } from "@/lib/club-duties";
 
 const text = (max: number, label: string) =>
   z
@@ -23,21 +24,31 @@ const optionalDate = z
 export const TASK_STATUSES = ["OPEN", "IN_PROGRESS", "DONE", "BLOCKED"] as const;
 export const TASK_PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT"] as const;
 
-export const taskFormSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(2, "Bitte gib einen Titel ein.")
-    .max(150, "Der Titel ist zu lang (höchstens 150 Zeichen)."),
-  description: text(2000, "Die Beschreibung"),
-  assigneeMemberId: optionalId,
-  eventId: optionalId,
-  groupId: optionalId,
-  dueDate: optionalDate,
-  priority: z.enum(TASK_PRIORITIES),
-  status: z.enum(TASK_STATUSES),
-  notes: text(2000, "Die Notiz"),
-});
+export const taskFormSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(2, "Bitte gib einen Titel ein.")
+      .max(150, "Der Titel ist zu lang (höchstens 150 Zeichen)."),
+    description: text(2000, "Die Beschreibung"),
+    assigneeMemberId: optionalId,
+    eventId: optionalId,
+    groupId: optionalId,
+    dueDate: optionalDate,
+    priority: z.enum(TASK_PRIORITIES),
+    status: z.enum(TASK_STATUSES),
+    notes: text(2000, "Die Notiz"),
+    /** Wiederholung (ADR-0027): leer = einmalig. */
+    recurrence: z
+      .enum(["", ...TASK_RECURRENCES])
+      .optional()
+      .transform((value) => (value ? value : undefined)),
+  })
+  .refine((v) => !v.recurrence || v.dueDate, {
+    path: ["dueDate"],
+    message: "Eine wiederkehrende Aufgabe braucht ein Fälligkeitsdatum.",
+  });
 export type TaskFormInput = z.input<typeof taskFormSchema>;
 export type TaskInput = z.output<typeof taskFormSchema>;
 
@@ -52,6 +63,7 @@ export const emptyTask = (eventId?: string): TaskFormInput => ({
   priority: "NORMAL",
   status: "OPEN",
   notes: "",
+  recurrence: "",
 });
 
 export const taskStatusSchema = z.object({

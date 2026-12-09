@@ -203,37 +203,66 @@ export async function createMandate(
       throw conflict(
         `Für ${member.firstName} ${member.lastName} gilt schon das Mandat ${active.reference} – widerrufe es zuerst.`,
       );
-    let reference = data.reference;
-    if (!reference) {
-      const year = todayCalendarDate().getUTCFullYear();
-      const [number] = await nextNumbers(tx, ctx.clubId, "MANDATE", year);
-      reference = `M-${year}-${String(number).padStart(4, "0")}`;
-    }
-    const bank = bankOf(iban);
-    const created = await tx.sepaMandate.create({
-      data: {
-        clubId: ctx.clubId,
-        memberId: member.id,
-        reference,
-        signedOn,
-        accountHolder: data.accountHolder,
-        ibanEncrypted: sealSecret(iban, mandateAad(ctx.clubId, reference)),
-        ibanMasked: maskIban(iban),
-        ibanHash: hashIban(ctx.clubId, iban),
-        bic: data.bic ?? bank?.bic ?? null,
-        bankName: bank?.name ?? null,
-        createdById: ctx.userId,
-      },
-      select: { id: true },
+    return insertMandate(tx, ctx, {
+      member,
+      reference: data.reference,
+      signedOn,
+      accountHolder: data.accountHolder,
+      iban,
+      bic: data.bic,
     });
-    await recordAudit(tx, auditActor(ctx), {
-      action: "finance.mandate_created",
-      entityType: "SepaMandate",
-      entityId: created.id,
-      summary: `Lastschriftmandat ${reference} für ${member.firstName} ${member.lastName} (${maskIban(iban)}, unterschrieben am ${formatCalendarDate(signedOn)})`,
-    });
-    return { id: created.id, reference };
   });
+}
+
+/**
+ * Legt ein Mandat in einer laufenden Transaktion an (Referenz automatisch „M-2026-0012“, wenn keine angegeben), mit
+ * Protokoll. Auch für den Kontowechsel aus einem Änderungsantrag (members/change-requests.ts). Die Prüfung „kein geltendes
+ * Mandat“ und die Rechte macht der Aufrufer.
+ */
+export async function insertMandate(
+  tx: TenantTx,
+  ctx: TenantContext,
+  input: {
+    member: { id: string; firstName: string; lastName: string };
+    reference?: string;
+    signedOn: Date;
+    accountHolder: string;
+    iban: string;
+    bic?: string;
+    summarySuffix?: string;
+  },
+): Promise<{ id: string; reference: string }> {
+  const { member, iban, signedOn } = input;
+  let reference = input.reference;
+  if (!reference) {
+    const year = todayCalendarDate().getUTCFullYear();
+    const [number] = await nextNumbers(tx, ctx.clubId, "MANDATE", year);
+    reference = `M-${year}-${String(number).padStart(4, "0")}`;
+  }
+  const bank = bankOf(iban);
+  const created = await tx.sepaMandate.create({
+    data: {
+      clubId: ctx.clubId,
+      memberId: member.id,
+      reference,
+      signedOn,
+      accountHolder: input.accountHolder,
+      ibanEncrypted: sealSecret(iban, mandateAad(ctx.clubId, reference)),
+      ibanMasked: maskIban(iban),
+      ibanHash: hashIban(ctx.clubId, iban),
+      bic: input.bic ?? bank?.bic ?? null,
+      bankName: bank?.name ?? null,
+      createdById: ctx.userId,
+    },
+    select: { id: true },
+  });
+  await recordAudit(tx, auditActor(ctx), {
+    action: "finance.mandate_created",
+    entityType: "SepaMandate",
+    entityId: created.id,
+    summary: `Lastschriftmandat ${reference} für ${member.firstName} ${member.lastName} (${maskIban(iban)}, unterschrieben am ${formatCalendarDate(signedOn)})${input.summarySuffix ?? ""}`,
+  });
+  return { id: created.id, reference };
 }
 
 export async function revokeMandate(ctx: TenantContext, input: unknown): Promise<void> {

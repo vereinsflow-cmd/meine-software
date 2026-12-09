@@ -179,6 +179,13 @@ describe("Erinnerungen und Mahnungen", () => {
       city: "Musterstadt",
     });
     expect(letters[0]!.text).toContain("DE89 3704 0044 0532 0130 00");
+    // GiroCode auf dem Brief: Vereinskonto, offener Betrag, Verwendungszweck wie im Text.
+    const giro = letters[0]!.giroCode!.split("\n");
+    expect(giro.slice(0, 4)).toEqual(["BCD", "002", "1", "SCT"]);
+    expect(giro[6]).toBe("DE89370400440532013000");
+    expect(giro[7]).toBe(`EUR${(letters[0]!.totalCents / 100).toFixed(2)}`);
+    expect(letters[0]!.text).toContain(`(Verwendungszweck: ${giro[10]})`);
+    expect(letters[0]!.text).toContain("mit der Banking-App scannen");
     expect(await sendReminders(ctx, { channel: "LETTER", payerMemberIds: [bert.id] })).toEqual({
       sent: 1,
       withoutEmail: [],

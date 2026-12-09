@@ -1,9 +1,24 @@
+import type { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import type { MembershipApplicationStatus } from "@/generated/prisma/enums";
-import { parseCalendarDate, todayCalendarDate } from "@/lib/dates";
+import type {
+  CustomFieldType,
+  Gender,
+  MembershipApplicationStatus,
+  PaymentMethod,
+} from "@/generated/prisma/enums";
+import { formatCalendarDate, parseCalendarDate, todayCalendarDate } from "@/lib/dates";
+import { formatCustomValue } from "@/lib/custom-fields";
 import {
+  type ApplicationGuardian,
   type JoinCapacity,
+  type JoinFormSettings,
   APPLICATION_CONSENT_VERSION,
+  APPLICATION_MANDATE_VERSION,
+  applicationMandateText,
+  GUARDIAN_CONSENT_VERSION,
+  readApplicationCustomValues,
+  readGuardians,
+  readJoinFormSettings,
   APPLICATION_DECIDED_RETENTION_DAYS,
   INVALID_JOIN_LINK_TEXT,
   isJoinLinkFull,
@@ -11,7 +26,7 @@ import {
   joinLogoUrl,
   joinPath,
 } from "@/lib/membership-application";
-import { recordAudit } from "@/server/audit/audit";
+import { diffChanges, recordAudit } from "@/server/audit/audit";
 import { issueInvitation } from "@/server/auth/invitations";
 import { lockUntilCommit, type TenantDb, type TenantTx } from "@/server/db/tenant";
 import { env } from "@/server/env";
@@ -28,13 +43,28 @@ import { logUnexpectedError } from "@/server/log";
 import { assertCan, scopeOf } from "@/server/permissions/policy";
 import { enforceRateLimit, rateLimitIp } from "@/server/security/rate-limit";
 import type { RequestMeta } from "@/server/security/request";
+import { openSecret, sealSecret } from "@/server/security/secret-box";
 import { generateToken } from "@/server/security/tokens";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
 import { resolveJoinToken } from "@/server/tenancy/join-token";
+import { maskIban, normalizeIban } from "@/modules/bank/statement-types";
 import { readClubLogoFile, type ClubLogoFile } from "@/modules/clubs/service";
+import { canFinance } from "@/modules/finance/access";
+import {
+  listActiveCustomFields,
+  validateCustomValues,
+  writeCustomValues,
+} from "@/modules/members/custom-fields";
 import { suggestNextMemberNumber } from "@/modules/members/service";
+import { sepaText } from "@/modules/sepa/format";
+import { insertMandate } from "@/modules/sepa/service";
 import { notifyUsers } from "@/modules/notifications/service";
-import { isHoneypotFilled, type ApplicationInput } from "./schemas";
+import {
+  isHoneypotFilled,
+  isMinorApplicant,
+  type ApplicationInput,
+  type joinFormSettingsSchema,
+} from "./schemas";
 
 /**
  * Mitglied werden per QR-Code – Geschäftslogik.
@@ -249,6 +279,52 @@ export interface JoinPage {
   full: boolean;
   /** Nur Kennung und Name der aktiven Abteilungen – mehr erfahren Fremde über den Verein nicht. */
   departments: { id: string; name: string }[];
+  /** Grundbeiträge zur Auswahl (nur Name). Leer = keine Frage nach der Beitragsart. */
+  feeTypes: { id: string; name: string }[];
+  /** Eigene Felder mit „im Beitrittsantrag abfragen“. */
+  customFields: { id: string; label: string; type: CustomFieldType; options: string[] }[];
+  addressRequired: boolean;
+  notice: string | null;
+  bylawsUrl: string | null;
+  /** Lastschrift im Antrag angeboten: Wortlaut des Mandats (mit Gläubiger-ID), sonst `null`. */
+  mandateText: string | null;
+}
+
+/** Gläubigerangaben, wenn der Verein die Lastschrift nutzt (vollständig eingerichtet), sonst `null`. */
+async function readyCreditor(
+  db: TenantDb | TenantTx,
+): Promise<{ creditorName: string; creditorId: string } | null> {
+  const settings = await db.financeSettings.findFirst({
+    select: {
+      sepaCreditorId: true,
+      sepaCreditorName: true,
+      sepaIbanEncrypted: true,
+      sepaAccountId: true,
+    },
+  });
+  if (
+    !settings?.sepaCreditorId ||
+    !settings.sepaCreditorName ||
+    !settings.sepaIbanEncrypted ||
+    !settings.sepaAccountId
+  )
+    return null;
+  return { creditorName: settings.sepaCreditorName, creditorId: settings.sepaCreditorId };
+}
+
+/** Was das öffentliche Formular zusätzlich abfragt – für Seite und Prüfung beim Absenden dieselbe Quelle. */
+async function loadJoinFormConfig(db: TenantDb, clubSettings: unknown) {
+  const settings = readJoinFormSettings(clubSettings);
+  const [feeTypes, customFields, creditor] = await Promise.all([
+    db.feeType.findMany({
+      where: { kind: "BASE", archivedAt: null },
+      orderBy: [{ priority: "asc" }, { name: "asc" }],
+      select: { id: true, name: true },
+    }),
+    listActiveCustomFields(db).then((fields) => fields.filter((f) => f.askOnApplication)),
+    settings.offerDirectDebit ? readyCreditor(db) : Promise.resolve(null),
+  ]);
+  return { settings, feeTypes, customFields, creditor };
 }
 
 /** Daten der öffentlichen Antragsseite. `null`, wenn der Link ungültig, erneuert oder geschlossen ist. */
@@ -260,11 +336,24 @@ export async function getJoinPage(token: string): Promise<JoinPage | null> {
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
+  const club = await join.db.club.findFirstOrThrow({ select: { settings: true } });
+  const config = await loadJoinFormConfig(join.db, club.settings);
   return {
     clubName: join.club.name,
     logoUrl: joinLogoUrl(token, join.club.logoSha256),
     full: isJoinLinkFull({ limit: join.club.joinLimit, used: join.club.joinUsed }),
     departments,
+    feeTypes: config.feeTypes,
+    customFields: config.customFields.map(({ id, label, type, options }) => ({
+      id,
+      label,
+      type,
+      options,
+    })),
+    addressRequired: config.settings.addressRequired,
+    notice: config.settings.notice,
+    bylawsUrl: config.settings.bylawsUrl,
+    mandateText: config.creditor ? applicationMandateText(config.creditor) : null,
   };
 }
 
@@ -299,6 +388,101 @@ async function enforceApplicationLimit(
     const retryAfterSeconds = error.retryAfterSeconds ?? windowSeconds;
     throw new AppError("RATE_LIMITED", message(waitText(retryAfterSeconds)), { retryAfterSeconds });
   }
+}
+
+type ExtendedApplicationData = Pick<
+  Prisma.MembershipApplicationUncheckedCreateInput,
+  | "street"
+  | "postalCode"
+  | "city"
+  | "country"
+  | "gender"
+  | "feeTypeId"
+  | "paymentMethod"
+  | "customValues"
+  | "guardians"
+  | "guardianConsentAt"
+  | "guardianConsentVersion"
+  | "bylawsConfirmedAt"
+  | "accountHolder"
+  | "ibanMasked"
+  | "mandateText"
+  | "mandateTextVersion"
+  | "mandateConsentAt"
+>;
+
+const bankAad = (clubId: string, applicationId: string) =>
+  `membership-application-bank:${clubId}:${applicationId}`;
+
+/**
+ * Prüft die Angaben, die von der Vereinseinstellung abhängen (Anschrift Pflicht, Satzung, angebotene Beitragsarten,
+ * Lastschrift, eigene Felder) und liefert die zu speichernden Werte. Die IBAN kommt getrennt zurück – sie wird erst mit
+ * der Kennung des Antrags verschlüsselt.
+ */
+function checkExtendedInput(
+  input: ApplicationInput,
+  config: Awaited<ReturnType<typeof loadJoinFormConfig>>,
+  now: Date,
+): { data: ExtendedApplicationData; iban: string | null } {
+  const errors: Record<string, string[]> = {};
+  const { settings, feeTypes, customFields, creditor } = config;
+  if (settings.addressRequired) {
+    if (!input.street) errors.street = ["Bitte gib Straße und Hausnummer ein."];
+    if (!input.postalCode) errors.postalCode = ["Bitte gib die Postleitzahl ein."];
+    if (!input.city) errors.city = ["Bitte gib den Ort ein."];
+  }
+  if (settings.bylawsUrl && !input.bylawsConfirmed)
+    errors.bylawsConfirmed = ["Bitte bestätige, dass du die Satzung gelesen hast."];
+  if (input.feeTypeId && !feeTypes.some((type) => type.id === input.feeTypeId))
+    errors.feeTypeId = ["Bitte wähle eine Beitragsart aus der Liste."];
+  const debit = input.paymentMethod === "DIRECT_DEBIT";
+  if (debit && !creditor) errors.paymentMethod = ["Der Verein bietet hier keine Lastschrift an."];
+  if (Object.keys(errors).length > 0) throw validationFailed(errors);
+  // Eigene Felder: nur die abgefragten; Prüfung nach Typ wie im Mitgliederformular.
+  const custom = validateCustomValues(customFields, input.custom);
+  const customValues = Object.fromEntries([...custom].filter(([, value]) => value !== null));
+
+  const minor = isMinorApplicant(input.birthDate, todayCalendarDate(now));
+  const guardians: ApplicationGuardian[] = minor
+    ? [
+        { name: input.guardian1Name, email: input.guardian1Email, phone: input.guardian1Phone },
+        { name: input.guardian2Name, email: input.guardian2Email, phone: input.guardian2Phone },
+      ].flatMap((g) =>
+        g.name ? [{ name: g.name, email: g.email ?? null, phone: g.phone ?? null }] : [],
+      )
+    : [];
+  const iban = debit && creditor ? (normalizeIban(input.iban ?? "") ?? null) : null;
+  return {
+    iban,
+    data: {
+      street: input.street ?? null,
+      postalCode: input.postalCode ?? null,
+      city: input.city ?? null,
+      country: input.country ?? (input.street || input.city ? "DE" : null),
+      gender: input.gender ?? null,
+      feeTypeId: input.feeTypeId ?? null,
+      // Ohne Lastschrift-Angebot fragt das Formular keinen Zahlweg ab.
+      paymentMethod: creditor ? (input.paymentMethod ?? null) : null,
+      customValues: Object.keys(customValues).length > 0 ? customValues : undefined,
+      ...(guardians.length > 0
+        ? {
+            guardians: guardians as unknown as Prisma.InputJsonValue,
+            guardianConsentAt: now,
+            guardianConsentVersion: GUARDIAN_CONSENT_VERSION,
+          }
+        : {}),
+      bylawsConfirmedAt: settings.bylawsUrl && input.bylawsConfirmed ? now : null,
+      ...(iban && creditor
+        ? {
+            accountHolder: input.accountHolder!,
+            ibanMasked: maskIban(iban),
+            mandateText: applicationMandateText(creditor),
+            mandateTextVersion: APPLICATION_MANDATE_VERSION,
+            mandateConsentAt: now,
+          }
+        : {}),
+    },
+  };
 }
 
 /**
@@ -337,6 +521,8 @@ export async function submitApplication(
     });
     if (!department) throw validationFailed({ departmentId: [UNKNOWN_DEPARTMENT_TEXT] });
   }
+  const club = await join.db.club.findFirstOrThrow({ select: { settings: true } });
+  const extra = checkExtendedInput(input, await loadJoinFormConfig(join.db, club.settings), now);
   await enforceApplicationLimit(
     `join:club:${join.clubId}`,
     perClub,
@@ -384,9 +570,17 @@ export async function submitApplication(
         ipPrefix: meta.ipPrefix,
         // Zu welchem QR-Code der Antrag gehört – nur dann gibt Ablehnen den Platz zurück
         joinLinkCreatedAt: club.joinTokenCreatedAt,
+        ...extra.data,
       },
       select: { id: true },
     });
+    if (extra.iban) {
+      // Erst mit der Kennung des Antrags verschlüsseln – so ist die IBAN an genau diesen Antrag gebunden.
+      await tx.membershipApplication.update({
+        where: { id: application.id },
+        data: { ibanEncrypted: sealSecret(extra.iban, bankAad(join.clubId, application.id)) },
+      });
+    }
     // Ohne angemeldete Person: Akteur „System“ mit gekürzter IP (wie andere öffentliche Vorgänge). Ohne Namen – abgelehnte
     // Anträge werden nach 30 Tagen gelöscht, das Protokoll bleibt länger.
     await tx.auditLog.create({
@@ -451,7 +645,31 @@ export interface ApplicationDto {
   canResendInvitation: boolean;
   /** Nur angenommene Anträge ohne Konto: Gültigkeit der offenen Einladung, `null` = keine gültige (z. B. abgelaufen). */
   invitationExpiresAt: Date | null;
+  street: string | null;
+  postalCode: string | null;
+  city: string | null;
+  country: string | null;
+  gender: Gender | null;
+  /** Gewünschte Beitragsart (Name; „nicht mehr vorhanden“, wenn sie inzwischen archiviert ist). */
+  feeTypeName: string | null;
+  paymentMethod: PaymentMethod | null;
+  /** Lastschrift im Antrag: Kontoinhaber, maskierte IBAN, Zeitpunkt der Zustimmung. */
+  debit: { accountHolder: string; ibanMasked: string; consentAt: Date | null } | null;
+  /** Eigene Felder (Bezeichnung, Anzeigewert). */
+  customValues: { label: string; value: string }[];
+  guardians: ApplicationGuardian[];
+  guardianConsentAt: Date | null;
+  bylawsConfirmedAt: Date | null;
+  /** Angenommen, aber Beitragsangaben (Beitragsart, Zahlweg, Mandat) noch nicht übernommen – die Kasse übernimmt sie. */
+  financePending: boolean;
 }
+
+/** Hat der Antrag Angaben, die nur mit Finanzrecht übernommen werden (Beitragsart, Zahlweg, Lastschrift)? */
+const hasFinanceData = (row: {
+  feeTypeId: string | null;
+  paymentMethod: PaymentMethod | null;
+  ibanMasked: string | null;
+}) => row.feeTypeId !== null || row.paymentMethod !== null || row.ibanMasked !== null;
 
 export interface ApplicationOverview {
   /** Offene Anträge, älteste zuerst (wer am längsten wartet, steht oben). */
@@ -563,6 +781,23 @@ export async function listApplications(
     }),
   ]);
 
+  const rows = [...pending, ...decided];
+  const feeTypeIds = [...new Set(rows.map((row) => row.feeTypeId).filter((id) => id !== null))];
+  const [feeTypes, fields] = await Promise.all([
+    feeTypeIds.length === 0
+      ? []
+      : ctx.db.feeType.findMany({
+          where: { id: { in: feeTypeIds } },
+          select: { id: true, name: true, archivedAt: true },
+        }),
+    rows.some((row) => row.customValues !== null)
+      ? ctx.db.memberCustomField.findMany({ select: { id: true, label: true, type: true } })
+      : [],
+  ]);
+  const feeTypeName = new Map(
+    feeTypes.map((t) => [t.id, t.archivedAt ? `${t.name} (nicht mehr vorhanden)` : t.name]),
+  );
+  const fieldById = new Map(fields.map((f) => [f.id, f]));
   const pendingEmails = [...new Set(pending.map((row) => row.email))];
   const acceptedMemberIds = decided.map((row) => row.memberId).filter((id) => id !== null);
   const deciderIds = [
@@ -607,6 +842,34 @@ export async function listApplications(
       samePendingEmail: open ? (pendingPerEmail.get(row.email) ?? 1) - 1 : 0,
       canResendInvitation: invitation?.canResend ?? false,
       invitationExpiresAt: invitation?.expiresAt ?? null,
+      street: row.street,
+      postalCode: row.postalCode,
+      city: row.city,
+      country: row.country,
+      gender: row.gender,
+      feeTypeName: row.feeTypeId
+        ? (feeTypeName.get(row.feeTypeId) ?? "nicht mehr vorhanden")
+        : null,
+      paymentMethod: row.paymentMethod,
+      debit:
+        row.accountHolder && row.ibanMasked
+          ? {
+              accountHolder: row.accountHolder,
+              ibanMasked: row.ibanMasked,
+              consentAt: row.mandateConsentAt,
+            }
+          : null,
+      customValues: Object.entries(readApplicationCustomValues(row.customValues)).flatMap(
+        ([fieldId, value]) => {
+          const field = fieldById.get(fieldId);
+          return field ? [{ label: field.label, value: formatCustomValue(field.type, value) }] : [];
+        },
+      ),
+      guardians: readGuardians(row.guardians),
+      guardianConsentAt: row.guardianConsentAt,
+      bylawsConfirmedAt: row.bylawsConfirmedAt,
+      financePending:
+        row.status === "ACCEPTED" && row.financeAppliedAt === null && hasFinanceData(row),
     };
   };
   return { pending: pending.map(toDto), decided: decided.map(toDto) };
@@ -653,7 +916,10 @@ const isUniqueViolation = (error: unknown): boolean =>
  *     abgeschickt), sähe die zweite Transaktion das Mitglied der ersten sonst nicht – die Adresse ist bei Mitgliedern nicht
  *     eindeutig. So wartet sie und bekommt danach die Dubletten-Meldung.
  */
-async function createMemberFromApplication(ctx: TenantContext, id: string): Promise<string> {
+async function createMemberFromApplication(
+  ctx: TenantContext,
+  id: string,
+): Promise<{ memberId: string; financePending: boolean; mandateLost: boolean }> {
   const memberNumber = await suggestNextMemberNumber(ctx); // wie beim normalen Anlegen: M-0001, M-0002 …
   return ctx.db.$transaction(async (tx) => {
     const claimed = await tx.membershipApplication.updateMany({
@@ -684,11 +950,44 @@ async function createMemberFromApplication(ctx: TenantContext, id: string): Prom
         email: application.email,
         phone: application.phone,
         birthDate: application.birthDate,
+        street: application.street,
+        postalCode: application.postalCode,
+        city: application.city,
+        country: application.country ?? "DE",
+        gender: application.gender,
         status: "ACTIVE",
         joinedAt: todayCalendarDate(), // Eintritt: heute als Berliner Kalendertag
       },
-      select: { id: true },
+      select: { id: true, firstName: true, lastName: true },
     });
+    // Eigene Felder: nur Felder, die es noch gibt (aktiv), Werte erneut nach Typ geprüft – Ungültiges entfällt still.
+    const fields = await listActiveCustomFields(tx);
+    const active = new Set(fields.map((f) => f.id));
+    const raw = Object.fromEntries(
+      Object.entries(readApplicationCustomValues(application.customValues)).filter(([fieldId]) =>
+        active.has(fieldId),
+      ),
+    );
+    let customValues = new Map<string, string | null>();
+    try {
+      customValues = validateCustomValues(fields, raw);
+    } catch (error) {
+      if (!isAppError(error)) throw error;
+    }
+    await writeCustomValues(tx, ctx.clubId, member.id, fields, customValues);
+    const guardians = readGuardians(application.guardians);
+    if (guardians.length > 0) {
+      await tx.memberGuardian.createMany({
+        data: guardians.map((guardian, index) => ({
+          clubId: ctx.clubId,
+          memberId: member.id,
+          name: guardian.name,
+          email: guardian.email?.toLowerCase() ?? null,
+          phone: guardian.phone,
+          sortOrder: index,
+        })),
+      });
+    }
     if (department) {
       await tx.memberDepartment.createMany({
         data: [{ clubId: ctx.clubId, memberId: member.id, departmentId: department.id }],
@@ -712,14 +1011,205 @@ async function createMemberFromApplication(ctx: TenantContext, id: string): Prom
       action: "member.application_accepted",
       entityType: "MembershipApplication",
       entityId: application.id,
-      summary: `Beitrittsantrag angenommen – ${name} ist jetzt Mitglied`,
+      summary: `Beitrittsantrag angenommen – ${name} ist jetzt Mitglied${guardians.length > 0 ? ` (${guardians.length === 1 ? "eine erziehungsberechtigte Person" : "zwei Erziehungsberechtigte"} übernommen)` : ""}`,
     });
-    return member.id;
+    // Beitragsangaben nur mit Finanzrecht – sonst liegen sie für die Kasse bereit (Knopf beim Mitglied).
+    let financePending = false;
+    let mandateLost = false;
+    if (hasFinanceData(application)) {
+      if (canFinance(ctx, "finance:manage"))
+        ({ mandateLost } = await applyFinance(tx, ctx, application, member));
+      else financePending = true;
+    }
+    return { memberId: member.id, financePending, mandateLost };
+  });
+}
+
+type ApplicationRow = Prisma.MembershipApplicationGetPayload<object>;
+
+/**
+ * Übernimmt Beitragsart, Zahlweg und Lastschrift eines angenommenen Antrags ans Mitglied (in der laufenden Transaktion,
+ * Rechte prüft der Aufrufer). Das Mandat bekommt als Unterschriftsdatum den Tag der Zustimmung im Antrag; die
+ * verschlüsselte IBAN am Antrag wird danach gelöscht. Lässt sich die IBAN nicht mehr entschlüsseln (etwa nach einem
+ * Schlüsselwechsel), scheitert deshalb nicht die ganze Übernahme: Die Bankdaten werden verworfen, der Zahlweg wird
+ * „Überweisung“, und `mandateLost` sagt dem Aufrufer, dass das Mandat neu eingeholt werden muss.
+ */
+async function applyFinance(
+  tx: TenantTx,
+  ctx: TenantContext,
+  application: ApplicationRow,
+  member: { id: string; firstName: string; lastName: string },
+): Promise<{ mandateLost: boolean }> {
+  const name = `${member.firstName} ${member.lastName}`;
+  if (application.feeTypeId) {
+    const type = await tx.feeType.findFirst({
+      where: { id: application.feeTypeId, kind: "BASE", archivedAt: null },
+      select: { id: true, name: true },
+    });
+    const existing = await tx.memberFeeAssignment.count({
+      where: { memberId: member.id, kind: "ASSIGN", validTo: null },
+    });
+    if (type && existing === 0) {
+      const validFrom = todayCalendarDate();
+      await tx.memberFeeAssignment.create({
+        data: {
+          clubId: ctx.clubId,
+          memberId: member.id,
+          kind: "ASSIGN",
+          feeTypeId: type.id,
+          validFrom,
+          reason: "Beitrittsantrag",
+          createdById: ctx.userId,
+        },
+      });
+      await recordAudit(tx, auditActor(ctx), {
+        action: "finance.assignment_created",
+        entityType: "Member",
+        entityId: member.id,
+        summary: `Beitrag von ${name}: feste Beitragsart „${type.name}“ ab ${formatCalendarDate(validFrom)} (Beitrittsantrag)`,
+      });
+    }
+  }
+  let mandateId: string | null = null;
+  let mandateLost = false;
+  const iban =
+    application.ibanEncrypted && application.accountHolder && application.mandateConsentAt
+      ? openSecret(application.ibanEncrypted, bankAad(ctx.clubId, application.id))
+      : null;
+  if (
+    application.ibanEncrypted &&
+    application.accountHolder &&
+    application.mandateConsentAt &&
+    !iban
+  ) {
+    mandateLost = true;
+    await recordAudit(tx, auditActor(ctx), {
+      action: "finance.application_mandate_unreadable",
+      entityType: "Member",
+      entityId: member.id,
+      summary: `Beitrag von ${name}: Bankverbindung aus dem Beitrittsantrag nicht lesbar und verworfen – Mandat bitte neu einholen`,
+    });
+  }
+  if (iban && application.accountHolder && application.mandateConsentAt) {
+    const active = await tx.sepaMandate.findFirst({
+      where: { memberId: member.id, status: "ACTIVE" },
+      select: { reference: true },
+    });
+    if (active)
+      throw conflict(
+        `Für ${name} gilt schon das Mandat ${active.reference} – widerrufe es zuerst.`,
+      );
+    const created = await insertMandate(tx, ctx, {
+      member,
+      signedOn: todayCalendarDate(application.mandateConsentAt),
+      accountHolder: sepaText(application.accountHolder, 70),
+      iban,
+      summarySuffix: " – aus dem Beitrittsantrag",
+    });
+    mandateId = created.id;
+  }
+  if (application.paymentMethod) {
+    const paymentMethod: PaymentMethod =
+      application.paymentMethod === "DIRECT_DEBIT" &&
+      !mandateId &&
+      (!application.ibanEncrypted || mandateLost)
+        ? "TRANSFER"
+        : application.paymentMethod;
+    await tx.memberFinance.upsert({
+      where: { clubId_memberId: { clubId: ctx.clubId, memberId: member.id } },
+      create: { clubId: ctx.clubId, memberId: member.id, paymentMethod, updatedById: ctx.userId },
+      update: { paymentMethod, updatedById: ctx.userId },
+    });
+    await recordAudit(tx, auditActor(ctx), {
+      action: "finance.member_finance_updated",
+      entityType: "Member",
+      entityId: member.id,
+      summary: `Beitrag von ${name}: Zahlweg ${paymentMethod === "DIRECT_DEBIT" ? "Lastschrift" : "Überweisung"} (Beitrittsantrag)`,
+    });
+  }
+  await tx.membershipApplication.update({
+    where: { id: application.id },
+    data: { financeAppliedAt: new Date(), ibanEncrypted: null, mandateId },
+  });
+  return { mandateLost };
+}
+
+/** Kassen-Nutzer (Recht `finance:manage` für den ganzen Verein) – sie übernehmen bereitliegende Beitragsangaben. */
+async function financeManagers(db: TenantDb): Promise<string[]> {
+  const rows = await db.clubMembership.findMany({
+    where: {
+      status: "ACTIVE",
+      user: { disabledAt: null, deletedAt: null },
+      role: { permissions: { some: { permissionKey: "finance:manage", scope: "CLUB" } } },
+    },
+    select: { userId: true },
+  });
+  return rows.map((row) => row.userId);
+}
+
+/** Bereitliegende Beitragsangaben aus dem Beitrittsantrag eines Mitglieds (für die Karte beim Mitglied). */
+export interface PendingApplicationFinance {
+  applicationId: string;
+  feeTypeName: string | null;
+  paymentMethod: PaymentMethod | null;
+  debit: { accountHolder: string; ibanMasked: string; consentAt: Date | null } | null;
+}
+
+export async function getPendingApplicationFinance(
+  ctx: TenantContext,
+  memberId: string,
+): Promise<PendingApplicationFinance | null> {
+  if (!canFinance(ctx, "finance:read")) return null;
+  const row = await ctx.db.membershipApplication.findFirst({
+    where: { memberId, status: "ACCEPTED", financeAppliedAt: null },
+    orderBy: { decidedAt: "desc" },
+  });
+  if (!row || !hasFinanceData(row)) return null;
+  const type = row.feeTypeId
+    ? await ctx.db.feeType.findFirst({ where: { id: row.feeTypeId }, select: { name: true } })
+    : null;
+  return {
+    applicationId: row.id,
+    feeTypeName: row.feeTypeId ? (type?.name ?? "nicht mehr vorhanden") : null,
+    paymentMethod: row.paymentMethod,
+    debit:
+      row.accountHolder && row.ibanMasked && row.ibanEncrypted
+        ? {
+            accountHolder: row.accountHolder,
+            ibanMasked: row.ibanMasked,
+            consentAt: row.mandateConsentAt,
+          }
+        : null,
+  };
+}
+
+/** Kasse übernimmt die bereitliegenden Beitragsangaben (Beitragsart, Zahlweg, Mandat) eines angenommenen Antrags. */
+export async function applyApplicationFinance(
+  ctx: TenantContext,
+  applicationId: string,
+): Promise<{ mandateLost: boolean }> {
+  if (!canFinance(ctx, "finance:manage")) throw forbidden();
+  return ctx.db.$transaction(async (tx) => {
+    await lockUntilCommit(tx, ctx.clubId, `application-finance:${applicationId}`);
+    const application = await tx.membershipApplication.findFirst({ where: { id: applicationId } });
+    if (!application || application.status !== "ACCEPTED" || !application.memberId)
+      throw notFound("Der Antrag");
+    if (application.financeAppliedAt || !hasFinanceData(application))
+      throw conflict("Die Angaben aus dem Antrag sind schon übernommen.");
+    const member = await tx.member.findFirst({
+      where: { id: application.memberId, deletedAt: null, anonymizedAt: null },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    if (!member) throw notFound("Das Mitglied");
+    return applyFinance(tx, ctx, application, member);
   });
 }
 
 /** Höchstens drei Versuche, falls die vorgeschlagene Mitgliedsnummer inzwischen vergeben wurde. */
-async function createMemberWithRetry(ctx: TenantContext, id: string): Promise<string> {
+async function createMemberWithRetry(
+  ctx: TenantContext,
+  id: string,
+): Promise<{ memberId: string; financePending: boolean; mandateLost: boolean }> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await createMemberFromApplication(ctx, id);
@@ -771,6 +1261,10 @@ export interface AcceptResult {
   name: string;
   /** Konnte die Einladung verschickt werden? (Sonst ist das Mitglied trotzdem angelegt.) */
   invitationSent: boolean;
+  /** Beitragsangaben (Beitragsart, Zahlweg, Mandat) liegen für die Kasse bereit (ohne eigenes Finanzrecht angenommen). */
+  financePending: boolean;
+  /** Die Bankverbindung aus dem Antrag ließ sich nicht lesen und wurde verworfen – Mandat neu einholen. */
+  mandateLost: boolean;
 }
 
 /**
@@ -787,7 +1281,18 @@ export async function acceptApplication(ctx: TenantContext, id: string): Promise
   if (application.status !== "PENDING") throw conflict(ALREADY_DECIDED_TEXT);
   const role = await memberRole(ctx);
 
-  const memberId = await createMemberWithRetry(ctx, id);
+  const { memberId, financePending, mandateLost } = await createMemberWithRetry(ctx, id);
+  if (financePending) {
+    // Ohne Namen in Benachrichtigung und E-Mail (wie beim Antrag); der Link führt zum Mitglied.
+    await notifyUsers(ctx.db, ctx.clubId, {
+      userIds: (await financeManagers(ctx.db)).filter((userId) => userId !== ctx.userId),
+      type: "SYSTEM",
+      title: "Beitragsangaben aus einem Beitrittsantrag",
+      body: "Ein neues Mitglied hat im Antrag Beitragsart, Zahlweg oder ein Lastschriftmandat angegeben. Bitte prüfe die Angaben beim Mitglied und übernimm sie.",
+      linkUrl: `/mitglieder/${memberId}`,
+      email: true,
+    });
+  }
 
   const name = `${application.firstName} ${application.lastName}`;
   let invitationSent = false;
@@ -803,7 +1308,7 @@ export async function acceptApplication(ctx: TenantContext, id: string): Promise
     // Das Mitglied steht bereits; die Einladung lässt sich unter „Zuletzt entschieden“ erneut senden.
     if (!isAppError(error)) logUnexpectedError("application-invite", error);
   }
-  return { memberId, name, invitationSent };
+  return { memberId, name, invitationSent, financePending, mandateLost };
 }
 
 /**
@@ -871,7 +1376,18 @@ export async function rejectApplication(ctx: TenantContext, id: string): Promise
     await lockUntilCommit(tx, ctx.clubId, JOIN_LIMIT_LOCK);
     const claimed = await tx.membershipApplication.updateMany({
       where: { id, status: "PENDING" },
-      data: { status: "REJECTED", decidedAt: new Date(), decidedById: ctx.userId },
+      // Bankdaten eines abgelehnten Antrags sofort löschen (Datensparsamkeit) – der Rest geht nach 30 Tagen.
+      data: {
+        status: "REJECTED",
+        decidedAt: new Date(),
+        decidedById: ctx.userId,
+        accountHolder: null,
+        ibanEncrypted: null,
+        ibanMasked: null,
+        mandateText: null,
+        mandateTextVersion: null,
+        mandateConsentAt: null,
+      },
     });
     if (claimed.count !== 1) {
       const exists = await tx.membershipApplication.count({ where: { id } });
@@ -897,5 +1413,56 @@ export async function rejectApplication(ctx: TenantContext, id: string): Promise
       entityId: id,
       summary: "Beitrittsantrag abgelehnt",
     });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vereinseinstellung zum Antragsformular (ADR-0030)
+// ---------------------------------------------------------------------------------------------
+
+export interface JoinFormSettingsView extends JoinFormSettings {
+  /** Lastschrift ist eingerichtet (Gläubiger-ID, Einzugskonto) – nur dann wirkt „Lastschrift im Antrag anbieten“. */
+  directDebitReady: boolean;
+}
+
+export async function getJoinFormSettings(ctx: TenantContext): Promise<JoinFormSettingsView> {
+  assertCan(ctx, "club:update");
+  const club = await ctx.db.club.findFirstOrThrow({ select: { settings: true } });
+  return {
+    ...readJoinFormSettings(club.settings),
+    directDebitReady: (await readyCreditor(ctx.db)) !== null,
+  };
+}
+
+export async function updateJoinFormSettings(
+  ctx: TenantContext,
+  input: z.output<typeof joinFormSettingsSchema>,
+): Promise<void> {
+  assertCan(ctx, "club:update");
+  await ctx.db.$transaction(async (tx) => {
+    const club = await tx.club.findFirstOrThrow({ select: { settings: true } });
+    const previous = (club.settings as Record<string, unknown> | null) ?? {};
+    const before = readJoinFormSettings(previous);
+    const after: JoinFormSettings = readJoinFormSettings({
+      joinForm: {
+        addressRequired: input.addressRequired,
+        offerDirectDebit: input.offerDirectDebit,
+        notice: input.notice,
+        bylawsUrl: input.bylawsUrl,
+      },
+    });
+    await tx.club.update({
+      where: { id: ctx.clubId },
+      data: { settings: { ...previous, joinForm: { ...after } } },
+    });
+    const changes = diffChanges({ ...before }, { ...after });
+    if (changes)
+      await recordAudit(tx, auditActor(ctx), {
+        action: "club.join_form_updated",
+        entityType: "Club",
+        entityId: ctx.clubId,
+        summary: `Beitrittsantrag: Anschrift ${after.addressRequired ? "Pflicht" : "freiwillig"}, Lastschrift im Antrag ${after.offerDirectDebit ? "an" : "aus"}${after.bylawsUrl ? ", Satzung bestätigen" : ""}`,
+        changes,
+      });
   });
 }

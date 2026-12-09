@@ -20,6 +20,7 @@ import {
   ShieldUserIcon,
   UserCogIcon,
   UsersIcon,
+  VoteIcon,
   WalletIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -45,6 +46,8 @@ export const AREA_ICON = {
   aufgaben: ListChecksIcon,
   dokumente: FolderOpenIcon,
   nachrichten: MessageSquareTextIcon,
+  /** Umfragen und Terminfindung (ADR-0032): Wahlurne mit Haken. */
+  umfragen: VoteIcon,
   benachrichtigungen: BellIcon,
   benutzer: UserCogIcon,
   einstellungen: SettingsIcon,

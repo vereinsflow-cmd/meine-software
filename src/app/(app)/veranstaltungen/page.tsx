@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { TrashLink } from "@/modules/trash/components/trash-link";
+import { canUseTrash } from "@/modules/trash/service";
 import Link from "next/link";
 import { PlusIcon } from "lucide-react";
 import { AREA_ICON } from "@/components/shared/area-icons";
@@ -86,6 +88,7 @@ export default async function EventsPage({
                 </Link>
               </Button>
             )}
+            {canUseTrash(ctx) && can(ctx, "events:archive") && <TrashLink />}
           </>
         }
       />

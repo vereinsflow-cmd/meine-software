@@ -17,6 +17,7 @@ import { ToneBadge, type Tone } from "@/components/shared/status-badge";
 import { TableCard } from "@/components/shared/table-card";
 import { formatCalendarDate, formatEuroFromCents } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { GiroCode } from "@/modules/fees/components/giro-code";
 import { getMyFees, type MyCharge } from "@/modules/fees/my-fees";
 import { requirePageContext } from "@/server/tenancy/context";
 
@@ -145,6 +146,11 @@ export default async function MyFeesPage() {
                       {fees.transfer.reference}
                     </dd>
                   </dl>
+                  <GiroCode
+                    payload={fees.transfer.giroCode}
+                    amountLabel={formatEuroFromCents(fees.transfer.amountCents)}
+                    className="mt-2"
+                  />
                 </>
               )}
               {debitCount > 0 && (

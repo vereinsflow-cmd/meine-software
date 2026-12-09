@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { MemberStatus } from "@/generated/prisma/enums";
+import { Gender, MemberStatus } from "@/generated/prisma/enums";
 import { COUNTRY_CODES } from "@/lib/countries";
 import { parseCalendarDate, todayCalendarDate } from "@/lib/dates";
 import { idString } from "@/lib/id-schema";
+import { customValuesSchema } from "./custom-field-schemas";
 
 /**
  * Eingabe-Schemas für Mitglieder. Werden im Browser (Sofort-Feedback) und im Service
@@ -38,6 +39,8 @@ export const MEMBER_STATUS_VALUES = Object.values(MemberStatus) as [
   ...MemberStatus[],
 ];
 
+export const GENDER_VALUES = Object.values(Gender) as [Gender, ...Gender[]];
+
 export const memberFormSchema = z
   .object({
     memberNumber: text(30, "Die Mitgliedsnummer"),
@@ -68,6 +71,11 @@ export const memberFormSchema = z
     city: text(100, "Der Ort"),
     country: text(60, "Das Land"),
     birthDate: dateField("Geburtsdatum"),
+    /** Leer = nicht erfasst. */
+    gender: z
+      .union([z.enum(GENDER_VALUES, "Bitte wähle ein Geschlecht."), z.literal("")])
+      .optional()
+      .transform((value) => (value ? value : undefined)),
     joinedAt: dateField("Eintrittsdatum"),
     leftAt: dateField("Austrittsdatum"),
     status: z.enum(MEMBER_STATUS_VALUES, "Bitte wähle einen Status."),
@@ -75,6 +83,8 @@ export const memberFormSchema = z
     internalNotes: text(5000, "Die Notiz"),
     departmentIds: z.array(idString).max(50),
     leaderDepartmentIds: z.array(idString).max(50),
+    /** Vereinseigene Felder: Feld-ID → Rohwert (Prüfung nach Typ im Dienst). */
+    custom: customValuesSchema,
   })
   .superRefine((data, ctx) => {
     const birth = data.birthDate ? parseCalendarDate(data.birthDate) : null;

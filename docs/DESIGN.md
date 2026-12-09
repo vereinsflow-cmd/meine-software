@@ -235,6 +235,7 @@ Alle Symbole kommen aus `lucide-react` (Strichzeichnungen, überall die Standard
   | Helferplanung              | Herz mit Handschlag               | Steht für Ehrenamt; die frühere Hand mit Herz war in 14–16 px nur ein Fleck.                                           |
   | Meine Einsätze             | Kalender mit Uhr                  | Die eigenen Schichten auf dem Dashboard (in der Helferplanung seit 03.10.2026 eine schlichte Überschrift ohne Symbol). |
   | Nachrichten                | Sprechblase mit Text              | Nachrichten erscheinen in VereinsFlow; die E-Mail ist nur eine Zugabe.                                                 |
+  | Umfragen                   | Wahlurne mit Haken                | Abstimmen auf einen Blick; unverbindlich, aber erkennbar anders als Nachrichten (ADR-0032).                            |
   | Benutzer und Rollen        | Person mit Zahnrad                | Verwaltung von Zugängen; das Schild bleibt dem Datenschutz vorbehalten.                                                |
   | Mein Profil                | Person im Kreis                   | Das eigene Konto – unterscheidbar von „Mitglieder“ (mehrere Personen) und „Benutzer und Rollen“.                       |
   | Systemadministration       | Bildschirm mit Zahnrad            | Vorher ein Gebäude wie bei „Meine Vereine“ im Profil.                                                                  |

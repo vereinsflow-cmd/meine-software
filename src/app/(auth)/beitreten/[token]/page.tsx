@@ -40,6 +40,14 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
       clubName={page.clubName}
       logoUrl={page.logoUrl}
       departments={page.departments}
+      options={{
+        feeTypes: page.feeTypes,
+        customFields: page.customFields,
+        addressRequired: page.addressRequired,
+        notice: page.notice,
+        bylawsUrl: page.bylawsUrl,
+        mandateText: page.mandateText,
+      }}
     />
   );
 }

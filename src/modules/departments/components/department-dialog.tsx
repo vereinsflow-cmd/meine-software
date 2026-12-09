@@ -63,6 +63,12 @@ function DepartmentForm({
       <FormError message={formError} />
       <TextField form={form} name="name" label="Name" required />
       <TextareaField form={form} name="description" label="Beschreibung" rows={3} />
+      <TextField
+        form={form}
+        name="reportName"
+        label="Sportart für die Bestandsmeldung"
+        hint="So heißt die Sportart bzw. der Fachverband in der Meldung an den Landessportbund. Leer = Name der Abteilung."
+      />
       <SelectField
         form={form}
         name="color"
@@ -80,7 +86,13 @@ export function DepartmentDialog({
   department,
   stayOnPage,
 }: {
-  department?: { id: string; name: string; description: string | null; color: string | null };
+  department?: {
+    id: string;
+    name: string;
+    description: string | null;
+    reportName?: string | null;
+    color: string | null;
+  };
   /** Nach dem Anlegen auf der Seite bleiben (Assistent „Verein einrichten“) statt zur neuen Abteilung zu wechseln. */
   stayOnPage?: boolean;
 }) {
@@ -111,6 +123,7 @@ export function DepartmentDialog({
           defaults={{
             name: department?.name ?? "",
             description: department?.description ?? "",
+            reportName: department?.reportName ?? "",
             color: department?.color ?? "",
           }}
           onDone={() => setOpen(false)}

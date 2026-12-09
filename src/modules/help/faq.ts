@@ -108,6 +108,18 @@ export const FAQ: readonly FaqSection[] = [
         keywords: "name adresse e-mail mail benachrichtigung ausschalten",
       },
       {
+        id: "eigene-daten-aendern",
+        question: "Ich bin umgezogen oder habe ein neues Konto – wie sage ich es dem Verein?",
+        steps: [
+          "Öffne „Mein Profil“ und klicke bei „Meine Mitgliedsdaten“ auf „Änderung beantragen“.",
+          "Trag die neue Anschrift, Telefonnummer oder Kontakt-E-Mail ein und klicke auf „Änderung beantragen“.",
+          "Für ein neues Bankkonto gibt es den Abschnitt „Kontowechsel für die Lastschrift“ (nur, wenn dein Verein Lastschrift nutzt).",
+        ],
+        tip: "Der Verein prüft deine Angaben und übernimmt sie dann – du bekommst eine Nachricht. Solange der Antrag offen ist, kannst du ihn zurücknehmen.",
+        link: { href: "/profil/daten", label: "Zu „Meine Mitgliedsdaten“" },
+        keywords: "umzug adresse anschrift telefon iban bank konto lastschrift mandat ändern",
+      },
+      {
         id: "push-benachrichtigungen",
         question:
           "Wie bekomme ich Benachrichtigungen aufs Handy, auch wenn VereinsFlow geschlossen ist?",
@@ -280,6 +292,31 @@ export const FAQ: readonly FaqSection[] = [
         link: { href: "/aufgaben", label: "Zu den Aufgaben" },
         keywords: "to-do checkliste fällig frist abhaken erledigt status überfällig",
       },
+      {
+        id: "papierkorb",
+        question: "Ich habe etwas gelöscht – kann ich es zurückholen?",
+        answer: [
+          "Ja, 30 Tage lang. Gelöschte Dokumente, Veranstaltungen und Aufgaben liegen im „Papierkorb“ (Knopf oben auf den Seiten Dokumente, Veranstaltungen und Aufgaben). Dort klickst du auf „Wiederherstellen“. Danach werden sie automatisch endgültig gelöscht.",
+          "Den Papierkorb siehst du, wenn du solche Einträge auch löschen darfst. Gelöschte Mitglieder findest du in der Mitgliederliste unter „Papierkorb“.",
+        ],
+        link: { href: "/papierkorb", label: "Zum Papierkorb" },
+        keywords: "gelöscht wiederherstellen zurückholen versehentlich papierkorb",
+        requires: "tasks:manage",
+      },
+      {
+        id: "wiederkehrende-aufgaben",
+        question: "Wie lege ich eine Aufgabe an, die jedes Jahr wiederkommt?",
+        steps: [
+          "Klicke unter „Aufgaben“ auf „Neue Aufgabe“. Unter „Vorlage“ findest du typische Vereinspflichten, z. B. „Kassenprüfung vorbereiten“.",
+          "Setze ein Fälligkeitsdatum und wähle bei „Wiederholen“, wie oft sie wiederkommt.",
+          "Wenn du die Aufgabe erledigst, legt VereinsFlow die nächste mit neuer Frist an. Die zuständige Person bekommt 7 Tage vor der Frist eine Erinnerung.",
+        ],
+        tip: "Die Vorlagen enthalten keine Fristen. Welche Fristen für euch gelten, legt ihr selbst fest.",
+        link: { href: "/aufgaben", label: "Zu den Aufgaben" },
+        keywords:
+          "wiederholung jährlich monatlich vorlage vereinspflicht kassenprüfung frist erinnerung",
+        requires: "tasks:manage",
+      },
     ],
   },
   {
@@ -299,6 +336,17 @@ export const FAQ: readonly FaqSection[] = [
         keywords: "mitteilung ankündigung rundmail posteingang chat whatsapp gruppe",
       },
       {
+        id: "nachricht-melden",
+        question: "Wie melde ich eine Nachricht, die nicht in Ordnung ist?",
+        answer: [
+          "Tippe in der Nachricht oben rechts auf den kleinen Pfeil und wähle „Melden“. Gib einen Grund an und, wenn du magst, ein paar Worte dazu.",
+          "Die Meldung geht an den Vorstand bzw. die Vereinsverwaltung. Wer die Nachricht geschrieben hat, erfährt nicht, wer gemeldet hat. Der Verein kann die Nachricht ausblenden.",
+        ],
+        tip: "Vor dem ersten Schreiben im Chat bestätigst du einmal die Regeln des Chats. Bei Fehlern der Software hilft „Hilfe & Support“.",
+        link: { href: "/nachrichten", label: "Zu den Nachrichten" },
+        keywords: "melden beleidigung belästigung spam regeln nutzungsregeln moderation",
+      },
+      {
         id: "nachricht-senden",
         question: "Wie schreibe ich eine Nachricht?",
         steps: [
@@ -309,6 +357,45 @@ export const FAQ: readonly FaqSection[] = [
         tip: "Schreiben kannst du in jede Gruppe, zu der du gehörst: alle Mitglieder, deine Abteilungen und die Veranstaltungen, bei denen du zugesagt hast oder als Helfer eingetragen bist. Vorstand und Abteilungsleitung schreiben auch an andere Gruppen und können eine Nachricht als Ankündigung oder zusätzlich per E-Mail senden. Die Häkchen an deiner Nachricht zeigen, wie viele sie schon gelesen haben (blau = alle). Eine gesendete Nachricht lässt sich nicht mehr ändern, aber zurückrufen. Der Text ist reiner Text – Formatierungen werden nicht dargestellt.",
         link: { href: "/nachrichten/neu", label: "Neue Nachricht" },
         keywords: "rundmail ankündigung mitteilung schreiben email versenden antworten chat gruppe",
+      },
+      {
+        id: "rundschreiben-ohne-konto",
+        question: "Wie erreiche ich Mitglieder ohne Konto (per E-Mail oder Brief)?",
+        requires: "messages:send",
+        steps: [
+          "Klicke auf „Neue Nachricht“ und wähle die Zielgruppe. Unter „Mitglieder ohne Konto“ siehst du, wie viele die Nachricht per E-Mail und wie viele per Brief bekommen.",
+          "„Per E-Mail senden“ schickt Betreff und Text an die E-Mail-Adresse aus der Mitgliederliste. „Briefe zum Drucken vorbereiten“ ist für alle ohne E-Mail. Beides ist normalerweise eingeschaltet.",
+          "Nach dem Senden: Im Chat an deiner Nachricht oben rechts auf den kleinen Pfeil tippen und „Zustellung“ wählen. Dort öffnest du den Serienbrief und die Etiketten zum Drucken.",
+        ],
+        tip: "Nur Vorstand und Abteilungsleitung können Mitglieder ohne Konto erreichen. Jede E-Mail hat einen Abmeldelink; wer sich abmeldet, bekommt Rundschreiben per Brief. Antworten gehen an die Kontakt-E-Mail des Vereins (Einstellungen). Wer weder E-Mail noch vollständige Anschrift hat, steht in der Zustellung unter „nicht erreichbar“. Ob jemand eine E-Mail öffnet, wird nicht erfasst.",
+        link: { href: "/nachrichten/neu", label: "Neue Nachricht" },
+        keywords:
+          "rundschreiben serienbrief brief post etiketten ohne konto ohne app e-mail abmelden zustellung",
+      },
+      {
+        id: "umfrage-abstimmen",
+        question: "Wie stimme ich bei einer Umfrage ab?",
+        answer: [
+          "Unter „Umfragen“ stehen alle Umfragen, die an dich gerichtet sind. Öffne eine, wähle deine Antwort und tippe auf „Abstimmen“. Bei einer Terminfindung gibst du je Termin Ja, Vielleicht oder Nein an.",
+          "Bis zum Ende kannst du deine Antwort ändern oder zurücknehmen. Ob du das Ergebnis gleich siehst, legt fest, wer die Umfrage erstellt hat.",
+          "Bei einer anonymen Umfrage sehen alle nur Zahlen, keine Namen. Gespeichert wird nur, dass du abgestimmt hast – damit niemand doppelt abstimmt.",
+        ],
+        tip: "Umfragen sind unverbindlich. Beschlüsse und Wahlen gehören weiter in die Versammlung.",
+        link: { href: "/umfragen", label: "Zu den Umfragen" },
+        keywords: "umfrage abstimmung abstimmen terminfindung termin doodle anonym ergebnis",
+      },
+      {
+        id: "umfrage-erstellen",
+        question: "Wie erstelle ich eine Umfrage oder finde einen Termin?",
+        requires: "polls:create",
+        steps: [
+          "Öffne „Umfragen“ und klicke auf „Neue Umfrage“. Wähle „Umfrage“ oder „Terminfindung“.",
+          "Gib die Frage und mindestens zwei Antworten bzw. Termine ein, wähle die Zielgruppe, das Ende und wer das Ergebnis sehen darf.",
+          "Nach dem Ende einer Terminfindung kannst du mit einem Klick eine Veranstaltung mit dem gewählten Termin anlegen.",
+        ],
+        tip: "Vorstand und Verwaltung erreichen den ganzen Verein, Abteilungsleiter ihre Abteilungen und deren Veranstaltungen. Alle aus der Zielgruppe bekommen eine Benachrichtigung.",
+        link: { href: "/umfragen/neu", label: "Neue Umfrage" },
+        keywords: "umfrage erstellen terminfindung termin finden doodle abstimmung meinung",
       },
     ],
   },
@@ -457,6 +544,97 @@ export const FAQ: readonly FaqSection[] = [
     clubWide: true,
     items: [
       {
+        id: "austritt-in-der-app",
+        question: "Können Mitglieder ihren Austritt in der App erklären?",
+        answer: [
+          "Ja, wenn ihr es einschaltet. Dann erklärt ein Mitglied den Austritt unter „Mein Profil“ und bekommt sofort eine Eingangsbestätigung. Ihr bestätigt den Austritt danach am Mitglied.",
+        ],
+        steps: [
+          "Öffne „Vereinseinstellungen“ und schalte in der Karte „Mitgliedschaft: Austritt in der App“ den Austritt ein.",
+          "Stell ein, zu wann der Austritt gilt und welche Frist gilt – so, wie es in eurer Satzung steht. Einen Hinweis (z. B. auf den Paragrafen) kannst du dazuschreiben.",
+          "Erklärt jemand den Austritt, bekommst du eine Benachrichtigung. Offene Erklärungen stehen oben in der Mitgliederliste.",
+          "Öffne das Mitglied und klicke auf „Austritt bestätigen“.",
+        ],
+        tip: "Beim Bestätigen wird das Austrittsdatum eingetragen. Liegt es in der Zukunft, bleibt die Person bis dahin Mitglied; am Tag danach wird sie automatisch „ausgetreten“ und ihr Zugang gesperrt. Solange ihr nicht bestätigt habt, kann das Mitglied die Erklärung zurücknehmen.",
+        link: { href: "/einstellungen", label: "Zu den Vereinseinstellungen" },
+      },
+      {
+        id: "mehrere-mitglieder",
+        question: "Wie bearbeite oder lade ich mehrere Mitglieder auf einmal ein?",
+        requires: "members:update",
+        steps: [
+          "Öffne „Mitglieder“ und klicke auf „Mehrere auswählen“.",
+          "Hake die Mitglieder an – oder „Alle auf dieser Seite“ und danach „Alle … Treffer auswählen“ (vorher filtern, z. B. nach Abteilung).",
+          "Wähle unten eine Aktion (Abteilung, Status, Beitragsart, eigenes Feld, Einladung) und klicke auf „Weiter zur Vorschau“.",
+          "Die Vorschau zeigt, wie viele geändert werden und wer warum übersprungen wird. Klicke auf „Ausführen“.",
+        ],
+        tip: "Höchstens 500 Mitglieder auf einmal. Einladungen gehen nur an Mitglieder mit E-Mail-Adresse und ohne Konto. Etiketten und CSV gibt es für die Auswahl direkt in der Leiste.",
+        link: { href: "/mitglieder", label: "Zu den Mitgliedern" },
+        keywords: "sammel mehrere alle massen einladen abteilung status auswahl",
+      },
+      {
+        id: "aenderungsantraege",
+        question: "Ein Mitglied hat seine Daten geändert – was muss ich tun?",
+        requires: "members:update",
+        steps: [
+          "Du bekommst eine Benachrichtigung. In der Mitgliederliste steht der Knopf „Änderungen“ mit der Zahl offener Anträge.",
+          "Prüfe alt → neu und klicke auf „Übernehmen“ oder „Ablehnen“ (mit kurzer Begründung für das Mitglied).",
+        ],
+        tip: "Einen Kontowechsel für die Lastschrift übernimmt, wer Finanzen verwalten darf: Das alte Mandat wird widerrufen und ein neues angelegt. In den Vereinseinstellungen könnt ihr Telefon und E-Mail ohne Freigabe übernehmen lassen.",
+        link: { href: "/mitglieder/aenderungen", label: "Zu den Änderungsanträgen" },
+        keywords: "änderung antrag freigabe übernehmen kontowechsel iban mandat",
+      },
+      {
+        id: "aemter",
+        question: "Wo trage ich Ämter wie Vorsitz oder Kassenwart mit Amtszeit ein?",
+        steps: [
+          "Öffne „Mitglieder“ → „Ämter“ und klicke auf „Amt eintragen“.",
+          "Wähle das Amt (oder schreib ein eigenes), die Person, den Tag der Wahl und das Ende der Amtszeit.",
+          "90 Tage vor dem Ende der Amtszeit bekommst du eine Benachrichtigung, und im Dashboard steht ein Hinweis – so kommt die Wahl rechtzeitig auf die nächste Mitgliederversammlung.",
+        ],
+        link: { href: "/mitglieder/aemter", label: "Zu den Ämtern" },
+        keywords: "amt ämter vorstand vorsitz kassenwart schriftführer amtszeit wahl",
+      },
+      {
+        id: "eigene-felder",
+        question: "Wie lege ich eigene Felder für Mitglieder an, z. B. die Trikotgröße?",
+        steps: [
+          "Öffne „Einstellungen“ und klicke bei „Mitglieder: eigene Felder“ auf „Feld anlegen“.",
+          "Gib einen Namen ein, wähle die Art (Text, Zahl, Datum, Ja/Nein oder Auswahl) und wer das Feld sieht.",
+          "Das Feld erscheint beim Bearbeiten eines Mitglieds unter „Weitere Angaben“, im Export und als Spalte im Import. Auswahl- und Ja/Nein-Felder kannst du in der Mitgliederliste filtern.",
+        ],
+        tip: "Bitte keine Gesundheitsdaten oder andere besonders schützenswerte Angaben speichern. Ein Feld, in dem schon Werte stehen, kannst du archivieren statt löschen.",
+        link: { href: "/einstellungen", label: "Zu den Einstellungen" },
+        keywords: "zusatzfeld eigenes feld trikot schlüssel freifeld benutzerdefiniert",
+      },
+      {
+        id: "bestandsmeldung",
+        question: "Wie erstelle ich die Bestandsmeldung für den Landessportbund?",
+        answer: [
+          "Unter „Mitglieder“ → „Statistik“ → „Bestandsmeldung“ stehen die Zahlen zum Stichtag (Standard: 1. Januar) nach Altersgruppe, Geschlecht und Sportart (Abteilung). Du kannst die Seite drucken oder als CSV laden und die Zahlen ins Meldeportal übertragen.",
+          "Dafür braucht es Geburtsdatum und Geschlecht der Mitglieder. Das Geschlecht ist freiwillig; wo es fehlt, zählt das Mitglied unter „ohne Angabe“. Unten auf der Seite stehen alle Mitglieder, bei denen etwas fehlt.",
+          "Abteilungsleiter sehen die Meldung nur für ihre eigenen Abteilungen, ohne die Zahl für den ganzen Verein. Archivierte Mitglieder ohne Austrittsdatum zählen nicht mit – die Seite sagt, wie viele das sind. War so jemand am Stichtag noch Mitglied, trag das Austrittsdatum nach.",
+        ],
+        tip: "Heißt die Sportart beim Verband anders als eure Abteilung, trag den Namen bei der Abteilung unter „Sportart für die Bestandsmeldung“ ein. Die Regeln der Verbände unterscheiden sich – prüft vor dem Melden, was euer Verband verlangt.",
+        link: { href: "/mitglieder/statistik/bestandsmeldung", label: "Zur Bestandsmeldung" },
+        keywords:
+          "lsb landessportbund fachverband dosb meldung bestandserhebung geschlecht altersgruppen",
+      },
+      {
+        id: "listen-drucken",
+        question: "Wie drucke ich eine Telefonliste, Geburtstage oder Adressetiketten?",
+        answer: [
+          "Unter „Mitglieder“ → „Drucken & Exportieren“ wählst du die Liste und die Auswahl (ganzer Verein, Abteilung, Status). Die Telefonliste gibt es auch als CSV.",
+        ],
+        steps: [
+          "Öffne „Mitglieder“ und klicke auf „Drucken & Exportieren“ (am Handy unter „Weitere Aktionen“).",
+          "Wähle Abteilung und Status und klicke auf „Telefonliste öffnen“, „Geburtstagsliste öffnen“ oder „Etiketten öffnen“.",
+          "Klicke auf „Drucken“.",
+        ],
+        tip: "Etiketten gibt es für Bögen mit 3 × 8 (70 × 37 mm) und 2 × 7 (99,1 × 38,1 mm). Wähle im Druckfenster „Tatsächliche Größe“ und mach zuerst einen Probedruck auf normalem Papier. Wer keine vollständige Anschrift hat, steht unter den Etiketten. Die Teilnehmerliste einer Veranstaltung druckst du auf der Seite der Veranstaltung.",
+        link: { href: "/mitglieder/listen", label: "Zu Drucken & Exportieren" },
+      },
+      {
         id: "beitritt-qr-code",
         question: "Wie können neue Mitglieder per QR-Code beitreten?",
         answer: [
@@ -472,6 +650,23 @@ export const FAQ: readonly FaqSection[] = [
         link: { href: "/mitglieder/antraege", label: "Zu den Beitrittsanträgen" },
         keywords:
           "qr code aushang beitritt antrag mitgliedsantrag aufnahme neu werben scannen einladung erneut",
+      },
+      {
+        id: "beitritt-antrag-angaben",
+        question: "Was fragt der Beitrittsantrag ab – und was passiert beim Annehmen?",
+        answer: [
+          "Neben Name und E-Mail fragt der Antrag die Anschrift ab, freiwillig Geschlecht, Beitragsart und eure eigenen Felder mit „Im Beitrittsantrag abfragen“. Bei Kindern und Jugendlichen unter 18 trägt eine erziehungsberechtigte Person Name, E-Mail und Telefon ein und bestätigt den Antrag.",
+          "Beim Annehmen wird alles ins Mitglied übernommen. Beitragsart, Zahlweg und ein Lastschriftmandat legt nur an, wer die Finanzen verwalten darf – sonst liegen sie beim Mitglied bereit, bis die Kasse sie übernimmt.",
+        ],
+        steps: [
+          "Öffne „Einstellungen“ und such die Karte „Beitrittsantrag“.",
+          "Lege fest, ob die Anschrift Pflicht ist, und trage bei Bedarf einen Hinweis und den Link zur Satzung ein.",
+          "Lastschrift schon im Antrag: Einschalten, wenn die Lastschrift unter Finanzen eingerichtet ist. Klärt vorher mit eurer Bank, ob ein online erteiltes Mandat genügt.",
+        ],
+        tip: "Lehnst du einen Antrag ab, werden die Bankdaten sofort gelöscht.",
+        link: { href: "/einstellungen", label: "Zu den Einstellungen" },
+        keywords:
+          "beitrittsantrag anschrift eltern erziehungsberechtigte minderjährig kind lastschrift mandat satzung beitragsart",
       },
     ],
   },
@@ -509,7 +704,7 @@ export const FAQ: readonly FaqSection[] = [
         id: "rollen",
         question: "Welche Rollen gibt es und was dürfen sie?",
         answer: [
-          "Es gibt sechs Rollen. Vereinsadministrator: alles im Verein. Vorstandsmitglied: Mitglieder, Veranstaltungen, Helferplanung, Aufgaben, Nachrichten, Dokumente und die Finanzen. Abteilungsleiter: dasselbe (ohne die Finanzen), aber nur für die eigene Abteilung. Helfer und Mitglied: Veranstaltungen ansehen, zu- und absagen, sich in Schichten eintragen, Nachrichten lesen und in den eigenen Gruppen schreiben. Kassenprüfer: wie ein Helfer, dazu alle Finanzen ansehen und exportieren – ohne etwas daran zu ändern.",
+          "Es gibt sechs Rollen. Vereinsadministrator: alles im Verein. Vorstandsmitglied: Mitglieder, Veranstaltungen, Helferplanung, Aufgaben, Nachrichten, Dokumente und die Finanzen. Abteilungsleiter: dasselbe (ohne die Finanzen), aber nur für die eigene Abteilung – auch Mitgliederlisten, Ehrungen und die Bestandsmeldung laden sie als CSV nur für die eigenen Abteilungen. Helfer und Mitglied: Veranstaltungen ansehen, zu- und absagen, sich in Schichten eintragen, Nachrichten lesen und in den eigenen Gruppen schreiben. Kassenprüfer: wie ein Helfer, dazu alle Finanzen ansehen und exportieren – ohne etwas daran zu ändern.",
           "Die Rolle jeder Person steht unter „Benutzer und Rollen“. Der letzte Vereinsadministrator kann nicht entfernt oder herabgestuft werden.",
         ],
         keywords: "rechte berechtigung zugriff admin vorstand kassenprüfer",
@@ -723,6 +918,20 @@ export const FAQ: readonly FaqSection[] = [
         tip: "Solange noch nichts bezahlt ist, lässt sich der ganze Lauf rückgängig machen. Ein zweiter Lauf für denselben Zeitraum (Nachlauf) erstellt nur, was noch fehlt – etwa für neu erfasste Mitglieder. Kein Tag wird doppelt berechnet.",
         link: { href: "/finanzen/beitraege/lauf", label: "Beitragslauf" },
         keywords: "beitragslauf beiträge erstellen quartal abrechnung nachlauf rückgängig",
+      },
+      {
+        id: "girocode",
+        question: "Wie bekommen Mitglieder einen QR-Code zum Überweisen?",
+        answer: [
+          "Wer per Überweisung zahlt, sieht unter „Mein Beitrag“ einen QR-Code mit Empfänger, IBAN, Betrag und Verwendungszweck. Den scannt man mit der Banking-App – die Überweisung ist dann schon ausgefüllt. Auf gedruckten Zahlungserinnerungen und Mahnbriefen steht derselbe Code; Erinnerungen per E-Mail verweisen auf „Mein Beitrag“.",
+        ],
+        steps: [
+          "Öffne „Finanzen“ → „Einstellungen“ und trag in der Karte „Lastschrift (SEPA)“ das Konto des Vereins mit IBAN ein.",
+          "Fertig: Sobald ein Mitglied offene Beiträge zum Überweisen hat, erscheint der Code von selbst.",
+        ],
+        tip: "Ohne IBAN des Vereins gibt es keinen Code – dann steht dort nur der Hinweis zum Überweisen. Bei sehr vielen offenen Beiträgen passen nicht alle Nummern in den Verwendungszweck des Codes; bitte dann die Nummern aus dem Text prüfen.",
+        link: { href: "/finanzen/einstellungen", label: "Zu den Finanz-Einstellungen" },
+        keywords: "qr code girocode überweisen banking app iban verwendungszweck mahnung",
       },
       {
         id: "familienbeitrag",

@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
+import { canSeeOffices } from "@/modules/offices/service";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import {
   AwardIcon,
+  BadgeCheckIcon,
+  CheckSquareIcon,
   DownloadIcon,
   InboxIcon,
   PlusIcon,
+  PrinterIcon,
   SearchIcon,
   UploadIcon,
+  UserRoundPenIcon,
   XIcon,
 } from "lucide-react";
 import { BUTTON_ACCENT } from "@/components/shared/accent";
@@ -38,15 +43,30 @@ import {
 import { cn } from "@/lib/utils";
 import { getMemberFee } from "@/modules/fees/service";
 import { canSeeAnniversaries } from "@/modules/members/anniversaries";
+import { bulkOptions } from "@/modules/members/bulk";
+import {
+  canHandleChangeRequests,
+  countPendingChangeRequests,
+} from "@/modules/members/change-requests";
+import { BulkSelection } from "@/modules/members/components/bulk-selection";
 import { MemberDetailPanel } from "@/modules/members/components/member-detail-panel";
 import { MemberList } from "@/modules/members/components/member-list";
+import { PendingResignationsNotice } from "@/modules/members/components/resignation-notice";
+import { listPendingResignations } from "@/modules/members/resignation";
 import { MemberDetailSkeleton } from "@/modules/members/components/member-list-skeleton";
-import { getMember, listDepartmentOptions, listMembers } from "@/modules/members/service";
+import { canPrintContactLists } from "@/modules/members/lists";
+import {
+  canSeeBirthdays,
+  getMember,
+  listDepartmentOptions,
+  listMembers,
+} from "@/modules/members/service";
 import { MEMBER_SORT_FIELDS, type MemberSortField, type MemberView } from "@/modules/members/types";
 import { countPendingApplications } from "@/modules/membership-applications/service";
 import { isAppError } from "@/server/errors";
 import { logUnexpectedError } from "@/server/log";
-import { can } from "@/server/permissions/policy";
+import { can, scopeOf } from "@/server/permissions/policy";
+import { listActiveCustomFields } from "@/modules/members/custom-fields";
 import { requirePageContext, type TenantContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Mitglieder" };
@@ -103,20 +123,51 @@ export default async function MembersPage({
   const status = enumParam(params, "status", Object.values(MemberStatus));
   const departmentId = param(params, "abteilung");
   const requestedId = param(params, "id");
+  // Filter auf ein eigenes Feld (ADR-0028): „feld=<Feld-ID>:<Wert>“, nur Auswahl- und Ja/Nein-Felder.
+  const filterFields =
+    scopeOf(ctx, "members:read") === "OWN"
+      ? []
+      : (await listActiveCustomFields(ctx.db)).filter(
+          (f) => f.type === "SELECT" || f.type === "BOOLEAN",
+        );
+  const feld = param(params, "feld");
+  const customFilter = (() => {
+    if (!feld) return undefined;
+    const at = feld.indexOf(":");
+    const field = filterFields.find((f) => f.id === feld.slice(0, at));
+    const value = feld.slice(at + 1);
+    if (at < 0 || !field) return undefined;
+    const label = field.type === "BOOLEAN" ? (value === "true" ? "Ja" : "Nein") : value;
+    return { fieldId: field.id, value, label: `${field.label}: ${label}` };
+  })();
 
-  const [result, departments, pendingApplications] = await Promise.all([
-    listMembers(ctx, {
-      q,
-      status,
-      departmentId,
-      view,
-      sort,
-      dir,
-      request: pageRequest(params, PAGE_SIZE),
-    }),
-    listDepartmentOptions(ctx, "members:update"),
-    countPendingApplications(ctx), // `null` ohne Recht – dann gibt es den Knopf „Anträge“ nicht
-  ]);
+  // Auswahlmodus (ADR-0029): nur in der aktiven Liste und nur, wenn es etwas zu tun gibt.
+  const canBulk =
+    view === "active" &&
+    (can(ctx, "members:update") ||
+      can(ctx, "users:invite") ||
+      can(ctx, "members:export") ||
+      canPrintContactLists(ctx));
+  const selecting = canBulk && param(params, "auswahl") === "1";
+
+  const [result, departments, pendingApplications, pendingResignations, bulk, pendingChanges] =
+    await Promise.all([
+      listMembers(ctx, {
+        q,
+        status,
+        departmentId,
+        custom: customFilter,
+        view,
+        sort,
+        dir,
+        request: pageRequest(params, PAGE_SIZE),
+      }),
+      listDepartmentOptions(ctx, "members:update"),
+      countPendingApplications(ctx), // `null` ohne Recht – dann gibt es den Knopf „Anträge“ nicht
+      listPendingResignations(ctx), // leer ohne Recht zum Ändern von Mitgliedern
+      selecting ? bulkOptions(ctx) : null,
+      countPendingChangeRequests(ctx), // 0 ohne Recht (ADR-0029)
+    ]);
   // Seite hinter der letzten (z. B. alter Rückweg `?von=`, nachdem Mitglieder weggefallen sind): zur letzten Seite statt
   // „Noch keine Mitglieder“ ohne Seitenwahl.
   if (result.page > result.pageCount && result.total > 0) {
@@ -132,7 +183,9 @@ export default async function MembersPage({
   // Suche, Filter, Sortierung, Seite und Auswahl bleiben so erhalten.
   const listHref = (id: string) => `${BASE}${buildQuery(params, { id, von: undefined })}`;
   const profileHref = (id: string) => `${BASE}/${id}${buildQuery({}, { von: listHref(id) })}`;
-  const activeFilters = [status, departmentId, view !== "active"].filter(Boolean).length;
+  const activeFilters = [status, departmentId, customFilter, view !== "active"].filter(
+    Boolean,
+  ).length;
   const filtered = Boolean(q || activeFilters);
   // Was gerade gilt – steht bei aktiver Suche oder aktiven Filtern auch bei zugeklappten Feldern über der Liste.
   const filterSummary = [
@@ -140,6 +193,7 @@ export default async function MembersPage({
     status && MEMBER_STATUS_LABEL[status],
     departmentId &&
       (departments.find((department) => department.id === departmentId)?.name ?? "Abteilung"),
+    customFilter?.label,
     view === "archived" ? "Archiv" : view === "trash" ? "Papierkorb" : null,
   ]
     .filter(Boolean)
@@ -171,6 +225,17 @@ export default async function MembersPage({
           },
         ]
       : []),
+    // Änderungsanträge der Mitglieder (ADR-0029) – nur wer sie entscheiden darf.
+    ...(canHandleChangeRequests(ctx)
+      ? [
+          {
+            label: `Änderungen${pendingChanges > 0 ? ` (${pendingChanges})` : ""}`,
+            href: "/mitglieder/aenderungen",
+            icon: <UserRoundPenIcon />,
+            className: BUTTON_ACCENT.orange,
+          },
+        ]
+      : []),
     ...(can(ctx, "members:import")
       ? [
           {
@@ -193,6 +258,17 @@ export default async function MembersPage({
           },
         ]
       : []),
+    // Telefonliste, Geburtstage und Adressetiketten (ADR-0026) – Inhalt nach Leserechten, Kontaktdaten nur mit Recht.
+    ...(canPrintContactLists(ctx) || canSeeBirthdays(ctx)
+      ? [
+          {
+            label: "Drucken & Exportieren",
+            href: "/mitglieder/listen",
+            icon: <PrinterIcon />,
+            className: BUTTON_ACCENT.teal,
+          },
+        ]
+      : []),
     {
       label: "Statistik",
       href: "/mitglieder/statistik",
@@ -210,6 +286,17 @@ export default async function MembersPage({
           },
         ]
       : []),
+    // Ämter mit Amtszeit (ADR-0027)
+    ...(canSeeOffices(ctx)
+      ? [
+          {
+            label: "Ämter",
+            href: "/mitglieder/aemter",
+            icon: <BadgeCheckIcon />,
+            className: BUTTON_ACCENT.violet,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -224,6 +311,15 @@ export default async function MembersPage({
               <Button asChild variant="success">
                 <Link href="/mitglieder/neu">
                   <PlusIcon /> Neues Mitglied
+                </Link>
+              </Button>
+            )}
+            {canBulk && (
+              <Button asChild variant="outline" className="max-sm:hidden">
+                <Link
+                  href={`${BASE}${buildQuery(params, { auswahl: selecting ? undefined : "1", id: undefined })}`}
+                >
+                  <CheckSquareIcon /> {selecting ? "Auswahl beenden" : "Mehrere auswählen"}
                 </Link>
               </Button>
             )}
@@ -248,6 +344,15 @@ export default async function MembersPage({
             ))}
             <div className="sm:hidden">
               <MoreActions>
+                {canBulk && (
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`${BASE}${buildQuery(params, { auswahl: selecting ? undefined : "1", id: undefined })}`}
+                    >
+                      <CheckSquareIcon /> {selecting ? "Auswahl beenden" : "Mehrere auswählen"}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 {secondary.map((action) => (
                   <DropdownMenuItem key={action.label} asChild>
                     {action.download ? (
@@ -266,6 +371,7 @@ export default async function MembersPage({
           </>
         }
       />
+      {view === "active" && <PendingResignationsNotice items={pendingResignations} />}
 
       {/* Am Computer füllen Liste und Detail die Höhe des Fensters; beide rollen in sich. Ohne Treffer: eine Karte über die
           ganze Breite mit Suche und Hinweis. */}
@@ -336,6 +442,30 @@ export default async function MembersPage({
                   </option>
                 ))}
               </NativeSelect>
+              {filterFields.length > 0 && (
+                <NativeSelect
+                  name="feld"
+                  defaultValue={customFilter ? `${customFilter.fieldId}:${customFilter.value}` : ""}
+                  aria-label="Nach eigenem Feld filtern"
+                >
+                  <option value="">Alle Werte eigener Felder</option>
+                  {filterFields.map((field) => (
+                    <optgroup key={field.id} label={field.label}>
+                      {(field.type === "BOOLEAN"
+                        ? [
+                            { value: "true", label: "Ja" },
+                            { value: "false", label: "Nein" },
+                          ]
+                        : field.options.map((o) => ({ value: o, label: o }))
+                      ).map((option) => (
+                        <option key={option.value} value={`${field.id}:${option.value}`}>
+                          {field.label}: {option.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </NativeSelect>
+              )}
               {canArchive && (
                 <NativeSelect name="ansicht" defaultValue={ansicht} aria-label="Ansicht wählen">
                   <option value="aktiv">Aktive Liste</option>
@@ -364,6 +494,7 @@ export default async function MembersPage({
             )}
             <input type="hidden" name="sort" value={sort} />
             <input type="hidden" name="dir" value={dir} />
+            {selecting && <input type="hidden" name="auswahl" value="1" />}
             {/* Ein gewähltes Mitglied bleibt gewählt, solange es nach dem Filtern noch in der Liste steht. */}
             {selected && selected.id === requestedId && (
               <input type="hidden" name="id" value={selected.id} />
@@ -390,16 +521,44 @@ export default async function MembersPage({
                 currentDir={dir}
                 className="px-3 pb-1.5"
               />
-              <MemberList
-                key={listKey}
-                id={LIST_ID}
-                items={result.items}
-                sort={sort}
-                selectedId={selected?.id ?? null}
-                selectHref={listHref}
-                profileHref={profileHref}
-                colorOf={colorOf}
-              />
+              {selecting && bulk ? (
+                <BulkSelection
+                  key={listKey}
+                  items={result.items.map((member) => ({
+                    id: member.id,
+                    name: `${member.firstName} ${member.lastName}`,
+                    detail: [
+                      member.memberNumber && `Nr. ${member.memberNumber}`,
+                      MEMBER_STATUS_LABEL[member.status],
+                      member.departments.map((d) => d.name).join(", ") || "Keine Abteilung",
+                      member.hasAccount ? "hat Konto" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                  }))}
+                  total={result.total}
+                  filter={{
+                    q: q || undefined,
+                    status,
+                    departmentId: departmentId || undefined,
+                    custom: customFilter
+                      ? { fieldId: customFilter.fieldId, value: customFilter.value }
+                      : undefined,
+                  }}
+                  options={bulk}
+                />
+              ) : (
+                <MemberList
+                  key={listKey}
+                  id={LIST_ID}
+                  items={result.items}
+                  sort={sort}
+                  selectedId={selected?.id ?? null}
+                  selectHref={listHref}
+                  profileHref={profileHref}
+                  colorOf={colorOf}
+                />
+              )}
               <Pagination
                 basePath={BASE}
                 searchParams={params}

@@ -2,6 +2,7 @@ import type {
   ConsentType,
   EventStatus,
   EventType,
+  Gender,
   MemberStatus,
   ParticipantStatus,
   PermissionScope,
@@ -108,8 +109,10 @@ export const MEMBER_FIELD_LABEL: Record<string, string> = {
   city: "Ort",
   country: "Land",
   birthDate: "Geburtsdatum",
+  gender: "Geschlecht",
   internalNotes: "Notizen",
   departments: "Abteilungen",
+  eigeneFelder: "Eigene Felder",
   logo: "Logo",
   // Qualifikationen (Änderungsprotokoll „Qualifikation geändert“)
   art: "Art",
@@ -119,6 +122,14 @@ export const MEMBER_FIELD_LABEL: Record<string, string> = {
   gueltigBis: "Gültig bis",
   aussteller: "Aussteller",
   notiz: "Notiz",
+};
+
+/** Geschlecht (optional; für die Bestandsmeldung an Sportverbände). */
+export const GENDER_LABEL: Record<Gender, string> = {
+  MALE: "männlich",
+  FEMALE: "weiblich",
+  DIVERSE: "divers",
+  UNSPECIFIED: "ohne Angabe",
 };
 
 export function options<T extends string>(

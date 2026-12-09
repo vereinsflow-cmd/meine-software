@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { TrashLink } from "@/modules/trash/components/trash-link";
+import { canUseTrash } from "@/modules/trash/service";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ReceiptTextIcon, SearchIcon, XIcon } from "lucide-react";
@@ -159,18 +161,21 @@ export default async function DocumentsPage({
         title="Dokumente"
         description="Satzung, Protokolle, Formulare und weitere Unterlagen deines Vereins."
         actions={
-          canUpload ? (
-            <UploadDialog
-              categories={categories}
-              events={eventOptions(events).map(({ value, label }) => ({ id: value, label }))}
-              accessLevels={accessLevels}
-              maxMb={env.MAX_UPLOAD_MB}
-              requireEvent={scopeOf(ctx, "documents:upload") === "DEPARTMENT"}
-              defaultEventId={eventId}
-              invoiceName={financeManage ? invoiceBaseName(todayCalendarDate()) : null}
-              invoiceReading={financeManage && invoiceReadingEnabled()}
-            />
-          ) : undefined
+          <>
+            {canUseTrash(ctx) && <TrashLink />}
+            {canUpload && (
+              <UploadDialog
+                categories={categories}
+                events={eventOptions(events).map(({ value, label }) => ({ id: value, label }))}
+                accessLevels={accessLevels}
+                maxMb={env.MAX_UPLOAD_MB}
+                requireEvent={scopeOf(ctx, "documents:upload") === "DEPARTMENT"}
+                defaultEventId={eventId}
+                invoiceName={financeManage ? invoiceBaseName(todayCalendarDate()) : null}
+                invoiceReading={financeManage && invoiceReadingEnabled()}
+              />
+            )}
+          </>
         }
       />
 

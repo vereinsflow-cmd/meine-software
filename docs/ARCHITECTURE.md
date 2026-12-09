@@ -121,15 +121,16 @@ Zeitpunkt bleiben als Nachweis.
 Es gibt bewusst **keinen** dauerhaft laufenden Worker. Ein Cron-Aufruf (alle 15 Minuten) startet die Jobs
 (`npm run jobs:run` oder `POST /api/cron/run` – auch `GET` – mit `Authorization: Bearer <CRON_SECRET>`):
 
-| Job         | Aufgabe                                                                                                                             |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `events`    | Vergangene Veranstaltungen automatisch abschließen                                                                                  |
-| `reminders` | Erinnerungen 24 Stunden vor Schichten und Veranstaltungen (einmalig je Person, idempotent)                                          |
-| `privacy`   | Fällige Löschanträge nach Ablauf der Bedenkzeit ausführen                                                                           |
-| `mail`      | E-Mail-Warteschlange abarbeiten, Wiederholung nach Fehlern                                                                          |
-| `push`      | Push-Warteschlange abarbeiten (Web Push, VAPID), erloschene Abos löschen, Wiederholung bei 429/5xx bis 2 Stunden                    |
-| `cleanup`   | Abgelaufene Sitzungen, Rate-Limit-Zähler, Token, alte Benachrichtigungen, widerrufene Kalender-Links und tote Push-Geräte entfernen |
-| `retention` | Aufbewahrungsfristen anwenden (Papierkorb, Ausgetretene, Änderungsprotokoll, gelöschte Dokumente)                                   |
+| Job         | Aufgabe                                                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`    | Vergangene Veranstaltungen automatisch abschließen                                                                                                    |
+| `members`   | Bestätigte Austrittserklärungen nach dem letzten Tag der Mitgliedschaft wirksam machen (Status „ausgetreten“, Zugang gesperrt)                        |
+| `reminders` | Erinnerungen 24 Stunden vor Schichten und Veranstaltungen, 7 Tage vor der Frist einer Aufgabe, 90 Tage vor Ende einer Amtszeit (einmalig, idempotent) |
+| `privacy`   | Fällige Löschanträge nach Ablauf der Bedenkzeit ausführen                                                                                             |
+| `mail`      | E-Mail-Warteschlange abarbeiten, Wiederholung nach Fehlern                                                                                            |
+| `push`      | Push-Warteschlange abarbeiten (Web Push, VAPID), erloschene Abos löschen, Wiederholung bei 429/5xx bis 2 Stunden                                      |
+| `cleanup`   | Abgelaufene Sitzungen, Rate-Limit-Zähler, Token, alte Benachrichtigungen, widerrufene Kalender-Links und tote Push-Geräte entfernen                   |
+| `retention` | Aufbewahrungsfristen anwenden (Papierkorb, Ausgetretene, Änderungsprotokoll, gelöschte Dokumente, Veranstaltungen und Aufgaben)                       |
 
 Jeder Job läuft unter einer **Datenbank-Sperre** (`withJobLock`): Startet Cron versehentlich zweimal oder laufen zwei Instanzen,
 arbeitet nur eine. Alle Jobs sind **idempotent** (bedingte Updates, `dedupeKey`, `reminderSentAt`) – ein doppelter Lauf richtet nichts an.

@@ -41,6 +41,9 @@ export const messageFormSchema = z
     ...audienceFields,
     isAnnouncement: z.boolean(),
     sendEmail: z.boolean(),
+    /** Mitglieder ohne Konto (ADR-0031): per E-Mail bzw. als Brief erreichen. Nur Verein/Leitung; der Chat sendet ohne. */
+    offlineEmail: z.boolean().default(false),
+    offlineLetters: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
     if (data.audience === "DEPARTMENT" && !data.departmentId)
@@ -87,5 +90,7 @@ export const emptyMessage = (over: Partial<MessageFormInput> = {}): MessageFormI
   eventId: "",
   isAnnouncement: false,
   sendEmail: false,
+  offlineEmail: false,
+  offlineLetters: false,
   ...over,
 });

@@ -108,8 +108,9 @@ export function ImportWizard() {
         <p className="mb-3 text-sm text-muted-foreground">
           CSV-Datei (Semikolon oder Komma getrennt) mit mindestens den Spalten{" "}
           <strong>Vorname</strong> und <strong>Nachname</strong>. Weitere Spalten: Mitgliedsnummer,
-          E-Mail, Telefon, Straße, PLZ, Ort, Geburtsdatum, Eintritt, Austritt, Status, Funktion,
-          Abteilungen, Notizen. Höchstens 2.000 Zeilen.
+          E-Mail, Telefon, Straße, PLZ, Ort, Geburtsdatum, Geschlecht, Eintritt, Austritt, Status,
+          Funktion, Abteilungen, Notizen und eure eigenen Felder (Spaltenname = Feldname). Höchstens
+          2.000 Zeilen.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <input

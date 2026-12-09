@@ -147,6 +147,41 @@ export const SEARCH_REGISTRY: StaticRegistryEntry[] = [
     keywords: ["jubiläum", "jubilare", "ehrung", "ehrennadel", "mitgliedsjahre", "treue"],
   },
   {
+    id: "page:aemter",
+    category: "seiten",
+    title: "Ämter",
+    description: "Ämter im Verein mit Amtszeit ansehen und pflegen",
+    href: "/mitglieder/aemter",
+    iconKey: "mitglieder",
+    // Wie canSeeOffices: Mitglieder vereinsweit oder der eigenen Abteilungen sehen.
+    permission: "members:read",
+    notOwnOnly: true,
+    keywords: ["amt", "vorstand", "vorsitz", "kassenwart", "amtszeit", "wahl"],
+  },
+  {
+    id: "page:papierkorb",
+    category: "seiten",
+    title: "Papierkorb",
+    description: "Gelöschte Dokumente, Veranstaltungen und Aufgaben wiederherstellen",
+    href: "/papierkorb",
+    iconKey: "dokument",
+    // Wie canUseTrash (src/modules/trash/service.ts): Dokument-, Veranstaltungs- oder Aufgabenrechte.
+    anyPermission: ["documents:manage", "documents:upload", "events:archive", "tasks:manage"],
+    keywords: ["gelöscht", "wiederherstellen", "löschen"],
+  },
+  {
+    id: "page:gemeldete-nachrichten",
+    category: "seiten",
+    title: "Gemeldete Nachrichten",
+    description: "Im Chat gemeldete Nachrichten prüfen",
+    href: "/nachrichten/meldungen",
+    iconKey: "meldungen",
+    // Wie canModerateMessages: Nachrichten des ganzen Vereins verwalten.
+    permission: "messages:send",
+    notOwnOnly: true,
+    keywords: ["melden", "moderation", "chat", "regeln"],
+  },
+  {
     id: "page:kalender",
     category: "seiten",
     title: "Kalender",
@@ -332,6 +367,15 @@ export const SEARCH_REGISTRY: StaticRegistryEntry[] = [
     href: "/nachrichten",
     iconKey: "nachrichten",
     permission: "messages:read",
+  },
+  {
+    id: "page:umfragen",
+    category: "seiten",
+    title: "Umfragen",
+    description: "Abstimmen, Termine finden und Ergebnisse ansehen",
+    href: "/umfragen",
+    iconKey: "umfragen",
+    keywords: ["umfrage", "abstimmung", "terminfindung", "termin finden", "doodle", "meinung"],
   },
   {
     id: "page:benachrichtigungen",

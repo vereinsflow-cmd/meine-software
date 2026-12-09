@@ -21,6 +21,10 @@ E2E_PORT=3400 E2E_DATABASE=vf_e2e_zwei npx playwright test cron.spec.ts
 - Screenshots und Spuren eines solchen Laufs liegen in `.local/test-results-<Datenbank>` statt in `test-results`.
 - Jeder parallele Lauf braucht seinen eigenen Ordner (Worktree): Im selben Ordner teilen sich die Läufe `.next-e2e`, und Next.js verweigert den zweiten Testserver.
 
+# Lange E2E-Läufe auf dem Mac
+
+Der Gesamtlauf dauert über eine halbe Stunde. Die Zeitgrenze je Test (45 s) zählt Uhrzeit, nicht Rechenzeit: Schläft der Rechner mitten in einem Test, scheitert genau dieser Test mit „Test timeout of 45000ms exceeded“ – allein wiederholt läuft er dann grün. `caffeinate -i` verhindert nur den Ruhezustand bei Untätigkeit, **nicht** den beim Zuklappen im Akkubetrieb („Clamshell Sleep“). Deshalb: Netzteil anschließen und den Deckel offen lassen (oder mit externem Bildschirm am Netzteil arbeiten). Ob ein rätselhafter Zeitüberlauf ein Ruhezustand war, zeigt `pmset -g log | grep -E "Entering Sleep|Wake from"` für die Uhrzeit des Laufs.
+
 # Tagesangaben in E2E-Tests
 
 Die Demo-Daten liegen relativ zum Tag des Seeds, und ein Lauf kann über Mitternacht gehen – danach ist die Demo-Rechnung „seit 4 Tagen“ statt „seit 3 Tagen“ überfällig. Erwartete Texte wie „fällig in 5 Tagen“ deshalb nie fest hinschreiben, sondern mit `tests/e2e/dates.ts` berechnen: `seedDay(5)` für Demo-Daten, `fromToday(5)` für selbst Angelegtes, `dueText`/`dueBadge`/`inDaysText` für den Text. Nie in 24-Stunden-Schritten rechnen (`Date.now() + 5 * 86_400_000`) – um die Zeitumstellung verrutscht dann der Tag.

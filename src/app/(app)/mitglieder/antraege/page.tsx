@@ -27,7 +27,10 @@ import {
   APPLICATION_STATUS_LABEL,
   isJoinLinkFull,
 } from "@/lib/membership-application";
+import { countryName } from "@/lib/countries";
+import { GENDER_LABEL } from "@/lib/labels";
 import { phoneHref } from "@/lib/phone";
+import { canFinance } from "@/modules/finance/access";
 import { cn } from "@/lib/utils";
 import {
   AcceptApplicationButton,
@@ -244,7 +247,13 @@ function ConflictHint({ conflict }: { conflict: ApplicationConflict }) {
   );
 }
 
-function PendingCard({ application }: { application: ApplicationDto }) {
+function PendingCard({
+  application,
+  canFinanceManage,
+}: {
+  application: ApplicationDto;
+  canFinanceManage: boolean;
+}) {
   const name = fullName(application);
   const others = application.samePendingEmail;
   return (
@@ -286,9 +295,81 @@ function PendingCard({ application }: { application: ApplicationDto }) {
                 ? `${application.departmentName}${application.departmentInactive ? " (nicht mehr aktiv)" : ""}`
                 : "Keine Angabe",
             },
+            {
+              label: "Anschrift",
+              value:
+                [
+                  application.street,
+                  [application.postalCode, application.city].filter(Boolean).join(" "),
+                  application.country && application.country !== "DE"
+                    ? countryName(application.country)
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ") || null,
+            },
+            {
+              label: "Geschlecht",
+              value: application.gender ? GENDER_LABEL[application.gender] : null,
+            },
+            { label: "Beitragsart", value: application.feeTypeName },
+            {
+              label: "Zahlweg",
+              value: application.paymentMethod
+                ? application.paymentMethod === "DIRECT_DEBIT"
+                  ? "Lastschrift"
+                  : "Überweisung"
+                : null,
+            },
+            {
+              label: "Konto",
+              value: application.debit
+                ? `${application.debit.accountHolder}, ${application.debit.ibanMasked}${application.debit.consentAt ? ` – Mandat erteilt am ${formatDateTime(application.debit.consentAt)} Uhr` : ""}`
+                : null,
+            },
+            ...application.customValues.map((entry) => ({
+              label: entry.label,
+              value: entry.value || null,
+            })),
+            {
+              label: "Satzung",
+              value: application.bylawsConfirmedAt ? "gelesen (bestätigt)" : null,
+            },
             { label: "Eingang", value: `${formatDateTime(application.createdAt)} Uhr` },
           ]}
         />
+        {application.guardians.length > 0 && (
+          <div className="grid gap-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Erziehungsberechtigte (minderjährig)
+            </p>
+            <ul className="grid gap-1 text-sm">
+              {application.guardians.map((guardian, index) => (
+                <li key={index} className="break-words">
+                  <span className="font-medium">{guardian.name}</span>
+                  {guardian.email ? ` · ${guardian.email}` : ""}
+                  {guardian.phone ? ` · ${guardian.phone}` : ""}
+                </li>
+              ))}
+            </ul>
+            {application.guardianConsentAt && (
+              <p className="text-sm text-muted-foreground">
+                Bestätigt am {formatDateTime(application.guardianConsentAt)} Uhr.
+              </p>
+            )}
+          </div>
+        )}
+        {(application.feeTypeName || application.paymentMethod) && !canFinanceManage && (
+          <Alert>
+            <InfoIcon />
+            <AlertDescription>
+              <p>
+                Beitragsart, Zahlweg und Mandat übernimmt danach die Kasse (Kassenwart) beim
+                Mitglied – sie bekommt eine Benachrichtigung.
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
         {application.message && (
           <div>
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -350,6 +431,11 @@ function DecidedList({ decided }: { decided: ApplicationDto[] }) {
                 {formatDate(application.decidedAt)}
                 {application.decidedByName ? ` von ${application.decidedByName}` : ""}
               </p>
+              {application.financePending && (
+                <p className="text-sm text-muted-foreground">
+                  Mandat und Beitragsangaben liegen beim Mitglied bereit – die Kasse legt sie an.
+                </p>
+              )}
               {application.canResendInvitation && (
                 // Ohne Konto hat die Person noch keinen Zugang – hier sieht man, ob die Einladung noch gilt.
                 <p className="text-sm text-muted-foreground">
@@ -388,6 +474,7 @@ export default async function ApplicationsPage() {
   if (!canManageApplications(ctx)) return <NoAccess what="die Beitrittsanträge" />;
 
   const [link, { pending, decided }] = await Promise.all([getJoinLink(ctx), listApplications(ctx)]);
+  const canFinanceManage = canFinance(ctx, "finance:manage");
 
   return (
     <PageStack className="max-w-4xl">
@@ -411,7 +498,11 @@ export default async function ApplicationsPage() {
         ) : (
           <div className="grid gap-4">
             {pending.map((application) => (
-              <PendingCard key={application.id} application={application} />
+              <PendingCard
+                key={application.id}
+                application={application}
+                canFinanceManage={canFinanceManage}
+              />
             ))}
           </div>
         )}

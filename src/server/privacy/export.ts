@@ -1,9 +1,13 @@
 import "server-only";
+import { readApplicationCustomValues, readGuardians } from "@/lib/membership-application";
+import { formatCustomValue } from "@/lib/custom-fields";
 import { calendarDateToInputValue } from "@/lib/dates";
+import { GENDER_LABEL } from "@/lib/labels";
 import { DONATION_KIND_LABEL, purposeLabel, receiptBadge } from "@/modules/donations/format";
 import { addressComplete, donationReceiptState } from "@/modules/donations/receipt-status";
 import { QUALIFICATION_KIND_LABEL } from "@/modules/members/qualification-schemas";
 import { AUDIENCE_LABEL } from "@/modules/messages/schemas";
+import { OFFLINE_CHANNEL_LABEL } from "@/lib/message-offline";
 import { prisma } from "@/server/db/client";
 
 /**
@@ -82,6 +86,48 @@ export async function buildUserDataExport(
           departments: { include: { department: { select: { name: true } } } },
           consents: { orderBy: { recordedAt: "asc" } },
           qualifications: { orderBy: { createdAt: "asc" } },
+          // Austrittserklärungen in der App (ADR-0026) – ohne, wer sie bestätigt hat.
+          // Ämter mit Amtszeit (ADR-0027).
+          offices: {
+            orderBy: { createdAt: "asc" },
+            select: { title: true, electedOn: true, termEndsOn: true },
+          },
+          // Eigene Felder des Vereins (ADR-0028) mit Feldname und Typ für die Anzeige.
+          customFieldValues: {
+            select: { value: true, field: { select: { label: true, type: true } } },
+          },
+          // Erziehungsberechtigte (ADR-0030).
+          guardians: {
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+            select: { name: true, email: true, phone: true },
+          },
+          changeRequests: {
+            orderBy: { createdAt: "asc" },
+            // Ohne verschlüsselte IBAN – nur maskiert (ADR-0029).
+            select: {
+              kind: true,
+              status: true,
+              changes: true,
+              accountHolder: true,
+              ibanMasked: true,
+              consentVersion: true,
+              consentedAt: true,
+              createdAt: true,
+              decidedAt: true,
+              rejectionReason: true,
+            },
+          },
+          resignations: {
+            orderBy: { declaredAt: "asc" },
+            select: {
+              status: true,
+              declaredAt: true,
+              effectiveOn: true,
+              rule: true,
+              reason: true,
+              decidedAt: true,
+            },
+          },
           participations: {
             include: { event: { select: { title: true, startsAt: true } } },
             orderBy: { createdAt: "asc" },
@@ -223,6 +269,23 @@ export async function buildUserDataExport(
               createdAt: true,
               decidedAt: true,
               department: { select: { name: true } },
+              // Vollständiger Antrag (ADR-0030) – IBAN nur maskiert, nie verschlüsselt.
+              street: true,
+              postalCode: true,
+              city: true,
+              country: true,
+              gender: true,
+              paymentMethod: true,
+              accountHolder: true,
+              ibanMasked: true,
+              mandateText: true,
+              mandateTextVersion: true,
+              mandateConsentAt: true,
+              guardians: true,
+              guardianConsentAt: true,
+              guardianConsentVersion: true,
+              bylawsConfirmedAt: true,
+              customValues: true,
             },
           },
         },
@@ -237,82 +300,131 @@ export async function buildUserDataExport(
     select: { deviceLabel: true, createdAt: true, lastSuccessAt: true },
   });
 
-  const [notifications, feedTokens, sessions, audit, received, uploads, tickets, written] =
-    await Promise.all([
-      prisma.notification.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        take: LIMIT,
-        select: { clubId: true, title: true, body: true, createdAt: true, readAt: true },
-      }),
-      prisma.calendarFeedToken.findMany({
-        where: { userId },
-        select: { clubId: true, createdAt: true, lastUsedAt: true, revokedAt: true },
-      }),
-      prisma.session.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-        select: {
-          createdAt: true,
-          lastSeenAt: true,
-          expiresAt: true,
-          userAgent: true,
-          ipPrefix: true,
-        },
-      }),
-      // Nur Art, Objekt-Typ und Zeitpunkt – Textfelder und Objekt-IDs können Namen anderer Personen enthalten.
-      prisma.auditLog.findMany({
-        where: { actorUserId: userId },
-        orderBy: { createdAt: "desc" },
-        take: LIMIT,
-        select: { clubId: true, action: true, entityType: true, createdAt: true },
-      }),
-      prisma.messageRecipient.findMany({
-        where: { userId },
-        orderBy: { id: "desc" },
-        take: LIMIT,
-        select: {
-          clubId: true,
-          readAt: true,
-          message: { select: { subject: true, sentAt: true } },
-        },
-      }),
-      prisma.document.findMany({
-        where: { uploadedById: userId, deletedAt: null },
-        select: { clubId: true, name: true, mimeType: true, sizeBytes: true, createdAt: true },
-        take: LIMIT,
-      }),
-      // Eigene Meldungen an die Vereinsverwaltung (samt Antwort).
-      prisma.supportTicket.findMany({
-        where: { createdById: userId },
-        orderBy: { createdAt: "desc" },
-        take: LIMIT,
-        select: {
-          clubId: true,
-          category: true,
-          subject: true,
-          description: true,
-          status: true,
-          response: true,
-          createdAt: true,
-        },
-      }),
-      // Selbst geschriebene Nachrichten (seit jeder in seinen Gruppen schreiben kann) samt Entwürfen.
-      prisma.message.findMany({
-        where: { authorUserId: userId, deletedAt: null },
-        orderBy: { createdAt: "desc" },
-        take: LIMIT,
-        select: {
-          clubId: true,
-          subject: true,
-          body: true,
-          audience: true,
-          status: true,
-          sentAt: true,
-          createdAt: true,
-        },
-      }),
-    ]);
+  const [
+    notifications,
+    feedTokens,
+    sessions,
+    audit,
+    received,
+    uploads,
+    tickets,
+    written,
+    reports,
+    pollVotes,
+    pollsCreated,
+  ] = await Promise.all([
+    prisma.notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+      select: { clubId: true, title: true, body: true, createdAt: true, readAt: true },
+    }),
+    prisma.calendarFeedToken.findMany({
+      where: { userId },
+      select: { clubId: true, createdAt: true, lastUsedAt: true, revokedAt: true },
+    }),
+    prisma.session.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        createdAt: true,
+        lastSeenAt: true,
+        expiresAt: true,
+        userAgent: true,
+        ipPrefix: true,
+      },
+    }),
+    // Nur Art, Objekt-Typ und Zeitpunkt – Textfelder und Objekt-IDs können Namen anderer Personen enthalten.
+    prisma.auditLog.findMany({
+      where: { actorUserId: userId },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+      select: { clubId: true, action: true, entityType: true, createdAt: true },
+    }),
+    prisma.messageRecipient.findMany({
+      // Auch Rundschreiben, die per E-Mail oder Brief an das Mitglied gingen, als es noch kein Konto hatte (ADR-0031).
+      where: {
+        OR: [
+          { userId },
+          {
+            memberId: { in: memberships.flatMap((m) => (m.member ? [m.member.id] : [])) },
+            channel: { not: "APP" },
+          },
+        ],
+      },
+      orderBy: { id: "desc" },
+      take: LIMIT,
+      select: {
+        clubId: true,
+        readAt: true,
+        channel: true,
+        emailStatus: true,
+        message: { select: { subject: true, sentAt: true } },
+      },
+    }),
+    prisma.document.findMany({
+      where: { uploadedById: userId, deletedAt: null },
+      select: { clubId: true, name: true, mimeType: true, sizeBytes: true, createdAt: true },
+      take: LIMIT,
+    }),
+    // Eigene Meldungen an die Vereinsverwaltung (samt Antwort).
+    prisma.supportTicket.findMany({
+      where: { createdById: userId },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+      select: {
+        clubId: true,
+        category: true,
+        subject: true,
+        description: true,
+        status: true,
+        response: true,
+        createdAt: true,
+      },
+    }),
+    // Selbst geschriebene Nachrichten (seit jeder in seinen Gruppen schreiben kann) samt Entwürfen.
+    prisma.message.findMany({
+      where: { authorUserId: userId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+      select: {
+        clubId: true,
+        subject: true,
+        body: true,
+        audience: true,
+        status: true,
+        sentAt: true,
+        createdAt: true,
+      },
+    }),
+    // Eigene Meldungen von Chat-Nachrichten (ADR-0027) – ohne den Text der gemeldeten Nachricht (stammt von jemand anderem).
+    prisma.messageReport.findMany({
+      where: { reporterUserId: userId },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+      select: { clubId: true, reason: true, note: true, status: true, createdAt: true },
+    }),
+    // Eigene Stimmen in Umfragen (ADR-0032) – auch bei anonymen Umfragen: Es sind die eigenen Daten.
+    prisma.pollVote.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+      select: {
+        clubId: true,
+        answer: true,
+        updatedAt: true,
+        poll: { select: { title: true, kind: true, anonymous: true } },
+        option: { select: { label: true, startsAt: true } },
+      },
+    }),
+    // Selbst erstellte Umfragen (ohne die Stimmen anderer).
+    prisma.poll.findMany({
+      where: { authorUserId: userId },
+      orderBy: { createdAt: "desc" },
+      take: LIMIT,
+      select: { clubId: true, title: true, kind: true, anonymous: true, createdAt: true },
+    }),
+  ]);
 
   const clubName = new Map(memberships.map((m) => [m.clubId, m.club.name]));
   const inClub = <T extends { clubId: string }>(rows: T[], clubId: string) =>
@@ -325,6 +437,10 @@ export async function buildUserDataExport(
       rolle: membership.role.name,
       mitgliedschaftStatus: membership.status,
       seit: iso(membership.joinedAt),
+      // Nutzungsregeln des Chats bestätigt (ADR-0027).
+      chatRegelnBestaetigt: membership.chatRulesAcceptedAt
+        ? { am: iso(membership.chatRulesAcceptedAt), textVersion: membership.chatRulesVersion }
+        : null,
       mitglied: member
         ? {
             mitgliedsnummer: member.memberNumber,
@@ -337,6 +453,8 @@ export async function buildUserDataExport(
             ort: member.city,
             land: member.country,
             geburtsdatum: day(member.birthDate),
+            geschlecht: member.gender ? GENDER_LABEL[member.gender] : null,
+            rundschreibenPerEmailAbbestelltAm: iso(member.circularEmailOptOutAt),
             status: member.status,
             funktionImVerein: member.clubFunction,
             eintritt: day(member.joinedAt),
@@ -363,6 +481,40 @@ export async function buildUserDataExport(
               aussteller: q.issuer,
               notiz: q.note,
               eingetragenAm: iso(q.createdAt),
+            })),
+            erziehungsberechtigte: member.guardians.map((g) => ({
+              name: g.name,
+              email: g.email,
+              telefon: g.phone,
+            })),
+            eigeneFelder: member.customFieldValues.map((v) => ({
+              feld: v.field.label,
+              wert: formatCustomValue(v.field.type, v.value),
+            })),
+            aemter: member.offices.map((o) => ({
+              amt: o.title,
+              gewaehltAm: day(o.electedOn),
+              amtszeitBis: day(o.termEndsOn),
+            })),
+            aenderungsantraege: member.changeRequests.map((r) => ({
+              art: r.kind === "BANK" ? "Kontowechsel" : "Kontaktdaten",
+              stand: r.status,
+              aenderungen: r.changes,
+              kontoinhaber: r.accountHolder,
+              iban: r.ibanMasked,
+              zustimmungFassung: r.consentVersion,
+              zustimmungAm: iso(r.consentedAt),
+              gestelltAm: iso(r.createdAt),
+              entschiedenAm: iso(r.decidedAt),
+              begruendung: r.rejectionReason,
+            })),
+            austrittserklaerungen: member.resignations.map((r) => ({
+              stand: r.status,
+              erklaertAm: iso(r.declaredAt),
+              austrittZum: day(r.effectiveOn),
+              regel: r.rule,
+              grund: r.reason,
+              entschiedenAm: iso(r.decidedAt),
             })),
             veranstaltungen: member.participations.map((p) => ({
               veranstaltung: p.event.title,
@@ -497,6 +649,21 @@ export async function buildUserDataExport(
               eingegangenAm: iso(a.createdAt),
               status: a.status,
               entschiedenAm: iso(a.decidedAt),
+              anschrift: [a.street, [a.postalCode, a.city].filter(Boolean).join(" "), a.country]
+                .filter(Boolean)
+                .join(", "),
+              geschlecht: a.gender,
+              zahlweg: a.paymentMethod,
+              kontoinhaber: a.accountHolder,
+              iban: a.ibanMasked,
+              mandatstext: a.mandateText,
+              mandatstextFassung: a.mandateTextVersion,
+              mandatErteiltAm: iso(a.mandateConsentAt),
+              erziehungsberechtigte: readGuardians(a.guardians),
+              bestaetigtVonErziehungsberechtigtenAm: iso(a.guardianConsentAt),
+              bestaetigungFassung: a.guardianConsentVersion,
+              satzungGelesenAm: iso(a.bylawsConfirmedAt),
+              eigeneFelder: readApplicationCustomValues(a.customValues),
             })),
           }
         : null,
@@ -510,6 +677,8 @@ export async function buildUserDataExport(
         betreff: r.message.subject,
         gesendetAm: iso(r.message.sentAt),
         gelesenAm: iso(r.readAt),
+        weg: r.channel === "APP" ? "in der App" : OFFLINE_CHANNEL_LABEL[r.channel],
+        ...(r.channel === "EMAIL" ? { emailStand: r.emailStatus } : {}),
       })),
       kalenderAbos: inClub(feedTokens, membership.clubId).map((t) => ({
         erstelltAm: iso(t.createdAt),
@@ -529,6 +698,26 @@ export async function buildUserDataExport(
         status: m.status === "SENT" ? "gesendet" : "Entwurf",
         gesendetAm: iso(m.sentAt),
         angelegtAm: iso(m.createdAt),
+      })),
+      gemeldeteNachrichten: inClub(reports, membership.clubId).map((r) => ({
+        grund: r.reason,
+        text: r.note,
+        status: r.status,
+        am: iso(r.createdAt),
+      })),
+      umfrageStimmen: inClub(pollVotes, membership.clubId).map((v) => ({
+        umfrage: v.poll.title,
+        art: v.poll.kind === "SCHEDULING" ? "Terminfindung" : "Umfrage",
+        anonym: v.poll.anonymous,
+        option: v.option.label ?? iso(v.option.startsAt),
+        antwort: v.answer === "YES" ? "ja" : v.answer === "MAYBE" ? "vielleicht" : "nein",
+        am: iso(v.updatedAt),
+      })),
+      erstellteUmfragen: inClub(pollsCreated, membership.clubId).map((p) => ({
+        frage: p.title,
+        art: p.kind === "SCHEDULING" ? "Terminfindung" : "Umfrage",
+        anonym: p.anonymous,
+        am: iso(p.createdAt),
       })),
       supportMeldungen: inClub(tickets, membership.clubId).map((t) => ({
         art: t.category,

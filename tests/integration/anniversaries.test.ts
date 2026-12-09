@@ -234,7 +234,7 @@ describe("Ehrungen: anstehende Jubiläen (Dashboard)", () => {
 
 describe("Ehrungen: CSV-Export", () => {
   it("mit Exportrecht: Spalten und Werte, protokolliert; ohne Exportrecht verboten", async () => {
-    const { ctx, add, club, fussball } = await setup();
+    const { ctx, add, club, fussball, handball } = await setup();
     await add("Erika", {
       joinedAt: day("1976-05-01"),
       memberNumber: "M-7",
@@ -256,8 +256,25 @@ describe("Ehrungen: CSV-Export", () => {
     });
     expect(audit?.summary).toBe("Ehrungen 2026: 1 Jubiläum als CSV exportiert");
 
-    // Abteilungsleiter dürfen Ehrungen sehen, aber nicht exportieren (Standardrolle ohne `members:export`).
-    await expect(exportAnniversariesCsv(ctx.lead, { year: 2026 })).rejects.toMatchObject({
+    // Abteilungsleiter exportieren nur die eigene Abteilung (Standardrolle: `members:export` mit Reichweite Abteilung).
+    await add("Hans", { joinedAt: day("2001-03-01"), departmentIds: [handball.id] });
+    const lead = await exportAnniversariesCsv(ctx.lead, { year: 2026 });
+    expect(lead.count).toBe(1);
+    expect(lead.csv).toContain("Erika");
+    expect(lead.csv).not.toContain("Hans");
+    const leadAudit = await prisma.auditLog.findFirst({
+      where: { clubId: club.id, action: "members.exported", actorUserId: ctx.lead.userId },
+    });
+    expect(JSON.stringify(leadAudit?.changes)).toContain("eigene Abteilungen");
+    // Leser vereinsweit, Export nur für die eigenen Abteilungen: Die engere Reichweite gilt.
+    const narrowed = {
+      ...ctx.admin,
+      ledDepartmentIds: [fussball.id],
+      permissions: new Map([...ctx.admin.permissions, ["members:export", "DEPARTMENT"] as const]),
+    };
+    expect((await exportAnniversariesCsv(narrowed, { year: 2026 })).count).toBe(1);
+    expect((await exportAnniversariesCsv(ctx.admin, { year: 2026 })).count).toBe(2);
+    await expect(exportAnniversariesCsv(ctx.helper, { year: 2026 })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
     await expect(exportAnniversariesCsv(ctx.member, { year: 2026 })).rejects.toMatchObject({

@@ -445,8 +445,9 @@ export async function createPublishedPastTraining(page: Page, title: string): Pr
 }
 
 /**
- * Kassenbuch einrichten, falls noch nicht geschehen (die E2E-Datenbank startet ohne). Mehrere Testdateien brauchen es –
- * alle mit denselben Werten, damit Kontostände überall gleich sind.
+ * Kassenbuch sicherstellen: Der Seed richtet es mit genau diesen Werten ein (`seedTestLedger` in prisma/seed.ts, dazu die
+ * Vereins-IBAN für den GiroCode). Der Zweig zum Einrichten bleibt für Datenbanken ohne Seed-Kassenbuch – alle mit denselben
+ * Werten, damit Kontostände überall gleich sind. Den Weg „Kassenbuch einrichten“ selbst prüft einrichtung.spec.ts.
  */
 export async function ensureLedger(page: Page): Promise<void> {
   await open(page, "/finanzen/kassenbuch");

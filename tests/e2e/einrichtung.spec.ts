@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { violations } from "./axe";
+import { seedDay } from "./dates";
 import { appUrlPattern } from "./environment";
 import { loginPlatformAdmin, open, outboxMailsTo } from "./helpers";
 
@@ -13,7 +14,7 @@ test("neuer Verein: Einladung annehmen und Schritt für Schritt einrichten", asy
   page,
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const id = randomBytes(3).toString("hex");
   const clubName = `Neuverein ${id}`;
   const adminEmail = `neu-${id}@e2e.test`;
@@ -115,6 +116,27 @@ test("neuer Verein: Einladung annehmen und Schritt für Schritt einrichten", asy
   await expect(back).toBeHidden();
   await admin.goto("/kalender");
   await expect(admin).toHaveURL(/\/kalender/);
+
+  // Kassenbuch einrichten – der neue Verein hat noch keins (der Demo-Verein bekommt es vom Seed, siehe ensureLedger)
+  await admin.goto("/finanzen/kassenbuch");
+  const setupLedger = admin.getByRole("button", { name: "Kassenbuch einrichten" });
+  await expect(setupLedger).toBeVisible();
+  await admin.waitForLoadState("networkidle");
+  expect(await violations(admin)).toEqual([]);
+  await admin.getByLabel("Kassenbuch beginnt am").fill(seedDay(-60));
+  await admin.getByLabel("Bank").fill("Sparkasse Musterstadt");
+  await admin.getByLabel("Anfangsbestand in €").first().fill("11.200,00");
+  await admin.getByLabel("Anfangsbestand in €").nth(1).fill("239,80");
+  await setupLedger.click();
+  await expect(admin.getByRole("button", { name: "Neue Buchung" })).toBeVisible({
+    timeout: 20_000,
+  });
+  const balances = admin.getByRole("region", { name: "Kontostände" });
+  await expect(balances).toContainText("Girokonto");
+  await expect(balances).toContainText("11.200,00 €");
+  await expect(balances).toContainText("Barkasse");
+  await expect(balances).toContainText("239,80 €");
+  await expect(admin.getByRole("button", { name: "Kassenbuch einrichten" })).toHaveCount(0);
 
   // Gesperrt ist nur der Verein in Einrichtung: Wer mehreren angehört, wechselt über den Vereinswechsler zurück
   const secondUrl = await createClub(`Zweitverein ${id}`, `zweitverein-${id}`);

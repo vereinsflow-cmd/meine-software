@@ -14,6 +14,8 @@ export interface DepartmentListItem {
   id: string;
   name: string;
   description: string | null;
+  /** Sportart/Fachverband für die Bestandsmeldung (leer = Abteilungsname). */
+  reportName: string | null;
   color: string | null;
   isActive: boolean;
   memberCount: number;
@@ -56,6 +58,7 @@ export async function listDepartments(
     id: d.id,
     name: d.name,
     description: d.description,
+    reportName: d.reportName,
     color: d.color,
     isActive: d.isActive,
     memberCount: counts.find((c) => c.departmentId === d.id)?._count._all ?? 0,
@@ -173,6 +176,7 @@ export async function createDepartment(
         clubId: ctx.clubId,
         name: input.name,
         description: input.description ?? null,
+        reportName: input.reportName ?? null,
         color: input.color ?? null,
       },
     });
@@ -203,6 +207,7 @@ export async function updateDepartment(
   const after = {
     name: input.name,
     description: input.description ?? null,
+    reportName: input.reportName ?? null,
     color: input.color ?? null,
   };
   await ctx.db.$transaction(async (tx) => {

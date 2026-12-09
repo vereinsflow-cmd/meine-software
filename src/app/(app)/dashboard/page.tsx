@@ -74,6 +74,12 @@ import { can } from "@/server/permissions/policy";
 import { formatDateLong } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { requirePageContext } from "@/server/tenancy/context";
+import { OfficeTermNotice } from "@/modules/offices/components/office-term-notice";
+import { listEndingOffices } from "@/modules/offices/service";
+import { countPendingChangeRequests } from "@/modules/members/change-requests";
+import { ChangeRequestNotice } from "@/modules/members/components/change-request-notice";
+import { OpenPollsNotice } from "@/modules/polls/components/open-polls-notice";
+import { countOpenPollsForMe } from "@/modules/polls/service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -100,10 +106,16 @@ export default async function DashboardPage({
   const sources = dashboardSources(ctx, now);
   // Lässt sich die eigene Einstellung nicht lesen (etwa weil ein laufender Server die neue Spalte noch nicht kennt), gilt die
   // Standard-Ansicht – das Dashboard als Startseite soll daran nie scheitern.
-  const [data, layout, onboarding] = await Promise.all([
+  const [data, layout, onboarding, endingOffices, pendingChanges, openPolls] = await Promise.all([
     getDashboard(ctx, now, sources),
     getDashboardLayout(ctx).catch(() => null),
     getOnboarding(ctx),
+    // Amtszeiten, die bald enden (ADR-0027) – nur für die Vereinsverwaltung, sonst leer.
+    listEndingOffices(ctx),
+    // Offene Änderungsanträge (ADR-0029) – nur, was man selbst entscheiden darf; ohne Recht 0.
+    countPendingChangeRequests(ctx).catch(() => 0),
+    // Offene Umfragen ohne eigene Stimme (ADR-0032).
+    countOpenPollsForMe(ctx).catch(() => 0),
   ]);
   const {
     members,
@@ -542,6 +554,9 @@ export default async function DashboardPage({
 
       {/* Der Hinweis auf unbesetzte Schichten steht über den Reitern: Wichtiges soll nicht hinter einem Reiter verschwinden. */}
       {shifts && <StaffingWarnings warnings={shifts.warnings} />}
+      <OfficeTermNotice offices={endingOffices} />
+      <ChangeRequestNotice count={pendingChanges} />
+      <OpenPollsNotice count={openPolls} />
 
       <DashboardTabs tabs={tabs} initial={resolveTab(param(params, "tab"), available)} />
     </PageStack>

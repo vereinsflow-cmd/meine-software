@@ -3,7 +3,9 @@ import { logUnexpectedError } from "@/server/log";
 import { purgeStaleData } from "./cleanup";
 import { completePastEvents } from "./events";
 import { withJobLock } from "./lock";
-import { sendPendingEmails } from "./mail-queue";
+import { applyDueResignations } from "./members";
+import { sendOfficeTermReminders, sendTaskDueReminders } from "./club-duties";
+import { sendPendingCircularEmails, sendPendingEmails } from "./mail-queue";
 import { sendPendingPushes } from "./push-queue";
 import { processDueDeletionRequests } from "@/server/privacy/deletion";
 import { sendEventReminders, sendShiftReminders } from "./reminders";
@@ -19,6 +21,7 @@ import { applyRetention } from "./retention";
  */
 export const JOB_NAMES = [
   "events",
+  "members",
   "reminders",
   "privacy",
   "mail",
@@ -30,13 +33,29 @@ export type JobName = (typeof JOB_NAMES)[number];
 
 const JOBS: Record<JobName, (now: Date) => Promise<Record<string, number>>> = {
   events: async (now) => ({ completed: await completePastEvents(now) }),
+  // Bestätigte Austritte nach dem letzten Tag der Mitgliedschaft wirksam machen (ADR-0026).
+  members: async (now) => ({ left: await applyDueResignations(now) }),
   reminders: async (now) => ({
     shifts: await sendShiftReminders(now),
     events: await sendEventReminders(now),
+    // Vereinspflichten (ADR-0027): Amtszeit endet bald, Frist einer Aufgabe naht.
+    offices: await sendOfficeTermReminders(now),
+    tasksDue: await sendTaskDueReminders(now),
   }),
   // Fällige Löschanträge (nach der Bedenkzeit) – vor dem E-Mail-Versand, damit Bestätigungen im selben Lauf hinausgehen.
   privacy: async (now) => ({ ...(await processDueDeletionRequests(now)) }),
-  mail: async (now) => ({ ...(await sendPendingEmails({ now })) }),
+  mail: async (now) => {
+    const notifications = await sendPendingEmails({ now });
+    // Rundschreiben an Mitglieder ohne Konto (ADR-0031), eigene Zähler.
+    const circular = await sendPendingCircularEmails({ now });
+    return {
+      ...notifications,
+      circularSent: circular.sent,
+      circularFailed: circular.failed,
+      circularSkipped: circular.skipped,
+      circularRetry: circular.retry,
+    };
+  },
   push: async (now) => ({ ...(await sendPendingPushes({ now })) }),
   cleanup: async (now) => ({ ...(await purgeStaleData(now)) }),
   retention: async (now) => ({ ...(await applyRetention(now)) }),

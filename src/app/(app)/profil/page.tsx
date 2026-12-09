@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { BuildingIcon } from "lucide-react";
+import Link from "next/link";
+import { BuildingIcon, LogOutIcon, UserRoundPenIcon } from "lucide-react";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { ClubLogo } from "@/components/shared/club-logo";
 import { PageHeader } from "@/components/shared/page-header";
@@ -18,6 +19,9 @@ import {
   EmailNotificationsSwitch,
   PushNotificationsSwitch,
 } from "@/modules/profile/components/profile-forms";
+import { formatCalendarDate } from "@/lib/dates";
+import { getMyResignation } from "@/modules/members/resignation";
+import { getMyMemberData } from "@/modules/members/change-requests";
 import { getCurrentSession } from "@/server/auth/session";
 import { getPublicPushKey } from "@/server/push/web-push";
 import { getOwnAccount, listOwnSessions } from "@/server/auth/profile";
@@ -32,11 +36,13 @@ export default async function ProfilePage() {
   const ctx = await requirePageContext();
   const session = await getCurrentSession();
   const inIosApp = isIosAppUserAgent((await headers()).get("user-agent"));
-  const [account, sessions, clubs, twoFactor] = await Promise.all([
+  const [account, sessions, clubs, twoFactor, resignation, memberData] = await Promise.all([
     getOwnAccount(ctx.userId),
     listOwnSessions(ctx.userId, session?.id ?? null),
     listUserClubs(ctx.userId),
     getTwoFactorOverview(ctx.userId),
+    getMyResignation(ctx),
+    getMyMemberData(ctx),
   ]);
 
   return (
@@ -49,7 +55,7 @@ export default async function ProfilePage() {
         <PersonalDataSection
           account={account}
           description="Diesen Namen sehen andere in der Anwendung, z. B. bei Nachrichten und im Änderungsprotokoll."
-          note="Aus Sicherheitsgründen kannst du die E-Mail-Adresse nicht selbst ändern – wende dich dafür an die Vereinsadministration. Deine Mitgliedsdaten im Verein (Anschrift, Telefon …) pflegt der Vorstand; unter „Datenschutz“ siehst du, was gespeichert ist."
+          note="Aus Sicherheitsgründen kannst du die Anmelde-E-Mail-Adresse nicht selbst ändern – wende dich dafür an die Vereinsadministration. Deine Mitgliedsdaten im Verein (Anschrift, Telefon …) kannst du unter „Meine Mitgliedsdaten“ ändern; der Verein gibt die Änderung frei. Unter „Datenschutz“ siehst du, was gespeichert ist."
         />
 
         <AccountSection id="p-vereine" icon={<BuildingIcon />} title="Meine Vereine">
@@ -71,6 +77,44 @@ export default async function ProfilePage() {
             ))}
           </ul>
         </AccountSection>
+
+        {ctx.memberId && (
+          <AccountSection
+            id="p-mitgliedsdaten"
+            icon={<UserRoundPenIcon />}
+            title="Meine Mitgliedsdaten"
+          >
+            <p className="text-sm">
+              Anschrift, Telefon, Kontakt-E-Mail{memberData?.bank ? " oder Bankverbindung" : ""}{" "}
+              geändert? Hier beantragst du die Änderung – der Verein gibt sie frei.{" "}
+              {memberData?.pendingContact || memberData?.pendingBank
+                ? "Ein Antrag ist offen. "
+                : ""}
+              <Link
+                href="/profil/daten"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Änderung beantragen
+              </Link>
+            </p>
+          </AccountSection>
+        )}
+
+        {resignation && (resignation.enabled || resignation.current) && (
+          <AccountSection id="p-mitgliedschaft" icon={<LogOutIcon />} title="Mitgliedschaft">
+            <p className="text-sm">
+              {resignation.current
+                ? `Du hast deinen Austritt zum ${formatCalendarDate(resignation.current.effectiveOn)} erklärt${resignation.current.status === "CONFIRMED" ? " – der Verein hat ihn bestätigt" : ""}. `
+                : "Du möchtest aus dem Verein austreten? Das kannst du hier erklären. "}
+              <Link
+                href="/profil/austritt"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {resignation.current ? "Zur Erklärung" : "Austritt erklären"}
+              </Link>
+            </p>
+          </AccountSection>
+        )}
 
         <AccountSection
           id="p-benachrichtigungen"

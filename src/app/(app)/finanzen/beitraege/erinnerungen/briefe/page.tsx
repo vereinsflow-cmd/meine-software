@@ -4,8 +4,10 @@ import { NoAccess } from "@/components/shared/no-access";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageStack } from "@/components/shared/page-section";
 import { PrintButton } from "@/components/shared/print-button";
+import { formatEuroFromCents } from "@/lib/dates";
 import { buildPosterPageStyle } from "@/lib/print";
 import { canFinance } from "@/modules/finance/access";
+import { GiroCode } from "@/modules/fees/components/giro-code";
 import { MarkLettersButton } from "@/modules/fees/components/reminder-controls";
 import { reminderLetters } from "@/modules/fees/reminders";
 import { requirePageContext } from "@/server/tenancy/context";
@@ -40,7 +42,7 @@ export default async function ReminderLettersPage() {
         className="print:hidden"
       />
       <style>{buildPosterPageStyle()}</style>
-      {letters.map(({ payer, subject, text }) => (
+      {letters.map(({ payer, subject, text, giroCode, totalCents }) => (
         <article
           key={payer.payerMemberId}
           aria-label={`Brief an ${payer.payerName}`}
@@ -55,6 +57,12 @@ export default async function ReminderLettersPage() {
           </address>
           <h2 className="mb-6 text-[13pt] font-bold">{subject}</h2>
           <div className="whitespace-pre-line">{text}</div>
+          <GiroCode
+            payload={giroCode}
+            amountLabel={formatEuroFromCents(totalCents)}
+            paper
+            className="mt-8"
+          />
         </article>
       ))}
     </PageStack>

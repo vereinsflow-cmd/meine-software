@@ -20,6 +20,9 @@ import {
   toTimeInputValue,
 } from "../src/lib/dates";
 import { TERMS_VERSION } from "../src/lib/legal";
+import { describeResignationRule, resignationEffectiveDate } from "../src/lib/resignation";
+import { CHAT_RULES_VERSION } from "../src/lib/chat-rules";
+import { offlineChannel } from "../src/lib/message-offline";
 import { hashPassword } from "../src/server/auth/password";
 import { prisma } from "../src/server/db/client";
 import { isDatabaseUnreachable } from "../src/server/db/unreachable";
@@ -112,6 +115,14 @@ async function main() {
       website: "https://tsv-musterstadt.example",
       // Ansprechpartner unter „Hilfe & Support“
       settings: {
+        // Austritt in der App (ADR-0026): eingeschaltet, damit die Funktion in der Demo sichtbar ist.
+        resignation: {
+          enabled: true,
+          effective: "YEAR_END",
+          noticeAmount: 3,
+          noticeUnit: "MONTHS",
+          note: "Der Austritt richtet sich nach § 4 unserer Satzung.",
+        },
         support: {
           contacts: [
             {
@@ -945,6 +956,74 @@ async function main() {
         readAt: spec.key === "helfer" ? now : null,
       })),
   });
+  // Rundschreiben auch an Mitglieder ohne Konto (ADR-0031): per E-Mail (schon zugestellt), per Brief, nicht erreichbar.
+  // Ein Mitglied hat Rundschreiben per E-Mail abbestellt – es bekommt einen Brief.
+  const offlineMembers = await prisma.member.findMany({
+    where: {
+      clubId: club.id,
+      userId: null,
+      deletedAt: null,
+      archivedAt: null,
+      status: { in: ["ACTIVE", "HONORARY", "PASSIVE"] },
+    },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    select: {
+      id: true,
+      email: true,
+      circularEmailOptOutAt: true,
+      street: true,
+      postalCode: true,
+      city: true,
+    },
+  });
+  const optedOut = offlineMembers.find((m) => m.email && m.street && m.postalCode && m.city);
+  if (optedOut) {
+    optedOut.circularEmailOptOutAt = addBerlinDays(today, -20);
+    await prisma.member.update({
+      where: { id: optedOut.id },
+      data: { circularEmailOptOutAt: optedOut.circularEmailOptOutAt },
+    });
+  }
+  const circularSentAt = addBerlinDays(today, -2);
+  const circular = await prisma.message.create({
+    data: {
+      clubId: club.id,
+      authorUserId: accounts.admin!.userId,
+      subject: "Einladung zur Mitgliederversammlung",
+      body: "Liebe Mitglieder,\n\nwir laden herzlich zur Mitgliederversammlung ins Vereinsheim ein. Die Tagesordnung hängt im Vereinsheim aus.\n\nViele Grüße\nder Vorstand",
+      audience: "ALL_MEMBERS",
+      isAnnouncement: true,
+      sendInApp: true,
+      offlineEmail: true,
+      offlineLetters: true,
+      status: "SENT",
+      sentAt: circularSentAt,
+      recipientCount: accountSpecs.length - 1,
+    },
+  });
+  await prisma.messageRecipient.createMany({
+    data: [
+      ...accountSpecs
+        .filter((spec) => spec.key !== "admin")
+        .map((spec) => ({
+          clubId: club.id,
+          messageId: circular.id,
+          memberId: accounts[spec.key]!.memberId,
+          userId: accounts[spec.key]!.userId,
+        })),
+      ...offlineMembers.map((m) => {
+        const channel = offlineChannel(m, { offlineEmail: true, offlineLetters: true });
+        return {
+          clubId: club.id,
+          messageId: circular.id,
+          memberId: m.id,
+          channel,
+          emailStatus: channel === "EMAIL" ? ("SENT" as const) : ("NONE" as const),
+          emailSentAt: channel === "EMAIL" ? circularSentAt : null,
+        };
+      }),
+    ],
+  });
   await prisma.message.create({
     data: {
       clubId: club.id,
@@ -956,6 +1035,91 @@ async function main() {
       status: "DRAFT",
     },
   });
+
+  // ---------------------------------------------------------------------------------------------
+  // Umfragen und Terminfindung (ADR-0032): eine offene Umfrage (das Mitglied hat noch nicht abgestimmt → Hinweis im
+  // Dashboard), eine anonyme Umfrage der Abteilung Fußball mit Ergebnis erst nach dem Ende und eine beendete
+  // Terminfindung (dort lässt sich eine Veranstaltung mit dem besten Termin anlegen).
+  // ---------------------------------------------------------------------------------------------
+  const seedPoll = async (
+    poll: Omit<Prisma.PollUncheckedCreateInput, "clubId">,
+    options: (string | Date)[],
+    votes: [keyof typeof accounts, number, "YES" | "MAYBE" | "NO"][],
+  ) => {
+    const created = await prisma.poll.create({ data: { clubId: club.id, ...poll } });
+    const rows = await prisma.pollOption.createManyAndReturn({
+      data: options.map((option, position) => ({
+        clubId: club.id,
+        pollId: created.id,
+        position,
+        label: typeof option === "string" ? option : null,
+        startsAt: typeof option === "string" ? null : option,
+      })),
+    });
+    await prisma.pollVote.createMany({
+      data: votes.map(([who, index, answer]) => ({
+        clubId: club.id,
+        pollId: created.id,
+        optionId: rows.find((row) => row.position === index)!.id,
+        userId: accounts[who]!.userId,
+        answer,
+      })),
+    });
+  };
+  await seedPoll(
+    {
+      authorUserId: accounts.admin!.userId,
+      kind: "CHOICE",
+      title: "Wohin geht der Vereinsausflug?",
+      description:
+        "Wir planen einen Ausflug für alle Abteilungen. Stimmt ab, was euch am meisten Spaß macht!",
+      audience: "ALL_MEMBERS",
+      resultVisibility: "ALWAYS",
+      closesAt: at(addBerlinDays(today, 10), "20:00"),
+      createdAt: addBerlinDays(today, -2),
+    },
+    ["Zoo", "Kletterpark", "Freizeitpark"],
+    [
+      ["vorstand", 0, "YES"],
+      ["abteilung", 1, "YES"],
+      ["helfer", 1, "YES"],
+    ],
+  );
+  await seedPoll(
+    {
+      authorUserId: accounts.abteilung!.userId,
+      kind: "CHOICE",
+      title: "Wie zufrieden seid ihr mit den Trainingszeiten?",
+      audience: "DEPARTMENT",
+      departmentId: departments.fussball!.id,
+      anonymous: true,
+      resultVisibility: "AFTER_CLOSE",
+      closesAt: at(addBerlinDays(today, 5), "18:00"),
+      createdAt: addBerlinDays(today, -1),
+    },
+    ["Sehr zufrieden", "Geht so", "Bitte ändern"],
+    [["abteilung", 0, "YES"]],
+  );
+  await seedPoll(
+    {
+      authorUserId: accounts.vorstand!.userId,
+      kind: "SCHEDULING",
+      title: "Saisonabschlussfeier",
+      audience: "ALL_MEMBERS",
+      resultVisibility: "ALWAYS",
+      closesAt: at(addBerlinDays(today, -1), "12:00"),
+      createdAt: addBerlinDays(today, -8),
+    },
+    [at(addBerlinDays(today, 18), "18:00"), at(addBerlinDays(today, 25), "18:00")],
+    [
+      ["admin", 0, "YES"],
+      ["admin", 1, "MAYBE"],
+      ["vorstand", 0, "YES"],
+      ["vorstand", 1, "NO"],
+      ["mitglied", 0, "MAYBE"],
+      ["mitglied", 1, "YES"],
+    ],
+  );
 
   await prisma.supportTicket.create({
     data: {
@@ -1088,14 +1252,241 @@ async function main() {
     },
   });
 
-  // Finanzen-Demo nur für Entwicklung und Website-Bilder: Die E2E-Tests richten das Kassenbuch selbst über die Oberfläche
-  // ein und erwarten dessen Zahlen (tests/setup/rebuild-database.ts setzt NODE_ENV=test).
-  if (process.env.NODE_ENV !== "test") {
-    await seedFinanceDemo({
-      clubId: club.id,
-      userId: accounts.vorstand!.userId,
-      youthDepartmentId: departments.jugend!.id,
-      nextNumber,
+  // Kassenbuch mit Vereins-IBAN – in jeder Demo, damit „Mein Beitrag“ und die Zahlungserinnerungen den GiroCode zeigen
+  // (Nachtrag zu ADR-0026). Die volle Finanzen-Demo (Spenden, Kassenbuch ab 1. Januar, offene Beiträge) nur für
+  // Entwicklung und Website-Bilder; die E2E-Tests (tests/setup/rebuild-database.ts setzt NODE_ENV=test) bekommen das
+  // Kassenbuch mit genau den Werten, die `ensureLedger` (tests/e2e/helpers.ts) früher über die Oberfläche eingetragen hat,
+  // und erstellen Beiträge selbst. Den Weg „Kassenbuch einrichten“ prüft einrichtung.spec.ts in einem neuen Verein.
+  const finance = {
+    clubId: club.id,
+    userId: accounts.vorstand!.userId,
+    youthDepartmentId: departments.jugend!.id,
+    nextNumber,
+  };
+  const fullFinanceDemo = process.env.NODE_ENV !== "test";
+  if (fullFinanceDemo) await seedFinanceDemo(finance);
+  else await seedTestLedger(finance);
+  await seedCreditorAccount(finance, { openFees: fullFinanceDemo });
+
+  // Offene Austrittserklärung (ADR-0026) – erscheint in der Mitgliederliste und am Mitglied zum Bestätigen.
+  {
+    const rule = { effective: "YEAR_END", noticeAmount: 3, noticeUnit: "MONTHS" } as const;
+    const declaredAt = new Date(Date.now() - 2 * 86_400_000);
+    await prisma.memberResignation.create({
+      data: {
+        clubId: club.id,
+        memberId: extraMembers[1]!.id,
+        declaredAt,
+        effectiveOn: resignationEffectiveDate(declaredAt, rule),
+        rule: describeResignationRule(rule),
+        reason: "Umzug in eine andere Stadt",
+      },
+    });
+  }
+
+  // ADR-0029: offener Änderungsantrag eines Mitglieds (neue Anschrift) – erscheint unter Mitglieder → Änderungen.
+  {
+    const mover = await prisma.member.findUniqueOrThrow({
+      where: { id: extraMembers[2]!.id },
+      select: { street: true, city: true },
+    });
+    await prisma.memberChangeRequest.create({
+      data: {
+        clubId: club.id,
+        memberId: extraMembers[2]!.id,
+        kind: "CONTACT",
+        changes: {
+          street: { label: "Straße und Hausnummer", from: mover.street, to: "Lindenallee 7" },
+          city: { label: "Ort", from: mover.city, to: "Musterstadt" },
+        },
+        createdAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+  }
+
+  // ADR-0027: Ämter mit Amtszeit (Vorsitz endet bald → Hinweis im Dashboard), eine wiederkehrende Vereinspflicht und je
+  // ein Eintrag im Papierkorb. Die Nutzungsregeln des Chats gelten für die Demo-Konten als bestätigt (sonst müsste jede
+  // Sitzung sie zuerst bestätigen); wie es ohne aussieht, zeigt die E2E-Spec „melden“.
+  {
+    const dayIn = (days: number) =>
+      parseCalendarDate(toDateInputValue(addBerlinDays(today, days)))!;
+    await prisma.clubOffice.createMany({
+      data: [
+        {
+          clubId: club.id,
+          title: "Vorsitz",
+          memberId: accounts.admin!.memberId,
+          electedOn: dayIn(-3 * 365 + 60),
+          termEndsOn: dayIn(60),
+        },
+        {
+          clubId: club.id,
+          title: "Kassenwart",
+          memberId: accounts.vorstand!.memberId,
+          electedOn: dayIn(-300),
+          termEndsOn: dayIn(2 * 365 - 300),
+        },
+      ],
+    });
+    await prisma.task.create({
+      data: {
+        clubId: club.id,
+        title: "Versicherungen prüfen",
+        description: "Vereinshaftpflicht und Unfallversicherung: Deckung und Laufzeiten ansehen.",
+        dueDate: dayIn(45),
+        recurrence: "YEARLY",
+        status: "OPEN",
+        priority: "NORMAL",
+        createdById: accounts.admin!.userId,
+      },
+    });
+    await prisma.task.create({
+      data: {
+        clubId: club.id,
+        title: "Alte Hallenzeiten abfragen",
+        status: "OPEN",
+        priority: "LOW",
+        createdById: accounts.admin!.userId,
+        deletedAt: addBerlinDays(today, -3),
+      },
+    });
+    await prisma.event.create({
+      data: {
+        clubId: club.id,
+        title: "Grillabend (verworfen)",
+        status: "DRAFT",
+        startsAt: addBerlinDays(today, 20),
+        endsAt: new Date(addBerlinDays(today, 20).getTime() + 3 * 3_600_000),
+        createdById: accounts.admin!.userId,
+        deletedAt: addBerlinDays(today, -1),
+      },
+    });
+    await prisma.clubMembership.updateMany({
+      data: { chatRulesAcceptedAt: now, chatRulesVersion: CHAT_RULES_VERSION },
+    });
+  }
+
+  // ADR-0028: Geschlecht (für die Bestandsmeldung; bei „Elias“ bewusst nicht erfasst → Liste „Angaben fehlen“), eine
+  // Sportart-Bezeichnung an der Jugendabteilung und zwei eigene Felder mit Werten. Ohne Zufallszahlen, damit die
+  // übrigen Demo-Daten unverändert bleiben.
+  {
+    const female = new Set([
+      "Sophie",
+      "Lena",
+      "Laura",
+      "Emma",
+      "Mia",
+      "Hannah",
+      "Clara",
+      "Nina",
+      "Marie",
+      "Anna",
+      "Claudia",
+      "Maria",
+      "Sabine",
+    ]);
+    const male = new Set([
+      "Lukas",
+      "Jonas",
+      "Felix",
+      "Paul",
+      "Tim",
+      "Ben",
+      "Leon",
+      "Noah",
+      "Bernd",
+      "Hans",
+      "Michael",
+      "Karl",
+      "Otto",
+    ]);
+    await prisma.member.updateMany({
+      where: { clubId: club.id, firstName: { in: [...female] } },
+      data: { gender: "FEMALE" },
+    });
+    await prisma.member.updateMany({
+      where: { clubId: club.id, firstName: { in: [...male] } },
+      data: { gender: "MALE" },
+    });
+    await prisma.department.update({
+      where: { id: departments.jugend!.id },
+      data: { reportName: "Freizeitsport" },
+    });
+    const shirt = await prisma.memberCustomField.create({
+      data: {
+        clubId: club.id,
+        label: "Trikotgröße",
+        type: "SELECT",
+        options: ["S", "M", "L", "XL"],
+        visibility: "MEMBER_EDITABLE",
+        askOnApplication: true,
+        sortOrder: 0,
+      },
+    });
+    const key = await prisma.memberCustomField.create({
+      data: {
+        clubId: club.id,
+        label: "Schlüssel Vereinsheim",
+        type: "BOOLEAN",
+        visibility: "ADMIN_ONLY",
+        sortOrder: 1,
+      },
+    });
+    await prisma.memberCustomFieldValue.createMany({
+      data: [
+        { clubId: club.id, fieldId: shirt.id, memberId: accounts.mitglied!.memberId, value: "M" },
+        { clubId: club.id, fieldId: shirt.id, memberId: accounts.admin!.memberId, value: "S" },
+        { clubId: club.id, fieldId: key.id, memberId: accounts.admin!.memberId, value: "true" },
+        { clubId: club.id, fieldId: key.id, memberId: accounts.vorstand!.memberId, value: "true" },
+      ],
+    });
+
+    // NB: ein archiviertes Mitglied ohne Austrittsdatum (Fußball) – zählt in der Bestandsmeldung nicht, die Seite nennt
+    // es („1 archiviertes Mitglied nicht gezählt“) – beim Vorstand und bei der Abteilungsleiterin Fußball.
+    const archived = await prisma.member.create({
+      data: {
+        clubId: club.id,
+        firstName: "Gerd",
+        lastName: "Altmann",
+        gender: "MALE",
+        birthDate: parseCalendarDate("1962-04-20"),
+        joinedAt: parseCalendarDate("2005-03-15"),
+        status: "PASSIVE",
+        archivedAt: new Date(seedToday().getTime() - 30 * 86_400_000),
+      },
+    });
+    await prisma.memberDepartment.create({
+      data: { clubId: club.id, memberId: archived.id, departmentId: departments.fussball!.id },
+    });
+
+    // ADR-0030: ein offener, vollständiger Beitrittsantrag – minderjährig, mit erziehungsberechtigter Person, Anschrift,
+    // Geschlecht und eigenem Feld (Trikotgröße). Ohne Lastschrift (die Finanz-Demo ist nicht immer eingeschaltet).
+    const today = seedToday();
+    const received = new Date(today.getTime() - 2 * 86_400_000 + 17 * 3_600_000);
+    await prisma.membershipApplication.create({
+      data: {
+        clubId: club.id,
+        firstName: "Jonas",
+        lastName: "Neumann",
+        email: "jonas.neumann@example.org",
+        birthDate: new Date(Date.UTC(today.getUTCFullYear() - 12, 4, 14)),
+        departmentId: departments.jugend!.id,
+        street: "Am Sportplatz 7",
+        postalCode: "12345",
+        city: "Musterstadt",
+        country: "DE",
+        gender: "MALE",
+        customValues: { [shirt.id]: "S" },
+        guardians: [
+          { name: "Sabine Neumann", email: "sabine.neumann@example.org", phone: "0170 5550123" },
+        ],
+        guardianConsentAt: received,
+        guardianConsentVersion: "erziehungsberechtigte-2026-12",
+        message: "Jonas möchte gern in der Jugend mittrainieren.",
+        consentAt: received,
+        consentTextVersion: "beitrittsantrag-2026-09",
+        createdAt: received,
+      },
     });
   }
 
@@ -1207,7 +1598,10 @@ const DEMO_DONATIONS: {
  * `parseInput` (`server/action.ts`) `unstable_rethrow` von dort; die normale Fassung braucht `React.createContext`, das es
  * unter `--conditions=react-server` nicht gibt.
  */
+let serverNavigationPreferred = false;
 function preferServerNavigation() {
+  if (serverNavigationPreferred) return;
+  serverNavigationPreferred = true;
   const require = createRequire(__filename);
   const target = require.resolve("next/dist/client/components/navigation.react-server");
   const loader = Module as unknown as {
@@ -1219,12 +1613,91 @@ function preferServerNavigation() {
   };
 }
 
-async function seedFinanceDemo(options: {
+interface FinanceSeedOptions {
   clubId: string;
   userId: string;
   youthDepartmentId: string;
   nextNumber: () => string;
-}) {
+}
+
+/** Bernd Vorstand (Kassenwart) als Handelnder der Finanz-Dienste im Seed. */
+async function treasurerContext(options: FinanceSeedOptions) {
+  preferServerNavigation();
+  const { loadTenantContextForUser } = await import("../src/server/tenancy/context-core");
+  const ctx = await loadTenantContextForUser(options.userId, options.clubId);
+  if (!ctx) throw new Error("Finanzen-Demo: Bernd Vorstand hat keinen Zugang zum Demo-Verein.");
+  return ctx;
+}
+
+/**
+ * Kassenbuch der E2E-Datenbank: Beginn 60 Tage vor dem Seed (die bezahlte Seed-Rechnung, 40 Tage davor, liegt so zu jeder
+ * Jahreszeit darin), Girokonto bei der Sparkasse Musterstadt mit 11.200,00 € und Barkasse mit 239,80 € – dieselben Werte,
+ * mit denen die Tests früher über `ensureLedger` eingerichtet haben (finanzen.spec.ts bucht auf `seedDay(-60)`).
+ */
+async function seedTestLedger(options: FinanceSeedOptions) {
+  const ctx = await treasurerContext(options);
+  const { setupLedger } = await import("../src/modules/finance/ledger");
+  await setupLedger(ctx, {
+    ledgerStartDate: toDateInputValue(addBerlinDays(seedToday(), -60)),
+    bankName: "Girokonto",
+    bankInstitute: "Sparkasse Musterstadt",
+    bankOpening: "11.200,00",
+    withCash: true,
+    cashName: "Barkasse",
+    cashOpening: "239,80",
+  });
+}
+
+/**
+ * Vereinskonto für Überweisung und Lastschrift: eine öffentlich verbreitete Beispiel-IBAN (DE89 3704 0044 0532 0130 00,
+ * gültige Prüfziffer, kein Konto des Vereins) und die Beispiel-Gläubiger-ID DE98ZZZ09999999999 – dieselben Werte wie in
+ * zahlungen-lastschrift.spec.ts. Mit `openFees` zusätzlich ein Beitragslauf für den laufenden Zeitraum – dann zeigt
+ * „Mein Beitrag“ offene Beiträge mit GiroCode (die E2E-Tests erstellen ihre Beiträge selbst).
+ */
+async function seedCreditorAccount(
+  options: FinanceSeedOptions,
+  { openFees }: { openFees: boolean },
+) {
+  const ctx = await treasurerContext(options);
+  const [{ updateSepaSettings }, { getFeeSettings }, { analyzeFeeRun, executeFeeRun }, periods] =
+    await Promise.all([
+      import("../src/modules/sepa/service"),
+      import("../src/modules/fees/service"),
+      import("../src/modules/fees/run"),
+      import("../src/modules/fees/periods"),
+    ]);
+  const bank = await ctx.db.financeAccount.findFirstOrThrow({
+    where: { kind: "BANK", isDefault: true },
+  });
+  const club = await prisma.club.findUniqueOrThrow({
+    where: { id: options.clubId },
+    select: { name: true },
+  });
+  await updateSepaSettings(ctx, {
+    creditorId: "DE98ZZZ09999999999",
+    creditorName: club.name,
+    accountId: bank.id,
+    iban: "DE89 3704 0044 0532 0130 00",
+    prenotificationDays: "14",
+  });
+  if (!openFees) return;
+
+  const settings = await getFeeSettings(ctx);
+  const today = parseCalendarDate(toDateInputValue(seedToday()))!;
+  const period = periods.periodFor(settings.feeInterval, today);
+  const analysis = await analyzeFeeRun(ctx, { period });
+  if (analysis.preview.charges.length === 0) return;
+  await executeFeeRun(ctx, {
+    periodStart: period.start.toISOString().slice(0, 10),
+    dueDate: analysis.dueDate.toISOString().slice(0, 10),
+    inputHash: analysis.inputHash,
+  });
+  console.log(
+    `Finanzen-Demo: Beitragslauf ${period.label} mit ${analysis.preview.charges.length} offenen Beiträgen.`,
+  );
+}
+
+async function seedFinanceDemo(options: FinanceSeedOptions) {
   preferServerNavigation();
   const [{ loadTenantContextForUser }, { setupLedger }, donations, { attachDonationNote }] =
     await Promise.all([

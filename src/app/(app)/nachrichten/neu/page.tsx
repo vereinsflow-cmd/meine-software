@@ -6,6 +6,8 @@ import { BackLink } from "@/components/shared/back-link";
 import { param, type RawSearchParams } from "@/lib/search-params";
 import { parseChatKey, type ChatTarget } from "@/modules/messages/chat-format";
 import { ComposeForm } from "@/modules/messages/components/compose-form";
+import { ChatRulesCard } from "@/modules/messages/components/chat-rules-card";
+import { getChatRules } from "@/modules/messages/reports";
 import { emptyMessage } from "@/modules/messages/schemas";
 import {
   getComposeOptions,
@@ -16,6 +18,9 @@ import { isAppError } from "@/server/errors";
 import { requirePageContext } from "@/server/tenancy/context";
 
 export const metadata: Metadata = { title: "Neue Nachricht" };
+
+/** Neue Nachrichten erreichen Mitglieder ohne Konto standardmäßig per E-Mail bzw. Brief (ADR-0031; nur Verein/Leitung). */
+const OFFLINE_DEFAULTS = { offlineEmail: true, offlineLetters: true };
 
 export default async function ComposePage({
   searchParams,
@@ -37,6 +42,7 @@ export default async function ComposePage({
       : undefined,
   });
   if (!options) return <NoAccess what="das Schreiben von Nachrichten" />;
+  const rules = await getChatRules(ctx);
 
   const draftId = param(params, "entwurf") ?? null;
   const draft = draftId
@@ -56,11 +62,12 @@ export default async function ComposePage({
       }
     : chatTarget && offers(options, chatTarget)
       ? emptyMessage({
+          ...OFFLINE_DEFAULTS,
           audience: chatTarget.audience,
           departmentId: chatTarget.departmentId ?? "",
           eventId: chatTarget.eventId ?? "",
         })
-      : emptyMessage(defaultTarget(options));
+      : emptyMessage({ ...OFFLINE_DEFAULTS, ...defaultTarget(options) });
 
   return (
     <PageStack>
@@ -73,7 +80,16 @@ export default async function ComposePage({
             : "Schreibe an Mitglieder, eine Abteilung oder die Teilnehmer und Helfer einer Veranstaltung."
         }
       />
-      <ComposeForm draftId={draft ? draftId : null} defaults={defaults} options={options} />
+      {rules.accepted ? (
+        <ComposeForm draftId={draft ? draftId : null} defaults={defaults} options={options} />
+      ) : (
+        <ChatRulesCard
+          rules={rules.rules}
+          addition={rules.addition}
+          version={rules.version}
+          className="max-w-2xl rounded-xl border bg-card p-4 text-sm"
+        />
+      )}
     </PageStack>
   );
 }

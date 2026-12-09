@@ -67,6 +67,8 @@ export const PERMISSIONS = {
   "messages:read": { module: "Kommunikation", label: "Nachrichten lesen" },
   // Reichweite: Verein = an alle Gruppen, Abteilung = an die geleiteten; OWN = nur in Gruppen, zu denen man gehört.
   "messages:send": { module: "Kommunikation", label: "Nachrichten versenden" },
+  // Abstimmen darf jedes Mitglied der Zielgruppe mit Konto (ADR-0032). Reichweite Abteilung = nur die geleiteten Abteilungen.
+  "polls:create": { module: "Kommunikation", label: "Umfragen erstellen" },
 
   // Dokumente
   "documents:read": { module: "Dokumente", label: "Dokumente ansehen und herunterladen" },

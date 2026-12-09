@@ -257,3 +257,7 @@ export const COUNTRY_OPTIONS: readonly SelectOption[] = [
 ];
 
 export const COUNTRY_CODES = new Set(COUNTRY_OPTIONS.map((option) => option.value));
+
+/** Name eines Landes zum Ländercode („AT“ → „Österreich“), unbekannte Codes unverändert. */
+export const countryName = (code: string): string =>
+  COUNTRY_OPTIONS.find((option) => option.value === code)?.label ?? code;

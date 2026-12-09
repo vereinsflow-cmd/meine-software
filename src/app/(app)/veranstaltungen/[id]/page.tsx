@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarPlusIcon, MapPinIcon, UserCheckIcon } from "lucide-react";
+import { CalendarPlusIcon, MapPinIcon, PrinterIcon, UserCheckIcon } from "lucide-react";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { DescriptionList } from "@/components/shared/description-list";
 import { EventStatusBadge, ToneBadge } from "@/components/shared/status-badge";
 import { PageHeader } from "@/components/shared/page-header";
@@ -334,6 +341,13 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                     {event.maxParticipants !== null ? ` von ${event.maxParticipants}` : ""}
                     {event.waitlistCount > 0 ? ` · ${event.waitlistCount} auf der Warteliste` : ""}
                   </CardDescription>
+                  <CardAction>
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/veranstaltungen/${id}/teilnehmer`}>
+                        <PrinterIcon /> Teilnehmerliste drucken
+                      </Link>
+                    </Button>
+                  </CardAction>
                 </CardHeader>
                 <CardContent>
                   <ParticipantsPanel

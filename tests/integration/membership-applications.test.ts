@@ -107,6 +107,10 @@ const form = (token: string, over: Partial<ApplicationFormInput> = {}) =>
     firstName: "Bea",
     lastName: "Beitritt",
     email: `${unique("bea")}@example.test`,
+    // Anschrift ist im Antrag standardmäßig Pflicht (ADR-0030).
+    street: "Hauptstraße 1",
+    postalCode: "12345",
+    city: "Musterstadt",
     consent: true,
     ...over,
   });
@@ -182,6 +186,13 @@ describe("Beitrittslink (QR-Code)", () => {
       logoUrl: null,
       full: false,
       departments: [{ id: s.department.id, name: "Tischtennis" }],
+      // Vollständiger Antrag (ADR-0030): ohne Beitragsarten, eigene Felder und Lastschrift nur die Anschrift (Pflicht).
+      feeTypes: [],
+      customFields: [],
+      addressRequired: true,
+      notice: null,
+      bylawsUrl: null,
+      mandateText: null,
     });
     expect(page?.departments.map((d) => d.id)).not.toContain(inactive.id);
 

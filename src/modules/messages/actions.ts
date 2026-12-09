@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { OfflineReach } from "@/lib/message-offline";
 import { parseInput, runAction, type ActionResult } from "@/server/action";
 import { requireTenantContext } from "@/server/tenancy/context";
 import { addChatMembers } from "./chat-members";
+import { assertChatRulesAccepted } from "./reports";
 import { addChatMembersSchema, audienceSchema, idSchema, messageFormSchema } from "./schemas";
 import { deleteMessage, discardDraft, previewRecipients, saveDraft, sendDraft } from "./service";
 
@@ -37,10 +39,20 @@ export async function saveDraftAction(
 export async function sendMessageAction(
   id: string | null,
   input: unknown,
-): Promise<ActionResult<{ id: string; recipients: number; unreachable: number }>> {
+): Promise<
+  ActionResult<{
+    id: string;
+    recipients: number;
+    unreachable: number;
+    email: number;
+    letters: number;
+  }>
+> {
   return runAction(async () => {
     const data = parseInput(messageFormSchema, input);
     const ctx = await requireTenantContext();
+    // Vor dem ersten Schreiben die Nutzungsregeln bestätigen (ADR-0027).
+    await assertChatRulesAccepted(ctx);
     const draftId = id ? parseInput(idSchema, { id }).id : undefined;
     const saved = await saveDraft(ctx, data, draftId);
     const sent = await sendDraft(ctx, saved.id).catch(async (error: unknown) => {
@@ -61,13 +73,17 @@ export async function deleteMessageAction(input: unknown): Promise<ActionResult>
   }, "message-delete");
 }
 
-/** Zählt die erreichbaren Empfänger, ohne etwas zu senden (Vorschau im Formular). */
+/**
+ * Zählt die erreichbaren Empfänger, ohne etwas zu senden (Vorschau im Formular) – samt Kontaktwegen der Mitglieder ohne
+ * Konto (ADR-0031; nur für Verein/Leitung, sonst `null`).
+ */
 export async function previewRecipientsAction(
   input: unknown,
-): Promise<ActionResult<{ reachable: number; unreachable: number }>> {
+): Promise<ActionResult<{ reachable: number; unreachable: number; offline: OfflineReach | null }>> {
   return runAction(async () => {
     const data = parseInput(audienceSchema, input);
-    return previewRecipients(await requireTenantContext(), data);
+    const preview = await previewRecipients(await requireTenantContext(), data, { offline: true });
+    return { ...preview, offline: preview.offline ?? null };
   }, "message-preview");
 }
 

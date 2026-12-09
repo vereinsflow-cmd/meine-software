@@ -18,6 +18,10 @@ async function fillApplication(page: Page, person: { first: string; last: string
   await page.getByLabel("E-Mail-Adresse").fill(person.email);
   await page.getByLabel("Telefon").fill("0171 2223334");
   await page.getByLabel("Geburtsdatum").fill("1999-07-01");
+  // Anschrift ist im Antrag standardmäßig Pflicht (ADR-0030).
+  await page.getByLabel("Straße und Hausnummer").fill("Hauptstraße 1");
+  await page.getByLabel(/^PLZ/).fill("12345");
+  await page.getByLabel(/^Ort/).fill("Musterstadt");
   await page.getByLabel("Abteilung").selectOption({ label: "Tischtennis" });
   await page.getByLabel("Nachricht an den Verein").fill("Ich spiele gern Tischtennis.");
   await page.getByLabel(/Ich bin einverstanden, dass der Verein meine Angaben speichert/).check();

@@ -273,6 +273,9 @@ export async function executeDeletionRequest(
         where: { authorUserId: user.id },
         data: { authorUserId: null },
       });
+      // Umfragen (ADR-0032): Eigene Stimmen entfallen mit der Mitgliedschaft (Fremdschlüssel). Selbst erstellte Umfragen
+      // bleiben für die Zielgruppe bestehen, der Verweis auf das Konto wird gelöst.
+      await tx.poll.updateMany({ where: { authorUserId: user.id }, data: { authorUserId: null } });
       // Kassenbuch (LedgerEntry/LedgerLine): unveränderlich und aufbewahrungspflichtig (10 Jahre, § 147 AO) – „erfasst von“
       // bleibt wie im Änderungsprotokoll als reine Herkunftsangabe stehen (Art. 17 Abs. 3 lit. b DSGVO).
       // Rechnungen gehören dem Verein (Aufbewahrungspflichten) und bleiben; nur die Verweise auf das Konto werden gelöst.
@@ -287,6 +290,16 @@ export async function executeDeletionRequest(
       await tx.membershipApplication.updateMany({
         where: { decidedById: user.id },
         data: { decidedById: null },
+      });
+      // Meldungen von Chat-Nachrichten (ADR-0027): Die Meldung bleibt für die Moderation, „gemeldet von“ bzw. „geschlossen
+      // von“ wird gelöst; der freie Text der eigenen Meldungen wird geleert.
+      await tx.messageReport.updateMany({
+        where: { reporterUserId: user.id },
+        data: { reporterUserId: null, note: null },
+      });
+      await tx.messageReport.updateMany({
+        where: { closedById: user.id },
+        data: { closedById: null },
       });
       await tx.user.delete({ where: { id: user.id } }); // Sitzungen, Token, Mitgliedschaften (mit Benachrichtigungen und Kalender-Abos) entfallen mit
       await tx.deletionRequest.update({

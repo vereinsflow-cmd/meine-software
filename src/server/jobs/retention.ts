@@ -7,7 +7,13 @@ import {
 } from "@/lib/membership-application";
 import { SUPPORT_RETENTION_MONTHS } from "@/lib/support";
 import { ATTENDANCE_RETENTION_MONTHS } from "@/modules/events/attendance-schemas";
+import {
+  CHANGE_REQUEST_RETENTION_DAYS,
+  PENDING_BANK_REQUEST_EXPIRED_REASON,
+  PENDING_BANK_REQUEST_MAX_DAYS,
+} from "@/lib/change-requests";
 import { DOCUMENT_TRASH_DAYS } from "@/lib/uploads";
+import { POLL_RETENTION_MONTHS } from "@/modules/polls/schemas";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/client";
 import { anonymizeMemberData } from "@/server/privacy/anonymize";
@@ -20,7 +26,7 @@ import { purgeFinance } from "./finance-retention";
  *  - Papierkorb: Mitglieder, die länger als `trashDays` im Papierkorb liegen, werden anonymisiert.
  *  - Ausgetretene Mitglieder: nach `leftMembersMonths` (0 = nie automatisch) anonymisiert.
  *  - Änderungsprotokoll: Einträge älter als `auditMonths` werden gelöscht (nur die Aufbewahrungsroutine darf das).
- *  - Feste Fristen ohne Einstellung: gelöschte Dokumente, erledigte Support-Meldungen, Beitrittsanträge, Anwesenheit
+ *  - Feste Fristen ohne Einstellung: gelöschte Dokumente, Veranstaltungen und Aufgaben (Papierkorb, 30 Tage), erledigte Support-Meldungen, Beitrittsanträge, Umfragen (12 Monate nach Ende), Anwesenheit
  *    (24 Monate nach dem Termin).
  *  - Finanzen (Etappe 22): nach 10 Jahren bereinigt (`purgeFinance`, ./finance-retention.ts) – außer der Verein hat das
  *    Bereinigen angehalten; dann bleiben auch die Einträge der Finanzen im Änderungsprotokoll.
@@ -38,12 +44,22 @@ export interface RetentionResult {
   auditDeleted: number;
   /** Endgültig entfernte gelöschte Dokumente (Datensatz und Datei). */
   documentsPurged: number;
+  /** Endgültig entfernte Veranstaltungen aus dem Papierkorb (ADR-0027). */
+  eventsPurged: number;
+  /** Endgültig entfernte Aufgaben aus dem Papierkorb (ADR-0027). */
+  tasksPurged: number;
   /** Gelöschte erledigte Support-Meldungen. */
   ticketsPurged: number;
   /** Gelöschte Beitrittsanträge (entschiedene nach 30, offene nach 180 Tagen). */
   applicationsPurged: number;
   /** Gelöschte Anwesenheiten (Termin liegt mehr als 24 Monate zurück). */
   attendancePurged: number;
+  /** Gelöschte erledigte Änderungsanträge von Mitgliedern (ADR-0029). */
+  changeRequestsPurged: number;
+  /** Gelöschte beendete Umfragen samt Stimmen (ADR-0032). */
+  pollsPurged: number;
+  /** Offene Kontowechsel, die nach {@link PENDING_BANK_REQUEST_MAX_DAYS} Tagen von selbst beendet wurden (IBAN gelöscht). */
+  bankRequestsExpired: number;
   /** Jahre (je Verein), in denen Finanzdaten nach Ablauf der Frist bereinigt wurden. */
   financeYearsPurged: number;
   /** Dabei endgültig gelöschte Dateien (Belege, Spendennachweise, gebuchte Rechnungen). */
@@ -125,6 +141,59 @@ export async function purgeDeletedDocuments(now: Date = new Date()): Promise<num
   return purged;
 }
 
+/**
+ * Papierkorb für Veranstaltungen und Aufgaben (ADR-0027): nach {@link DOCUMENT_TRASH_DAYS} Tagen endgültig löschen. Angehängte
+ * Dokumente bleiben erhalten (nur die Verknüpfung entfällt) – sonst nähme die Kaskade den Datensatz mit und die Datei bliebe
+ * ohne Eintrag im Speicher. Veranstaltungen, auf die Nachrichten, Buchungen, Töpfe oder Spenden verweisen, bleiben.
+ */
+export async function purgeDeletedEventsAndTasks(
+  now: Date = new Date(),
+): Promise<{ events: number; tasks: number }> {
+  const cutoff = new Date(now.getTime() - DOCUMENT_TRASH_DAYS * DAY);
+  const events = await prisma.event.findMany({
+    where: {
+      deletedAt: { lt: cutoff },
+      messages: { none: {} },
+      ledgerLines: { none: {} },
+      budgets: { none: {} },
+      donations: { none: {} },
+    },
+    select: { id: true },
+    take: 500,
+  });
+  let eventsPurged = 0;
+  for (const { id } of events) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.document.updateMany({ where: { eventId: id }, data: { eventId: null } });
+        await tx.document.updateMany({ where: { task: { eventId: id } }, data: { taskId: null } });
+        await tx.event.delete({ where: { id } });
+      });
+      eventsPurged += 1;
+    } catch (error) {
+      logRetentionError("Veranstaltung konnte nicht entfernt werden", error);
+    }
+  }
+  const tasks = await prisma.task.findMany({
+    where: { deletedAt: { lt: cutoff } },
+    select: { id: true },
+    take: 500,
+  });
+  let tasksPurged = 0;
+  for (const { id } of tasks) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.document.updateMany({ where: { taskId: id }, data: { taskId: null } });
+        await tx.task.delete({ where: { id } });
+      });
+      tasksPurged += 1;
+    } catch (error) {
+      logRetentionError("Aufgabe konnte nicht entfernt werden", error);
+    }
+  }
+  return { events: eventsPurged, tasks: tasksPurged };
+}
+
 const subtractMonths = (date: Date, months: number): Date => {
   const result = new Date(date);
   result.setUTCMonth(result.getUTCMonth() - months);
@@ -174,15 +243,129 @@ function logRetentionError(what: string, error: unknown): void {
   );
 }
 
+/**
+ * Löscht erledigte Änderungsanträge (übernommen, abgelehnt, zurückgenommen) {@link CHANGE_REQUEST_RETENTION_DAYS} Tage nach
+ * der Entscheidung (ADR-0029). Was übernommen wurde, steht danach im Mitglied, wer wann entschieden hat im Protokoll.
+ */
+export async function purgeOldChangeRequests(now: Date = new Date()): Promise<number> {
+  const { count } = await prisma.memberChangeRequest.deleteMany({
+    where: {
+      status: { not: "PENDING" },
+      decidedAt: { lt: new Date(now.getTime() - CHANGE_REQUEST_RETENTION_DAYS * DAY) },
+    },
+  });
+  return count;
+}
+
+/**
+ * Löscht Umfragen {@link POLL_RETENTION_MONTHS} Monate nach ihrem Ende (Frist oder vorzeitiges Schließen) samt Optionen und
+ * Stimmen (ADR-0032). Je Verein ein Protokolleintrag mit der Anzahl (ohne Inhalte).
+ */
+export async function purgeOldPolls(now: Date = new Date()): Promise<number> {
+  const cutoff = subtractMonths(now, POLL_RETENTION_MONTHS);
+  const due = await prisma.poll.findMany({
+    where: { OR: [{ closedAt: { lt: cutoff } }, { closedAt: null, closesAt: { lt: cutoff } }] },
+    select: { id: true, clubId: true },
+    take: 1000,
+  });
+  if (due.length === 0) return 0;
+  const perClub = new Map<string, number>();
+  for (const row of due) perClub.set(row.clubId, (perClub.get(row.clubId) ?? 0) + 1);
+  await prisma.$transaction([
+    prisma.poll.deleteMany({ where: { id: { in: due.map((row) => row.id) } } }),
+    prisma.auditLog.createMany({
+      data: [...perClub].map(([clubId, count]) => ({
+        clubId,
+        actorType: "SYSTEM" as const,
+        action: "poll.retention_purged",
+        entityType: "Poll",
+        summary: `${count} beendete Umfrage(n) nach ${POLL_RETENTION_MONTHS} Monaten gelöscht`,
+      })),
+    }),
+  ]);
+  return due.length;
+}
+
+/**
+ * Beendet offene Kontowechsel, die {@link PENDING_BANK_REQUEST_MAX_DAYS} Tage nicht entschieden wurden: Status „abgelehnt“
+ * mit Hinweis, verschlüsselte IBAN gelöscht, Protokolleintrag und Benachrichtigung an das Mitglied (ADR-0029). Danach
+ * räumt {@link purgeOldChangeRequests} den Antrag nach der üblichen Frist ab.
+ */
+export async function expireStaleBankChangeRequests(now: Date = new Date()): Promise<number> {
+  const stale = await prisma.memberChangeRequest.findMany({
+    where: {
+      kind: "BANK",
+      status: "PENDING",
+      createdAt: { lt: new Date(now.getTime() - PENDING_BANK_REQUEST_MAX_DAYS * DAY) },
+    },
+    select: { id: true, clubId: true, memberId: true, member: { select: { userId: true } } },
+    take: BATCH,
+  });
+  let done = 0;
+  for (const row of stale) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        const claimed = await tx.memberChangeRequest.updateMany({
+          where: { id: row.id, status: "PENDING" },
+          data: {
+            status: "REJECTED",
+            decidedAt: now,
+            rejectionReason: PENDING_BANK_REQUEST_EXPIRED_REASON,
+            ibanEncrypted: null,
+          },
+        });
+        if (claimed.count === 0) return;
+        done += 1;
+        await tx.auditLog.create({
+          data: {
+            clubId: row.clubId,
+            actorType: "SYSTEM",
+            action: "member.change_rejected",
+            entityType: "Member",
+            entityId: row.memberId,
+            summary: `Kontowechsel nach ${PENDING_BANK_REQUEST_MAX_DAYS} Tagen ohne Entscheidung beendet`,
+          },
+        });
+        // Nur, wer noch aktiv zum Verein gehört (sonst gibt es keinen Posteingang).
+        const membership = row.member.userId
+          ? await tx.clubMembership.findFirst({
+              where: { clubId: row.clubId, userId: row.member.userId, status: "ACTIVE" },
+              select: { userId: true },
+            })
+          : null;
+        if (membership)
+          await tx.notification.create({
+            data: {
+              clubId: row.clubId,
+              userId: membership.userId,
+              type: "SYSTEM",
+              title: "Dein Kontowechsel ist beendet",
+              body: PENDING_BANK_REQUEST_EXPIRED_REASON,
+              linkUrl: "/profil/daten",
+            },
+          });
+      });
+    } catch (error) {
+      logRetentionError("Kontowechsel beenden fehlgeschlagen", error);
+    }
+  }
+  return done;
+}
+
 export async function applyRetention(now: Date = new Date()): Promise<RetentionResult> {
   const result: RetentionResult = {
     trashAnonymized: 0,
     leftAnonymized: 0,
     auditDeleted: 0,
     documentsPurged: 0,
+    eventsPurged: 0,
+    tasksPurged: 0,
     ticketsPurged: 0,
     applicationsPurged: 0,
     attendancePurged: 0,
+    changeRequestsPurged: 0,
+    bankRequestsExpired: 0,
+    pollsPurged: 0,
     financeYearsPurged: 0,
     financeDocumentsPurged: 0,
     failed: 0,
@@ -199,9 +382,15 @@ export async function applyRetention(now: Date = new Date()): Promise<RetentionR
     }
   }
   result.documentsPurged = await purgeDeletedDocuments(now);
+  const trash = await purgeDeletedEventsAndTasks(now);
+  result.eventsPurged = trash.events;
+  result.tasksPurged = trash.tasks;
   result.ticketsPurged = await purgeOldTickets(now);
   result.applicationsPurged = await purgeOldApplications(now);
   result.attendancePurged = await purgeOldAttendance(now);
+  result.bankRequestsExpired = await expireStaleBankChangeRequests(now);
+  result.changeRequestsPurged = await purgeOldChangeRequests(now);
+  result.pollsPurged = await purgeOldPolls(now);
   return result;
 }
 

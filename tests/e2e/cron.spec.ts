@@ -44,6 +44,7 @@ test.describe("Cron-Endpunkt /api/cron/run", () => {
     expect(body.data.ran).toBe(true);
     expect(body.data.reports.map((r: { name: string }) => r.name)).toEqual([
       "events",
+      "members",
       "reminders",
       "privacy",
       "mail",

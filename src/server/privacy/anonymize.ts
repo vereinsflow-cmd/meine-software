@@ -34,6 +34,7 @@ export async function anonymizeMemberData(
     where: { id: memberId, clubId },
     select: {
       id: true,
+      userId: true,
       firstName: true,
       lastName: true,
       street: true,
@@ -89,6 +90,8 @@ export async function anonymizeMemberData(
       city: null,
       country: null,
       birthDate: null,
+      gender: null,
+      circularEmailOptOutAt: null,
       clubFunction: null,
       internalNotes: null,
       photoDocumentId: null,
@@ -103,18 +106,35 @@ export async function anonymizeMemberData(
   });
 
   await tx.memberDepartment.deleteMany({ where: { clubId, memberId } });
+  // Stimmen in Umfragen (ADR-0032) hängen am Konto: Mit der Anonymisierung entfallen sie in diesem Verein.
+  if (member.userId) await tx.pollVote.deleteMany({ where: { clubId, userId: member.userId } });
   await tx.groupMember.deleteMany({ where: { clubId, memberId } });
   await tx.consent.deleteMany({ where: { clubId, memberId } });
   // Qualifikationen und Lizenzen (Nummern, Aussteller, Notizen) gehören zur Person und haben ohne sie keinen Zweck mehr.
   await tx.memberQualification.deleteMany({ where: { clubId, memberId } });
   await tx.invitation.deleteMany({ where: { clubId, memberId } }); // enthalten die E-Mail-Adresse
   await tx.membershipApplication.deleteMany({ where: { clubId, memberId } }); // Antrag mit Kontaktdaten und Nachricht
+  // Austrittserklärungen (Datum, freiwilliger Grund) – ohne die Person ohne Zweck (ADR-0026).
+  await tx.memberResignation.deleteMany({ where: { clubId, memberId } });
+  // Änderungsanträge (ADR-0029): alte und neue Kontaktdaten, Kontoinhaber – gehören zur Person.
+  await tx.memberChangeRequest.deleteMany({ where: { clubId, memberId } });
+  // Ämter (ADR-0027): ohne Person ohne Zweck; das Änderungsprotokoll hält fest, wer wann welches Amt hatte (Namen geschwärzt).
+  await tx.clubOffice.deleteMany({ where: { clubId, memberId } });
+  // Eigene Felder (ADR-0028): Werte gehören zur Person.
+  await tx.memberCustomFieldValue.deleteMany({ where: { clubId, memberId } });
+  // Erziehungsberechtigte (ADR-0030): Kontaktdaten Dritter, ohne die Person ohne Zweck.
+  await tx.memberGuardian.deleteMany({ where: { clubId, memberId } });
   await tx.eventParticipant.updateMany({ where: { clubId, memberId }, data: { note: null } });
   // Anwesenheit: Ohne Person zählt sie nirgends mehr (Listen und Auswertungen blenden anonymisierte Mitglieder aus) – und
   // an der leeren Hülle bliebe sonst bis zu 24 Monate ein Bewegungsprofil (wann wo gewesen) hängen.
   await tx.eventAttendance.deleteMany({ where: { clubId, memberId } });
   await tx.shiftAssignment.updateMany({ where: { clubId, memberId }, data: { note: null } });
   await tx.messageRecipient.updateMany({ where: { clubId, memberId }, data: { userId: null } });
+  // Abmeldelinks aus Rundschreiben-Mails (ADR-0031) verlieren ihre Wirkung.
+  await tx.messageRecipient.updateMany({
+    where: { clubId, memberId, unsubscribeTokenHash: { not: null } },
+    data: { unsubscribeTokenHash: null },
+  });
   // Dokumente, die zu dieser Person gehören (z. B. Aufnahmeantrag): in den Papierkorb; der Aufbewahrungsjob entfernt die Dateien.
   // Belege im Kassenbuch mit laufender Aufbewahrungsfrist bleiben (Art. 17 Abs. 3 lit. b DSGVO; die Datenbank sperrt sie).
   await tx.document.updateMany({

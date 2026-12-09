@@ -8,6 +8,16 @@ import { PageStack } from "@/components/shared/page-section";
 import { ClubLogoCard } from "@/modules/clubs/components/logo-card";
 import { ClubSettingsForm } from "@/modules/clubs/components/settings-form";
 import { getClubSettings } from "@/modules/clubs/service";
+import { CustomFieldSettings } from "@/modules/members/components/custom-field-settings";
+import { listCustomFieldsForSettings } from "@/modules/members/custom-fields";
+import { ResignationSettingsForm } from "@/modules/members/components/resignation-forms";
+import { SelfServiceSettingsForm } from "@/modules/members/components/change-request-forms";
+import { getSelfServiceSettings } from "@/modules/members/change-requests";
+import { getResignationSettings } from "@/modules/members/resignation";
+import { JoinFormSettingsForm } from "@/modules/membership-applications/components/join-settings";
+import { getJoinFormSettings } from "@/modules/membership-applications/service";
+import { ChatRulesSettingsForm } from "@/modules/messages/components/chat-rules-settings";
+import { getChatRules } from "@/modules/messages/reports";
 import { can } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
@@ -16,7 +26,16 @@ export const metadata: Metadata = { title: "Vereinseinstellungen" };
 export default async function SettingsPage() {
   const ctx = await requirePageContext();
   if (!can(ctx, "club:update")) return <NoAccess what="die Vereinseinstellungen" />;
-  const settings = await getClubSettings(ctx);
+  const [settings, resignation, chatRules, customFields, selfService, joinForm] = await Promise.all(
+    [
+      getClubSettings(ctx),
+      getResignationSettings(ctx),
+      getChatRules(ctx),
+      listCustomFieldsForSettings(ctx),
+      getSelfServiceSettings(ctx),
+      getJoinFormSettings(ctx),
+    ],
+  );
 
   return (
     <PageStack>
@@ -50,6 +69,19 @@ export default async function SettingsPage() {
             auditMonths: settings.retention.auditMonths,
           }}
         />
+        <CustomFieldSettings fields={customFields} />
+        <JoinFormSettingsForm
+          defaults={{
+            addressRequired: joinForm.addressRequired,
+            offerDirectDebit: joinForm.offerDirectDebit,
+            notice: joinForm.notice ?? "",
+            bylawsUrl: joinForm.bylawsUrl ?? "",
+          }}
+          directDebitReady={joinForm.directDebitReady}
+        />
+        <SelfServiceSettingsForm autoApplyContact={selfService.autoApplyContact} />
+        <ResignationSettingsForm defaults={resignation} />
+        <ChatRulesSettingsForm addition={chatRules.addition} />
       </div>
     </PageStack>
   );

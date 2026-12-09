@@ -95,6 +95,8 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "tasks:update": CLUB,
       "messages:read": OWN,
       "messages:send": CLUB,
+      // Umfragen (ADR-0032) – bestehende Vereine per Migration 20261206200000_polls (deckungsgleich halten).
+      "polls:create": CLUB,
       "documents:read": CLUB,
       "documents:upload": CLUB,
       "documents:manage": CLUB,
@@ -118,6 +120,9 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       "members:read_private": DEPARTMENT,
       "members:create": DEPARTMENT,
       "members:update": DEPARTMENT,
+      // Mitgliederliste, Ehrungen und Bestandsmeldung als CSV – nur die eigenen Abteilungen, jeder Export wird protokolliert.
+      // Bestehende Vereine per Migration 20261206220000_department_lead_export (deckungsgleich halten, ADR-0028).
+      "members:export": DEPARTMENT,
       "departments:read": CLUB,
       // Pflege der eigenen Abteilung und ihrer Gruppen; Abteilungen anlegen/löschen bleibt dem Vorstand vorbehalten.
       "departments:manage": DEPARTMENT,
@@ -140,6 +145,8 @@ export const SYSTEM_ROLES: readonly RoleDefinition[] = [
       // Die geleiteten Abteilungen und deren Veranstaltungen (auch mit Ankündigung und E-Mail) – dazu wie jeder die
       // Gruppen, zu denen man selbst gehört.
       "messages:send": DEPARTMENT,
+      // Umfragen nur an die geleiteten Abteilungen und deren Veranstaltungen (ADR-0032).
+      "polls:create": DEPARTMENT,
       "documents:read": CLUB,
       "documents:upload": DEPARTMENT,
     },

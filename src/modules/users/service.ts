@@ -183,7 +183,8 @@ export async function listInvitableMembers(
   }));
 }
 
-async function assignableRole(ctx: TenantContext, roleId: string) {
+/** Rolle, die man vergeben darf (eigene Rechte decken sie ganz ab) – auch für Sammel-Einladungen (members/bulk.ts). */
+export async function assignableRole(ctx: TenantContext, roleId: string) {
   const role = await ctx.db.role.findFirst({
     where: { id: roleId },
     include: { permissions: true },

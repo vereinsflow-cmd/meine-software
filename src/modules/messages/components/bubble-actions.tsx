@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDownIcon, TrashIcon } from "lucide-react";
+import { ChevronDownIcon, FlagIcon, SendIcon, TrashIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,14 +12,26 @@ import {
 import { ConfirmAction } from "@/components/shared/confirm-dialog";
 import { useMoreActions } from "@/components/shared/more-actions";
 import { deleteMessageAction } from "../actions";
+import { ReportMessageDialog } from "./report-dialog";
 
 /**
- * Kleiner Pfeil oben in der Blase (wie bei WhatsApp) – nur, wo man die Nachricht verwalten darf. „Zurückrufen“ blendet sie
- * bei allen Empfängern aus; bereits verschickte E-Mails bleiben.
+ * Kleiner Pfeil oben in der Blase (wie bei WhatsApp). „Zurückrufen“ – nur, wo man die Nachricht verwalten darf – blendet sie
+ * bei allen Empfängern aus; bereits verschickte E-Mails bleiben. „Melden“ (ADR-0027) – an fremden Nachrichten – gibt sie an
+ * den Verein; wer gemeldet hat, erfährt die gemeldete Person nicht.
  */
-export function BubbleActions({ id, subject }: { id: string; subject: string }) {
+export function BubbleActions({
+  id,
+  subject,
+  canRecall,
+  canReport,
+}: {
+  id: string;
+  subject: string;
+  canRecall: boolean;
+  canReport: boolean;
+}) {
   const router = useRouter();
-  const { triggerRef, show, dialog } = useMoreActions<"recall">();
+  const { triggerRef, show, dialog } = useMoreActions<"recall" | "report">();
   return (
     <>
       <DropdownMenu>
@@ -33,25 +46,43 @@ export function BubbleActions({ id, subject }: { id: string; subject: string }) 
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" collisionPadding={16} className="min-w-44">
-          <DropdownMenuItem
-            variant="destructive"
-            className="py-1.5"
-            onSelect={() => show("recall")}
-          >
-            <TrashIcon /> Zurückrufen
-          </DropdownMenuItem>
+          {/* Wer die Nachricht verwaltet, sieht, wie sie zugestellt wurde (App, E-Mail, Brief – ADR-0031). */}
+          {canRecall && (
+            <DropdownMenuItem asChild className="py-1.5">
+              <Link href={`/nachrichten/${id}/zustellung`}>
+                <SendIcon /> Zustellung
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {canReport && (
+            <DropdownMenuItem className="py-1.5" onSelect={() => show("report")}>
+              <FlagIcon /> Melden
+            </DropdownMenuItem>
+          )}
+          {canRecall && (
+            <DropdownMenuItem
+              variant="destructive"
+              className="py-1.5"
+              onSelect={() => show("recall")}
+            >
+              <TrashIcon /> Zurückrufen
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <ConfirmAction
-        destructive
-        {...dialog("recall")}
-        title="Nachricht zurückrufen?"
-        description={`„${subject}“ verschwindet bei allen Empfängern aus dem Posteingang. Bereits verschickte E-Mails lassen sich nicht zurückholen.`}
-        confirmLabel="Zurückrufen"
-        action={() => deleteMessageAction({ id })}
-        successMessage="Nachricht zurückgerufen."
-        onSuccess={() => router.refresh()}
-      />
+      {canRecall && (
+        <ConfirmAction
+          destructive
+          {...dialog("recall")}
+          title="Nachricht zurückrufen?"
+          description={`„${subject}“ verschwindet bei allen Empfängern aus dem Posteingang. Bereits verschickte E-Mails lassen sich nicht zurückholen.`}
+          confirmLabel="Zurückrufen"
+          action={() => deleteMessageAction({ id })}
+          successMessage="Nachricht zurückgerufen."
+          onSuccess={() => router.refresh()}
+        />
+      )}
+      {canReport && <ReportMessageDialog messageId={id} {...dialog("report")} />}
     </>
   );
 }

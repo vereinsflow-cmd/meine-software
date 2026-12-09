@@ -30,5 +30,12 @@ Abweichungen von den üblichen Standardlösungen. Eine Entscheidung wird nicht g
 | 0023 | [Betrieb: Virenscan lehnt im Zweifel ab, Anwendung ohne Tabellenrechte, Proxy und Sicherung auf dem Server](0023-betrieb-startklar.md) | gültig |
 | 0024 | [Zwei-Faktor-Pflicht für Plattform-Administratoren, Konto-Seite ohne Verein](0024-zwei-faktor-pflicht-plattform.md)                    | gültig |
 | 0025 | [DATEV-Export und Standardrolle „Kassenprüfer“](0025-datev-export-kassenpruefer.md)                                                    | gültig |
+| 0026 | [GiroCode, Austritt in der App, Listen und Adressetiketten](0026-girocode-austritt-listen.md)                                          | gültig |
+| 0027 | [Papierkorb, Ämter mit Amtszeit, Nachricht melden und Nutzungsregeln](0027-papierkorb-aemter-melden.md)                                | gültig |
+| 0028 | [Geschlecht, eigene Mitgliederfelder und Bestandsmeldung](0028-eigene-felder-bestandsmeldung.md)                                       | gültig |
+| 0029 | [Mehrere Mitglieder auf einmal bearbeiten; eigene Daten mit Freigabe](0029-sammelbearbeitung-selbstpflege.md)                          | gültig |
+| 0030 | [Vollständiger Beitrittsantrag](0030-vollstaendiger-beitrittsantrag.md)                                                                | gültig |
+| 0031 | [Rundschreiben auch an Mitglieder ohne Konto](0031-rundschreiben-ohne-konto.md)                                                        | gültig |
+| 0032 | [Umfragen und Terminfindung](0032-umfragen-terminfindung.md)                                                                           | gültig |
 
 Vorlage für neue Einträge: Titel, Status, Kontext, Entscheidung, Folgen (Vor- und Nachteile, was nun zu beachten ist).

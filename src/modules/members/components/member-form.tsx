@@ -16,7 +16,9 @@ import {
 import { useActionForm } from "@/hooks/use-action-form";
 import { PostalCodeCity } from "@/components/shared/postal-code-city";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
-import { MEMBER_STATUS_LABEL, options } from "@/lib/labels";
+import { CUSTOM_FIELD_TEXT_MAX } from "@/lib/custom-fields";
+import { GENDER_LABEL, MEMBER_STATUS_LABEL, options } from "@/lib/labels";
+import type { CustomFieldType } from "@/generated/prisma/enums";
 import { createMemberAction, updateMemberAction } from "../actions";
 import { memberCreateSchema, memberFormSchema, type MemberFormInput } from "../schemas";
 
@@ -127,17 +129,28 @@ function DepartmentAssignment({
   );
 }
 
+/** Vereinseigenes Feld fürs Formular (ADR-0028). */
+export interface MemberFormCustomField {
+  id: string;
+  label: string;
+  type: CustomFieldType;
+  options: string[];
+  required: boolean;
+}
+
 export function MemberForm({
   mode,
   memberId,
   defaultValues,
   departments,
+  customFields = [],
   editable,
 }: {
   mode: "create" | "edit";
   memberId?: string;
   defaultValues: MemberFormInput;
   departments: DepartmentOption[];
+  customFields?: MemberFormCustomField[];
   /** Welche Feldgruppen der Benutzer für dieses Mitglied sehen und ändern darf. */
   editable: { contact: boolean; private: boolean; leaders: boolean };
 }) {
@@ -211,6 +224,17 @@ export function MemberForm({
             required={isCreate}
           />
           <TextField form={form} name="leftAt" label="Austrittsdatum" type="date" />
+          {/* Am Ende, damit die Paare der Zeilen (Status/Funktion …) stehen bleiben. */}
+          {editable.private && (
+            <SelectField
+              form={form}
+              name="gender"
+              label="Geschlecht"
+              placeholder="Nicht erfasst"
+              options={options(GENDER_LABEL)}
+              hint="Freiwillig. Wird für die Bestandsmeldung an Sportverbände gebraucht."
+            />
+          )}
         </CardContent>
       </Card>
 
@@ -291,6 +315,88 @@ export function MemberForm({
               placeholder="Bitte wählen"
               required={isCreate}
             />
+          </CardContent>
+        </Card>
+      )}
+
+      {customFields.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2}>
+              Weitere Angaben
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Eigene Felder eures Vereins. Keine Gesundheitsdaten oder andere besonders
+              schützenswerte Angaben speichern.
+            </p>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            {customFields.map((field) => {
+              const name = `custom.${field.id}` as const;
+              const required = field.required;
+              switch (field.type) {
+                case "SELECT":
+                  return (
+                    <SelectField
+                      key={field.id}
+                      form={form}
+                      name={name}
+                      label={field.label}
+                      required={required}
+                      placeholder="Keine Angabe"
+                      options={field.options.map((o) => ({ value: o, label: o }))}
+                    />
+                  );
+                case "BOOLEAN":
+                  return (
+                    <SelectField
+                      key={field.id}
+                      form={form}
+                      name={name}
+                      label={field.label}
+                      required={required}
+                      placeholder="Keine Angabe"
+                      options={[
+                        { value: "true", label: "Ja" },
+                        { value: "false", label: "Nein" },
+                      ]}
+                    />
+                  );
+                case "DATE":
+                  return (
+                    <TextField
+                      key={field.id}
+                      form={form}
+                      name={name}
+                      label={field.label}
+                      required={required}
+                      type="date"
+                    />
+                  );
+                case "NUMBER":
+                  return (
+                    <TextField
+                      key={field.id}
+                      form={form}
+                      name={name}
+                      label={field.label}
+                      required={required}
+                      inputMode="decimal"
+                    />
+                  );
+                default:
+                  return (
+                    <TextField
+                      key={field.id}
+                      form={form}
+                      name={name}
+                      label={field.label}
+                      required={required}
+                      hint={`Höchstens ${CUSTOM_FIELD_TEXT_MAX} Zeichen.`}
+                    />
+                  );
+              }
+            })}
           </CardContent>
         </Card>
       )}

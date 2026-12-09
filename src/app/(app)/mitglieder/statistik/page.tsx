@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ClipboardListIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { CompactEmpty } from "@/components/shared/compact-empty";
@@ -8,6 +11,7 @@ import { PageStack } from "@/components/shared/page-section";
 import { BackLink } from "@/components/shared/back-link";
 import { MEMBER_STATUS_LABEL } from "@/lib/labels";
 import { getMemberStats } from "@/modules/members/service";
+import { canSeeStockReport } from "@/modules/members/stock-report";
 import { can } from "@/server/permissions/policy";
 import { requirePageContext } from "@/server/tenancy/context";
 
@@ -54,6 +58,15 @@ export default async function MemberStatsPage() {
       <PageHeader
         title="Mitgliederstatistik"
         description={`${stats.total} Mitglieder (ohne archivierte)`}
+        actions={
+          canSeeStockReport(ctx) ? (
+            <Button asChild variant="outline">
+              <Link href="/mitglieder/statistik/bestandsmeldung">
+                <ClipboardListIcon /> Bestandsmeldung
+              </Link>
+            </Button>
+          ) : undefined
+        }
       />
       <div className="grid gap-6 md:grid-cols-2">
         <Card>

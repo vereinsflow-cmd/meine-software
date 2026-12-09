@@ -136,16 +136,21 @@ test.describe.serial("Ehrungen", () => {
     expect(csv).not.toContain(NAMES.left);
   });
 
-  test("Abteilungsleiterin: nur Jubilare der eigenen Abteilung, kein Export", async ({ page }) => {
+  test("Abteilungsleiterin: nur Jubilare der eigenen Abteilung, Export ebenso", async ({
+    page,
+  }) => {
     await login(page, USERS.abteilung);
     await open(page, "/mitglieder");
     await page.getByRole("link", { name: "Ehrungen", exact: true }).click();
     await expect(page.getByText("Du siehst die Mitglieder deiner Abteilungen.")).toBeVisible();
     await expect(page.getByRole("link", { name: `${NAMES.forty}, Otto` })).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(NAMES.fifty) })).toHaveCount(0); // Handball
-    await expect(page.getByRole("link", { name: "Export" })).toHaveCount(0);
+    // Exportrecht der Standardrolle gilt nur für die eigenen Abteilungen.
     const response = await page.request.get(`/mitglieder/ehrungen/export?jahr=${YEAR}`);
-    expect(response.status()).toBe(403);
+    expect(response.status()).toBe(200);
+    const csv = await response.text();
+    expect(csv).toContain(NAMES.forty);
+    expect(csv).not.toContain(NAMES.fifty);
   });
 
   test("Mitglied: kein Link und kein Zugriff", async ({ page }) => {

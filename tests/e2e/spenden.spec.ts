@@ -18,7 +18,7 @@ import {
  * Kassenbuch nachträglich als Spende, trägt die fehlende Anschrift der Spenderin nach, hängt Nachweise an die Sachspende
  * und storniert sie. Mitglieder ohne `finance:read` sehen nichts davon.
  *
- * Die E2E-Datenbank startet ohne Kassenbuch und ohne Spenden (Seed mit NODE_ENV=test); die Tests laufen nacheinander und
+ * Die E2E-Datenbank startet mit Kassenbuch, aber ohne Spenden (Seed mit NODE_ENV=test); die Tests laufen nacheinander und
  * bauen aufeinander auf. Namen tragen eine Endung je Lauf, die Summe wird als Zuwachs geprüft – so stören weder die Spende
  * aus spenden.mobil.spec.ts noch ein zweiter Versuch in der CI. Am Handy: spenden.mobil.spec.ts.
  */

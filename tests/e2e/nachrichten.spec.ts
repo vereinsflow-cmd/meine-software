@@ -37,7 +37,12 @@ test.describe("Nachrichten – Empfänger", () => {
     await expect(welcome).toContainText("Anna Admin"); // Name über der Blase, wie in Gruppen
     await expect(welcome).toContainText("Ankündigung");
     await expect(welcome).toContainText("Liebe Mitglieder,");
-    await expect(welcome.getByRole("button")).toHaveCount(0); // Empfänger dürfen nicht zurückrufen
+    // Empfänger dürfen nicht zurückrufen – aber fremde Nachrichten melden (ADR-0027).
+    await welcome.getByRole("button", { name: /^Aktionen für/ }).click();
+    await expect(page.getByRole("menuitem", { name: "Melden" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Zurückrufen" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menuitem", { name: "Melden" })).toHaveCount(0);
     await expect(welcome).not.toContainText("gelesen"); // keine Lesestatistik für Empfänger
     // Maria gehört zu „Alle Mitglieder“ – also schreibt sie hier mit (wie in einer WhatsApp-Gruppe).
     await expect(page.getByRole("textbox", { name: "Nachricht an Alle Mitglieder" })).toBeVisible();

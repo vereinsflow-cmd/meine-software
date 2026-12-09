@@ -36,6 +36,16 @@ const TEXT: Record<NotificationType, PushText> = {
   TASK_ASSIGNED: { title: "Neue Aufgabe für dich", body: "Dir wurde eine Aufgabe zugewiesen." },
   MESSAGE: { title: "Neue Nachricht", body: "Du hast eine neue Nachricht in deinem Verein." },
   INVITATION: { title: "Neue Einladung", body: "Du wurdest zu einem Verein eingeladen." },
+  TASK_DUE: { title: "Aufgabe bald fällig", body: "Die Frist einer Aufgabe naht." },
+  OFFICE_TERM_ENDING: {
+    title: "Amtszeit endet bald",
+    body: "Eine Amtszeit im Verein endet bald – Zeit, die Wahl zu planen.",
+  },
+  MESSAGE_REPORTED: {
+    title: "Nachricht gemeldet",
+    body: "Eine Nachricht im Chat wurde gemeldet. Bitte sieh sie dir an.",
+  },
+  POLL_CREATED: { title: "Neue Umfrage", body: "In deinem Verein gibt es eine neue Umfrage." },
 };
 
 /** Der allgemeine Text zu einem Typ der Benachrichtigung. */

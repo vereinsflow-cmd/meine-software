@@ -4,9 +4,15 @@ import { revalidatePath } from "next/cache";
 import { parseInput, runAction, type ActionResult } from "@/server/action";
 import { getRequestMeta } from "@/server/security/request";
 import { requireTenantContext } from "@/server/tenancy/context";
-import { applicationFormSchema, idSchema, joinLimitSchema } from "./schemas";
+import {
+  applicationFormSchema,
+  idSchema,
+  joinFormSettingsSchema,
+  joinLimitSchema,
+} from "./schemas";
 import {
   acceptApplication,
+  applyApplicationFinance,
   closeJoinLink,
   enableJoinLink,
   rejectApplication,
@@ -14,6 +20,7 @@ import {
   resendApplicationInvitation,
   setJoinLimit,
   submitApplication,
+  updateJoinFormSettings,
   type AcceptResult,
 } from "./service";
 
@@ -102,4 +109,28 @@ export async function rejectApplicationAction(input: unknown): Promise<ActionRes
     refresh();
     return undefined;
   }, "application-reject");
+}
+
+/** Vereinseinstellung zum Antragsformular (Einstellungen → „Beitrittsantrag“). */
+export async function updateJoinFormSettingsAction(input: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    await updateJoinFormSettings(
+      await requireTenantContext(),
+      parseInput(joinFormSettingsSchema, input),
+    );
+    revalidatePath("/einstellungen");
+    return undefined;
+  }, "join-form-settings");
+}
+
+/** Kasse übernimmt bereitliegende Beitragsangaben (Beitragsart, Zahlweg, Mandat) aus einem angenommenen Antrag. */
+export async function applyApplicationFinanceAction(
+  input: unknown,
+): Promise<ActionResult<{ mandateLost: boolean }>> {
+  return runAction(async () => {
+    const { id } = parseInput(idSchema, input);
+    const result = await applyApplicationFinance(await requireTenantContext(), id);
+    revalidatePath("/mitglieder");
+    return result;
+  }, "application-finance-apply");
 }

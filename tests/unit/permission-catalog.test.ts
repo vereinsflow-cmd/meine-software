@@ -80,7 +80,8 @@ describe("Berechtigungskatalog und Standardrollen", () => {
     expect(grants["events:update"]).toBe("DEPARTMENT");
     expect(grants["users:manage"]).toBeUndefined();
     expect(grants["members:delete"]).toBeUndefined();
-    expect(grants["members:export"]).toBeUndefined();
+    // Export (Mitgliederliste, Ehrungen, Bestandsmeldung) nur für die eigenen Abteilungen – Entscheidung des Inhabers.
+    expect(grants["members:export"]).toBe("DEPARTMENT");
     // Sensible Daten (Alter, Einwilligungen) nur für die eigene Abteilung – nie vereinsweit.
     expect(grants["members:read_private"]).toBe("DEPARTMENT");
   });

@@ -99,6 +99,20 @@ describe("Mein Beitrag", () => {
       recipient: "TSV Beitragsverein",
       iban: "DE89 3704 0044 0532 0130 00",
       reference: mine.charges[0]!.number,
+      amountCents: 3_600,
+      giroCode: [
+        "BCD",
+        "002",
+        "1",
+        "SCT",
+        "",
+        "TSV Beitragsverein",
+        "DE89370400440532013000",
+        "EUR36.00",
+        "",
+        "",
+        mine.charges[0]!.number,
+      ].join("\n"),
     });
     // Berts Beitrag taucht nirgends auf.
     const bertCharge = await prisma.charge.findFirstOrThrow({ where: { memberId: bert.id } });
@@ -129,6 +143,8 @@ describe("Mein Beitrag", () => {
     expect(mine.charges[0]).toMatchObject({ openCents: 2_600, amountCents: 3_600 });
     expect(mine.charges[0]!.payments.map((p) => p.amountCents)).toEqual([1_000]);
     expect(mine.mandate).toMatchObject({ ibanMasked: "DE02 •••• 2051", expired: false });
+    // GiroCode nur über den noch offenen Betrag.
+    expect(mine.transfer?.giroCode?.split("\n")[7]).toBe("EUR26.00");
 
     const boardFees = (await getMyFees(ctx.board))!;
     expect(boardFees.exempt).toMatch(/Ehrenamt/);

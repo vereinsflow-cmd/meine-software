@@ -10,7 +10,7 @@ import { USERS, createFeeRun, ensureLedger, login, open, revertFeeRun } from "./
  */
 
 test.describe("Mein Beitrag – Mitglied", () => {
-  test("eigener Beitrag, offen, So zahlst du – ohne Finanzrecht", async ({ page }) => {
+  test("eigener Beitrag, offen, So zahlst du mit GiroCode – ohne Finanzrecht", async ({ page }) => {
     test.setTimeout(180_000);
     await login(page, USERS.vorstand);
     await ensureLedger(page);
@@ -32,7 +32,15 @@ test.describe("Mein Beitrag – Mitglied", () => {
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: /^Dein Beitrag / })).toBeVisible();
     await expect(page.getByRole("heading", { name: "So zahlst du" })).toBeVisible();
-    await expect(page.getByText("Verwendungszweck")).toBeVisible();
+    await expect(page.getByText("Verwendungszweck", { exact: true })).toBeVisible();
+    // Der Seed hinterlegt die Vereins-IBAN (Beispiel-IBAN): Sie steht gruppiert da, daneben der GiroCode zum Scannen mit
+    // dem offenen Betrag im Namen. Ohne IBAN („bekommst du beim Vorstand“, kein Code) prüft tests/integration/my-fees.test.ts.
+    const howToPay = page.locator("dl").filter({ hasText: "Verwendungszweck" });
+    await expect(howToPay.getByText("DE89 3704 0044 0532 0130 00", { exact: true })).toBeVisible();
+    await expect(page.getByText("bekommst du beim Vorstand", { exact: true })).toHaveCount(0);
+    const giro = page.getByRole("img", { name: /^QR-Code zum Überweisen von \d+,\d\d\s€$/ });
+    await expect(giro).toBeVisible();
+    await expect(page.getByText("Mit der Banking-App scannen")).toBeVisible();
     // Keine Verwaltungsfunktionen der Finanzen.
     await expect(page.getByRole("link", { name: /^Finanzen$/ })).toHaveCount(0);
     expect(await violations(page), "Mein Beitrag").toEqual([]);

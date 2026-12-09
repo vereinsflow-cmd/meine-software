@@ -76,11 +76,9 @@ export function DonorsCard({
       </div>
       <Link
         href={`/finanzen/spenden/spender?jahr=${year}`}
-        aria-label="Alle Spender ansehen"
         className="mt-auto self-start pt-4 text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        <span className="sm:hidden">Alle ansehen</span>
-        <span className="hidden sm:inline">Alle Spender ansehen</span>
+        Alle<span className="max-sm:sr-only"> Spender</span> ansehen
       </Link>
     </SummaryCard>
   );
@@ -153,13 +151,18 @@ export function ReceiptsCard({
       )}
       <Link
         href={href}
-        aria-label={missing > 0 ? "Bestätigungen erstellen" : "Alle Bestätigungen ansehen"}
         className={cn(
           "self-start text-sm font-medium text-primary underline-offset-4 hover:underline",
           total > 0 ? "pt-3" : "mt-auto pt-4",
         )}
       >
-        {missing > 0 ? "Bestätigungen erstellen" : "Alle ansehen"}
+        {missing > 0 ? (
+          "Bestätigungen erstellen"
+        ) : (
+          <>
+            Alle<span className="sr-only"> Bestätigungen</span> ansehen
+          </>
+        )}
       </Link>
     </SummaryCard>
   );

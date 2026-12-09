@@ -9,7 +9,12 @@ import { conflict, forbidden, isAppError, notFound, validationFailed } from "@/s
 import { assertCan, can, scopeOf } from "@/server/permissions/policy";
 import { assertNotRateLimited, enforceRateLimit } from "@/server/security/rate-limit";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
+import { countReach, offlineChannel, type OfflineReach } from "@/lib/message-offline";
 import type { Audience, MessageInput } from "./schemas";
+
+/** Eingabe für Entwürfe: Die Schalter für Mitglieder ohne Konto (ADR-0031) sind optional (Chat und ältere Aufrufer: aus). */
+export type DraftInput = Omit<MessageInput, "offlineEmail" | "offlineLetters"> &
+  Partial<Pick<MessageInput, "offlineEmail" | "offlineLetters">>;
 
 /** Zielgruppe einer Nachricht; Abteilung/Veranstaltung nur, wo die Art sie verlangt. */
 export interface AudienceInput {
@@ -43,6 +48,8 @@ export interface MessageDto {
   event: { id: string; title: string } | null;
   isAnnouncement: boolean;
   sendEmail: boolean;
+  offlineEmail: boolean;
+  offlineLetters: boolean;
   status: MessageStatus;
   sentAt: Date | null;
   createdAt: Date;
@@ -101,7 +108,7 @@ const sendLimitKey = (ctx: TenantContext) => `message-send:${ctx.userId}`;
 export const ACTIVE_STATUSES = ["ACTIVE", "HONORARY", "PASSIVE"] as const;
 
 /** Empfänger einer Zielgruppe: aktive Mitglieder (Status aktiv, Ehren- oder passives Mitglied), je nach Art eingegrenzt. */
-function audienceWhere(
+export function audienceWhere(
   audience: Audience,
   target: { departmentId?: string | undefined; eventId?: string | undefined },
 ): Prisma.MemberWhereInput {
@@ -203,9 +210,21 @@ async function checkAudience(ctx: TenantContext, db: Db, input: AudienceInput) {
 }
 
 /** Ankündigung und E-Mail gibt es nur, wer als Verein bzw. Leitung schreibt. */
-function checkExtras(managed: boolean, input: { isAnnouncement: boolean; sendEmail: boolean }) {
-  if (managed || (!input.isAnnouncement && !input.sendEmail)) return;
+function checkExtras(
+  managed: boolean,
+  input: {
+    isAnnouncement: boolean;
+    sendEmail: boolean;
+    offlineEmail?: boolean | undefined;
+    offlineLetters?: boolean | undefined;
+  },
+) {
+  const offline = !!input.offlineEmail || !!input.offlineLetters;
+  if (managed || (!input.isAnnouncement && !input.sendEmail && !offline)) return;
   throw validationFailed({
+    ...(offline
+      ? { offlineEmail: ["Mitglieder ohne Konto erreichen nur Vorstand und Abteilungsleitung."] }
+      : {}),
     ...(input.isAnnouncement
       ? { isAnnouncement: ["Ankündigungen schreiben nur Vorstand und Abteilungsleitung."] }
       : {}),
@@ -236,8 +255,17 @@ export async function postingRights(
 
 export interface RecipientResolution {
   reachable: { memberId: string; userId: string }[];
-  /** Mitglieder der Zielgruppe ohne aktives Benutzerkonto (kein Konto oder gesperrt) – sie können nicht erreicht werden. */
+  /** Mitglieder der Zielgruppe ohne aktives Benutzerkonto (kein Konto oder gesperrt) – in der App nicht erreichbar. */
   unreachable: number;
+  /** Dieselben Mitglieder mit ihren Kontaktwegen (für E-Mail bzw. Brief, ADR-0031). */
+  offline: {
+    memberId: string;
+    email: string | null;
+    circularEmailOptOutAt: Date | null;
+    street: string | null;
+    postalCode: string | null;
+    city: string | null;
+  }[];
 }
 
 export async function resolveRecipients(
@@ -247,13 +275,32 @@ export async function resolveRecipients(
 ): Promise<RecipientResolution> {
   const members = await db.member.findMany({
     where: audienceWhere(audience, target),
-    select: { id: true, userId: true, membership: { select: { status: true } } },
+    select: {
+      id: true,
+      userId: true,
+      membership: { select: { status: true } },
+      email: true,
+      circularEmailOptOutAt: true,
+      street: true,
+      postalCode: true,
+      city: true,
+    },
     take: 5000,
   });
-  const reachable = members
-    .filter((m) => m.userId !== null && m.membership?.status === "ACTIVE")
-    .map((m) => ({ memberId: m.id, userId: m.userId! }));
-  return { reachable, unreachable: members.length - reachable.length };
+  const hasApp = (m: (typeof members)[number]) =>
+    m.userId !== null && m.membership?.status === "ACTIVE";
+  const reachable = members.filter(hasApp).map((m) => ({ memberId: m.id, userId: m.userId! }));
+  const offline = members
+    .filter((m) => !hasApp(m))
+    .map((m) => ({
+      memberId: m.id,
+      email: m.email,
+      circularEmailOptOutAt: m.circularEmailOptOutAt,
+      street: m.street,
+      postalCode: m.postalCode,
+      city: m.city,
+    }));
+  return { reachable, unreachable: offline.length, offline };
 }
 
 /**
@@ -266,8 +313,9 @@ export async function resolveRecipients(
 export async function previewRecipients(
   ctx: TenantContext,
   input: AudienceInput,
-): Promise<{ reachable: number; unreachable: number }> {
-  await checkAudience(ctx, ctx.db, input);
+  options: { offline?: boolean } = {},
+): Promise<{ reachable: number; unreachable: number; offline?: OfflineReach | null }> {
+  const { managed } = await checkAudience(ctx, ctx.db, input);
   const where = audienceWhere(input.audience, input);
   const withAccount: Prisma.MemberWhereInput = {
     userId: { not: null },
@@ -279,7 +327,27 @@ export async function previewRecipients(
     // Wie beim Versand: Der Absender selbst ist kein Empfänger (sonst stünde hier immer einer zu viel).
     ctx.db.member.count({ where: { AND: [where, withAccount, { userId: { not: ctx.userId } }] } }),
   ]);
-  return { reachable: others, unreachable: all - reachable };
+  // Kontaktwege der Mitglieder ohne Konto – nur fürs Formular und nur, wer sie auch anschreiben darf (Verein/Leitung).
+  let offline: OfflineReach | null = null;
+  if (options.offline && managed && all - reachable > 0) {
+    const contacts = await ctx.db.member.findMany({
+      where: { AND: [where, { NOT: withAccount }] },
+      select: {
+        email: true,
+        circularEmailOptOutAt: true,
+        street: true,
+        postalCode: true,
+        city: true,
+      },
+      take: 5000,
+    });
+    offline = countReach(contacts);
+  }
+  return {
+    reachable: others,
+    unreachable: all - reachable,
+    ...(options.offline ? { offline } : {}),
+  };
 }
 
 export interface ComposeOptions {
@@ -443,6 +511,8 @@ async function toDto(
     event: row.event,
     isAnnouncement: row.isAnnouncement,
     sendEmail: row.sendEmail,
+    offlineEmail: row.offlineEmail,
+    offlineLetters: row.offlineLetters,
     status: row.status,
     sentAt: row.sentAt,
     createdAt: row.createdAt,
@@ -600,7 +670,7 @@ async function loadOwnDraft(ctx: TenantContext, id: string) {
 
 export async function saveDraft(
   ctx: TenantContext,
-  input: MessageInput,
+  input: DraftInput,
   id?: string,
 ): Promise<{ id: string }> {
   const { department, event, managed } = await checkAudience(ctx, ctx.db, input);
@@ -619,6 +689,8 @@ export async function saveDraft(
     eventId: event?.id ?? null,
     isAnnouncement: input.isAnnouncement,
     sendEmail: input.sendEmail,
+    offlineEmail: input.offlineEmail ?? false,
+    offlineLetters: input.offlineLetters ?? false,
   };
   if (id) {
     await ctx.db.message.update({ where: { id }, data });
@@ -634,7 +706,7 @@ export async function saveDraft(
 export async function sendDraft(
   ctx: TenantContext,
   id: string,
-): Promise<{ recipients: number; unreachable: number }> {
+): Promise<{ recipients: number; unreachable: number; email: number; letters: number }> {
   const draft = await loadOwnDraft(ctx, id);
   const audience = draft.audience;
   // Zielgruppe und Reichweite erneut prüfen – Rechte, Gruppe oder Veranstaltung können sich seit dem Entwurf geändert haben.
@@ -661,7 +733,14 @@ export async function sendDraft(
     });
     // Der Absender ist nie Empfänger der eigenen Nachricht (sie steht in seiner Liste "Gesendet", mit Lesestatistik).
     const recipients = resolved.reachable.filter((r) => r.userId !== ctx.userId);
-    if (recipients.length === 0)
+    // Mitglieder ohne Konto (ADR-0031): nur wenn mindestens ein Weg eingeschaltet ist – sonst wie bisher „nicht erreicht“.
+    const offline =
+      draft.offlineEmail || draft.offlineLetters
+        ? resolved.offline.map((m) => ({ memberId: m.memberId, channel: offlineChannel(m, draft) }))
+        : [];
+    const email = offline.filter((o) => o.channel === "EMAIL").length;
+    const letters = offline.filter((o) => o.channel === "LETTER").length;
+    if (recipients.length === 0 && email + letters === 0)
       throw validationFailed({
         audience: [
           resolved.reachable.length > 0
@@ -679,27 +758,47 @@ export async function sendDraft(
       })),
       skipDuplicates: true,
     });
+    if (offline.length > 0)
+      await tx.messageRecipient.createMany({
+        data: offline.map((o) => ({
+          clubId: ctx.clubId,
+          messageId: id,
+          memberId: o.memberId,
+          channel: o.channel,
+          // Die Mail-Warteschlange (Job „mail“) versendet gedrosselt und mit Wiederholung.
+          emailStatus: o.channel === "EMAIL" ? ("PENDING" as const) : ("NONE" as const),
+        })),
+        skipDuplicates: true,
+      });
     await tx.message.update({ where: { id }, data: { recipientCount: recipients.length } });
 
-    await notifyUsers(tx, ctx.clubId, {
-      userIds: recipients.map((r) => r.userId),
-      type: "MESSAGE",
-      title: `${draft.isAnnouncement ? "Ankündigung" : "Neue Nachricht"}: ${draft.subject}`.slice(
-        0,
-        200,
-      ),
-      body: draft.body.length > 200 ? `${draft.body.slice(0, 197)}…` : draft.body,
-      linkUrl: `/nachrichten/${id}`,
-      email: draft.sendEmail,
-      dedupeKey: () => `message:${id}`,
-    });
+    if (recipients.length > 0)
+      await notifyUsers(tx, ctx.clubId, {
+        userIds: recipients.map((r) => r.userId),
+        type: "MESSAGE",
+        title: `${draft.isAnnouncement ? "Ankündigung" : "Neue Nachricht"}: ${draft.subject}`.slice(
+          0,
+          200,
+        ),
+        body: draft.body.length > 200 ? `${draft.body.slice(0, 197)}…` : draft.body,
+        linkUrl: `/nachrichten/${id}`,
+        email: draft.sendEmail,
+        dedupeKey: () => `message:${id}`,
+      });
     await recordAudit(tx, auditActor(ctx), {
       action: "message.sent",
       entityType: "Message",
       entityId: id,
-      summary: `Nachricht „${draft.subject}“ an ${recipients.length} ${recipients.length === 1 ? "Person" : "Personen"} gesendet`,
+      summary: `Nachricht „${draft.subject}“ an ${recipients.length} ${recipients.length === 1 ? "Person" : "Personen"} gesendet${
+        offline.length > 0 ? ` (ohne Konto: ${email} per E-Mail, ${letters} per Brief)` : ""
+      }`,
     });
-    return { recipients: recipients.length, unreachable: resolved.unreachable };
+    return {
+      recipients: recipients.length,
+      unreachable: resolved.unreachable - email - letters,
+      email,
+      letters,
+    };
   });
 }
 
@@ -746,5 +845,7 @@ export async function getDraftForEdit(ctx: TenantContext, id: string): Promise<M
     eventId: draft.eventId ?? undefined,
     isAnnouncement: draft.isAnnouncement,
     sendEmail: draft.sendEmail,
+    offlineEmail: draft.offlineEmail,
+    offlineLetters: draft.offlineLetters,
   };
 }

@@ -1,10 +1,12 @@
-import type { MemberStatus } from "@/generated/prisma/enums";
+import type { Gender, MemberStatus } from "@/generated/prisma/enums";
+import { normalizeCustomValue } from "@/lib/custom-fields";
 import { normalizeHeader, parseCsv } from "@/lib/csv";
 import { parseCalendarDate } from "@/lib/dates";
 import { recordAudit } from "@/server/audit/audit";
 import { badRequest } from "@/server/errors";
 import { assertCan } from "@/server/permissions/policy";
 import { auditActor, type TenantContext } from "@/server/tenancy/context-core";
+import { listActiveCustomFields } from "./custom-fields";
 import { memberFormSchema, type MemberInput } from "./schemas";
 
 /**
@@ -47,6 +49,25 @@ const FIELD_ALIASES: Record<string, string[]> = {
   clubFunction: ["funktion", "funktionimverein", "amt", "vereinsfunktion"],
   internalNotes: ["notizen", "notiz", "bemerkung", "bemerkungen", "anmerkung", "anmerkungen"],
   departments: ["abteilung", "abteilungen", "sparte", "sparten"],
+  gender: ["geschlecht", "gender"],
+};
+
+/** Werte der Spalte „Geschlecht“ (klein geschrieben, ohne Leerzeichen). */
+const GENDER_WORDS: Record<string, Gender> = {
+  m: "MALE",
+  männlich: "MALE",
+  maennlich: "MALE",
+  male: "MALE",
+  w: "FEMALE",
+  weiblich: "FEMALE",
+  f: "FEMALE",
+  female: "FEMALE",
+  d: "DIVERSE",
+  divers: "DIVERSE",
+  diverse: "DIVERSE",
+  x: "UNSPECIFIED",
+  ohneangabe: "UNSPECIFIED",
+  keineangabe: "UNSPECIFIED",
 };
 
 const ALIAS_TO_FIELD = new Map<string, string>();
@@ -123,13 +144,25 @@ async function analyze(ctx: TenantContext, csvText: string) {
   assertCan(ctx, "members:import");
   const parsed = parseCsv(csvText);
 
-  const columns = parsed.header.map((name) => ALIAS_TO_FIELD.get(normalizeHeader(name)) ?? null);
+  // Eigene Felder (ADR-0028): Spalte = Feldname. Feste Spalten haben Vorrang bei gleichem Namen.
+  const customFields = await listActiveCustomFields(ctx.db);
+  const customByHeader = new Map(customFields.map((f) => [normalizeHeader(f.label), f]));
+  const columns = parsed.header.map((name) => {
+    const key = normalizeHeader(name);
+    const fixed = ALIAS_TO_FIELD.get(key);
+    if (fixed) return fixed;
+    const custom = customByHeader.get(key);
+    return custom ? `custom:${custom.id}` : null;
+  });
   if (!columns.includes("firstName") || !columns.includes("lastName")) {
     throw badRequest(
       'Die Datei braucht mindestens die Spalten "Vorname" und "Nachname" in der Kopfzeile.',
     );
   }
-  const recognized = [...new Set(columns.filter((c): c is string => !!c))];
+  const labelOf = new Map(customFields.map((f) => [`custom:${f.id}`, f.label]));
+  const recognized = [
+    ...new Set(columns.filter((c): c is string => !!c).map((c) => labelOf.get(c) ?? c)),
+  ];
   const ignored = parsed.header.filter((_, index) => columns[index] === null);
 
   const [departments, existing] = await Promise.all([
@@ -172,6 +205,22 @@ async function analyze(ctx: TenantContext, csvText: string) {
         `Unbekannter Status „${raw.status}“ (erlaubt: aktiv, passiv, ausgetreten, Ehrenmitglied, gesperrt).`,
       );
 
+    const genderText = (raw.gender ?? "").toLowerCase().replace(/\s/g, "");
+    const gender = genderText ? GENDER_WORDS[genderText] : undefined;
+    if (genderText && !gender)
+      messages.push(
+        `Unbekanntes Geschlecht „${raw.gender}“ (erlaubt: männlich, weiblich, divers, ohne Angabe).`,
+      );
+
+    const custom: Record<string, string> = {};
+    for (const field of customFields) {
+      const cell = raw[`custom:${field.id}`];
+      if (cell === undefined) continue;
+      const normalized = normalizeCustomValue(field, cell);
+      if (!normalized.ok) messages.push(`${field.label}: ${normalized.error}`);
+      else if (normalized.value !== null) custom[field.id] = normalized.value;
+    }
+
     const departmentNames = splitDepartmentNames(raw.departments ?? "", (name) =>
       departmentByName.has(name.toLowerCase()),
     );
@@ -193,6 +242,7 @@ async function analyze(ctx: TenantContext, csvText: string) {
       city: raw.city,
       country: raw.country,
       birthDate: raw.birthDate ? normalizeDate(raw.birthDate) : undefined,
+      gender: gender ?? "",
       joinedAt: raw.joinedAt ? normalizeDate(raw.joinedAt) : undefined,
       leftAt: raw.leftAt ? normalizeDate(raw.leftAt) : undefined,
       status: status ?? "ACTIVE",
@@ -200,6 +250,7 @@ async function analyze(ctx: TenantContext, csvText: string) {
       internalNotes: raw.internalNotes,
       departmentIds,
       leaderDepartmentIds: [],
+      custom,
     });
     if (!result.success) {
       for (const issue of result.error.issues) messages.push(issue.message);
@@ -284,6 +335,7 @@ export async function executeMemberImport(
         city: data.city ?? null,
         country: data.country ?? "DE",
         birthDate: data.birthDate ? parseCalendarDate(data.birthDate) : null,
+        gender: data.gender ?? null,
         joinedAt: data.joinedAt ? parseCalendarDate(data.joinedAt) : null,
         leftAt: data.leftAt ? parseCalendarDate(data.leftAt) : null,
         status: data.status,
@@ -302,6 +354,15 @@ export async function executeMemberImport(
       })),
     );
     if (assignments.length > 0) await tx.memberDepartment.createMany({ data: assignments });
+    const customValues = created.flatMap((member, index) =>
+      Object.entries(valid[index]!.data.custom ?? {}).map(([fieldId, value]) => ({
+        clubId: ctx.clubId,
+        memberId: member.id,
+        fieldId,
+        value,
+      })),
+    );
+    if (customValues.length > 0) await tx.memberCustomFieldValue.createMany({ data: customValues });
 
     await recordAudit(tx, auditActor(ctx), {
       action: "members.imported",
