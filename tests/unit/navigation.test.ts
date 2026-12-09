@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
-import { getNavigation } from "@/components/layout/nav";
+import { getNavigation, getQuickNavigation } from "@/components/layout/nav";
 import { AREA_ICON } from "@/components/shared/area-icons";
 import { ICON_MAP } from "@/lib/search/icon-map";
 import { rankResults } from "@/lib/search/ranking";
@@ -88,5 +88,36 @@ describe("Suche nach den alten Menünamen", () => {
     expect(search("Helferstunden")).toEqual(
       expect.arrayContaining(["page:helferstunden", "page:helferplanung"]),
     );
+  });
+});
+
+describe("Leiste unten am Handy (seit 09.12.2026)", () => {
+  const holder = (keys: (typeof PERMISSION_KEYS)[number][]): PermissionHolder => ({
+    ...everything,
+    permissions: new Map(keys.map((key) => [key, "OWN"])),
+  });
+
+  it("alle Rechte: Start, Kalender, Helfer, Nachrichten – in dieser Reihenfolge", () => {
+    expect(getQuickNavigation(everything).map((item) => [item.label, item.href])).toEqual([
+      ["Start", "/dashboard"],
+      ["Kalender", "/kalender"],
+      ["Helfer", "/helferplanung"],
+      ["Nachrichten", "/nachrichten"],
+    ]);
+  });
+
+  it("nur, was auch im Menü steht: ohne Rechte bleibt Start, mit Leserechten kommen die Ziele dazu", () => {
+    expect(getQuickNavigation(holder([])).map((item) => item.label)).toEqual(["Start"]);
+    expect(
+      getQuickNavigation(holder(["events:read", "messages:read"])).map((item) => item.label),
+    ).toEqual(["Start", "Kalender", "Nachrichten"]);
+    for (const keys of [[], ["events:read"], ["shifts:read", "messages:read"]] as const) {
+      const menu = getNavigation(holder([...keys]), { isPlatformAdmin: false })
+        .flatMap((group) => group.items)
+        .map((item) => item.href);
+      for (const item of getQuickNavigation(holder([...keys]))) {
+        expect(menu, item.href).toContain(item.href);
+      }
+    }
   });
 });

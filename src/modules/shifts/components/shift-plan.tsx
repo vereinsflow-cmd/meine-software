@@ -512,7 +512,7 @@ function ShiftRow({
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="-mr-2 text-primary hover:text-primary max-sm:h-11"
+                          className="-mr-2 bg-transparent text-primary hover:text-primary max-sm:h-11 dark:bg-transparent"
                           aria-label={`Helfer für ${shift.title} zuweisen`}
                         >
                           Zuweisen
@@ -535,7 +535,7 @@ function ShiftRow({
             variant="ghost"
             label={shift.title}
             focusAfter={ownTitleId}
-            className="text-primary hover:text-primary max-sm:h-11"
+            className="bg-transparent text-primary hover:text-primary max-sm:h-11 dark:bg-transparent"
           />
         )}
         {shift.mine && shift.can.signOut && (
@@ -545,7 +545,7 @@ function ShiftRow({
             label={shift.title}
             quiet
             focusAfter={ownTitleId}
-            className="max-sm:h-11"
+            className="bg-transparent max-sm:h-11 dark:bg-transparent"
           />
         )}
         {hasMenu && (

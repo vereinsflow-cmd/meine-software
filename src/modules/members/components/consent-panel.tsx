@@ -72,7 +72,8 @@ export function ConsentPanel({
                   disabled={pending || row.granted === true}
                   onClick={() => record(row.type, true)}
                 >
-                  Erteilt
+                  {/* Als Handlung benannt (seit 09.12.2026): „Erteilt“ las sich neben dem Schild wie ein Status. */}
+                  Einwilligung erfassen
                 </Button>
                 <Button
                   size="sm"
@@ -80,7 +81,7 @@ export function ConsentPanel({
                   disabled={pending || row.granted !== true}
                   onClick={() => record(row.type, false)}
                 >
-                  Widerrufen
+                  Widerruf erfassen
                 </Button>
               </>
             )}

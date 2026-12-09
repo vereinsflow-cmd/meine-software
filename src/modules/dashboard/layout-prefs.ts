@@ -23,7 +23,6 @@ export const DASHBOARD_BLOCKS: Record<DashboardTabId, readonly DashboardBlock[]>
   uebersicht: [
     { id: "erste-schritte", label: "Erste Schritte" },
     { id: "kennzahlen", label: "Kennzahlen" },
-    { id: "zahlungen", label: "Offene Zahlungen", group: "finanzen" },
     // Nur für Rollen ohne Mitgliederzahlen (Mitglied, Helfer, Kassenprüfer – seit 09.12.2026): die nächsten Termine mit der
     // eigenen Antwort und der eigene Beitrag, beides unter „Für dich“.
     { id: "meine-termine", label: "Meine nächsten Termine", group: "fuer-dich" },
@@ -31,6 +30,9 @@ export const DASHBOARD_BLOCKS: Record<DashboardTabId, readonly DashboardBlock[]>
     { id: "einsaetze", label: "Meine Einsätze", group: "fuer-dich" },
     { id: "beitrag", label: "Mein Beitrag", group: "fuer-dich" },
     { id: "benachrichtigungen", label: "Benachrichtigungen", group: "fuer-dich" },
+    // Seit 09.12.2026 nach „Für dich“ (Design-Durchsicht vom 11.11.2026: „Meine Aufgaben“ stand erst nach den Finanzen). Die
+    // Summe steht mit den Kennzahlen ohnehin oben als blaue Kachel; eigene Reihenfolgen aus „Anpassen“ bleiben, wie sie sind.
+    { id: "zahlungen", label: "Offene Zahlungen", group: "finanzen" },
   ],
   termine: [
     { id: "veranstaltungen", label: "Kommende Veranstaltungen", group: "anstehend" },

@@ -468,7 +468,7 @@ export function AttendanceSheet({
       </PageSection>
 
       {/* Feste Leiste unten: bleibt beim Scrollen durch lange Listen erreichbar (am Handy über die ganze Breite). */}
-      <div className="sticky bottom-0 z-20 -mx-4 -mb-4 border-t bg-card/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:-mx-6 sm:-mb-6 sm:px-6 xl:-mx-8 xl:-mb-8 xl:px-8">
+      <div className="sticky bottom-(--app-bottom-offset) z-20 -mx-4 -mb-4 border-t bg-card/95 px-4 pt-3 pb-3 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:-mx-6 sm:-mb-6 sm:px-6 lg:bottom-0 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] xl:-mx-8 xl:-mb-8 xl:px-8">
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
           {/* Am Handy nur, wenn vorausgefüllte Absagen dabei sind – sonst erklärt die Zahl auf dem Knopf alles. */}
           {toSave > 0 && (

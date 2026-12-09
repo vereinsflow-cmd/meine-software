@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { violations } from "./axe";
-import { USERS, chooseTab, loginSettled as login, open, openNavGroup } from "./helpers";
+import {
+  USERS,
+  chooseTab,
+  ensureLedgerAsAdmin,
+  loginSettled as login,
+  open,
+  openNavGroup,
+} from "./helpers";
 
 /**
  * Reiter innerhalb der Dashboard-Seite: Die Seitenleiste behält den einen Punkt „Dashboard“, der aktive Reiter ist eindeutig
@@ -338,7 +345,9 @@ test.describe("Dashboard-Reiter", () => {
 
   test("Ohne Mitgliederzahlen (Mitglied): keine Kennzahlen – zuerst „Für dich“ mit den nächsten Terminen samt eigener Antwort, den Einsätzen, dem Beitrag und den Benachrichtigungen, zweispaltig", async ({
     page,
+    browser,
   }) => {
+    await ensureLedgerAsAdmin(browser); // für „Mein Beitrag“
     await page.setViewportSize({ width: 1470, height: 900 });
     await login(page, USERS.mitglied);
     const overview = page.getByRole("tabpanel", { name: "Übersicht" });
@@ -378,12 +387,12 @@ test.describe("Dashboard-Reiter", () => {
     );
   });
 
-  test("Kassenprüfer (ohne Mitgliedsprofil): keine Kennzahlen, keine Karte „Mein Beitrag“ – die offenen Zahlungen stehen vor „Für dich“", async ({
+  test("Kassenprüfer (ohne Mitgliedsprofil): keine Kennzahlen, keine Karte „Mein Beitrag“ – „Für dich“ steht vor den offenen Zahlungen", async ({
     page,
   }) => {
     await login(page, USERS.kassenpruefer);
     const overview = page.getByRole("tabpanel", { name: "Übersicht" });
-    await expect(overview.getByRole("heading", { level: 2 })).toHaveText(["Finanzen", "Für dich"]);
+    await expect(overview.getByRole("heading", { level: 2 })).toHaveText(["Für dich", "Finanzen"]);
     await expect(kpiPair(page)).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Mein Beitrag" })).toHaveCount(0);
   });

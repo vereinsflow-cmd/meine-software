@@ -20,11 +20,21 @@ describe("Dashboard selbst einstellen", () => {
   it("eigene Reihenfolge und ausgeblendete Karten; neue Karten kommen ans Ende", () => {
     const prefs = { order: ["benachrichtigungen", "aufgaben", "kennzahlen"], hidden: ["aufgaben"] };
     expect(arrangeBlocks("uebersicht", ALL, prefs)).toEqual({
-      shown: ["benachrichtigungen", "kennzahlen", "zahlungen", "einsaetze"],
+      shown: ["benachrichtigungen", "kennzahlen", "einsaetze", "zahlungen"],
       hidden: ["aufgaben"],
     });
     // Eine gespeicherte, aber nicht (mehr) erlaubte Karte taucht nicht auf
     expect(arrangeBlocks("uebersicht", ["kennzahlen"], prefs).shown).toEqual(["kennzahlen"]);
+  });
+
+  it("ohne Einstellung steht „Für dich“ vor den offenen Zahlungen (seit 09.12.2026)", () => {
+    expect(arrangeBlocks("uebersicht", ALL).shown).toEqual([
+      "kennzahlen",
+      "aufgaben",
+      "einsaetze",
+      "benachrichtigungen",
+      "zahlungen",
+    ]);
   });
 
   it("aufeinanderfolgende Karten derselben Gruppe stehen unter einer Überschrift", () => {
