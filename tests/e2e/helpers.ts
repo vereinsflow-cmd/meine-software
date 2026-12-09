@@ -471,6 +471,27 @@ export async function chooseNewDonor(dialog: Locator): Promise<void> {
 }
 
 /** Anmeldung der Finanzleserin (eigene Rolle „Nur Finanzen ansehen“, siehe `ensureFinanceReader`). */
+/**
+ * Setzt die eigene Dashboard-Einstellung („Anpassen“) eines Demo-Kontos direkt in der Test-Datenbank – `null` ist die
+ * Standard-Ansicht. Für Tests, die eine Einstellung nur als Ausgangslage brauchen, statt sie über das Fenster zu prüfen.
+ * Danach wieder auf `null` setzen: Die Konten teilen sich alle Tests.
+ */
+export async function setDashboardLayout(email: string, layout: object | null): Promise<void> {
+  const db = new pg.Client({ connectionString: databaseUrlFor(E2E_DATABASE) });
+  await db.connect();
+  try {
+    const { rowCount } = await db.query(
+      `UPDATE "ClubMembership" m SET "dashboardLayout" = $2::jsonb FROM "User" u
+       WHERE u.id = m."userId" AND u.email = $1`,
+      [email, layout === null ? null : JSON.stringify(layout)],
+    );
+    if (rowCount !== 1)
+      throw new Error(`Dashboard-Einstellung: ${rowCount} Mitgliedschaften für ${email}`);
+  } finally {
+    await db.end();
+  }
+}
+
 export const FINANCE_READER = "finanzleser@demo-verein.local";
 
 /**

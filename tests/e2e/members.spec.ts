@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { fromToday, germanDate, inDaysText } from "./dates";
 import { E2E_BASE_URL } from "./environment";
-import { USERS, login, open, openNavGroup } from "./helpers";
+import { USERS, login, loginSettled, open, openNavGroup } from "./helpers";
 
 /**
  * Adresse der Seite eines Mitglieds: in der Liste wählen, dann „Profil öffnen“ im Detailbereich – ohne den Rückweg `?von=`
@@ -554,7 +554,7 @@ test.describe("Mandantentrennung im Browser", () => {
   test("Michael Mehrfach wechselt zwischen zwei Vereinen und sieht jeweils nur deren Daten", async ({
     page,
   }) => {
-    await login(page, USERS.mehrfach);
+    await loginSettled(page, USERS.mehrfach); // erst bedienbar, dann klicken – ein Klick davor geht verloren
     await expect(page.getByRole("button", { name: "Verein wechseln" })).toBeVisible();
     await page.getByRole("button", { name: "Verein wechseln" }).click();
     await page.getByRole("menuitem", { name: /Anderer Verein/ }).click();

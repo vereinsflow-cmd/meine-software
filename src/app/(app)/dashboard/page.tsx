@@ -18,7 +18,6 @@ import {
   NextEventsStat,
   NextEventsTile,
   PaymentsTile,
-  StatCard,
   TasksTile,
 } from "@/modules/dashboard/components/kpi-stats";
 import type { CustomizeTab } from "@/modules/dashboard/components/customize-dashboard";
@@ -39,6 +38,8 @@ import {
   Anniversaries,
   Birthdays,
   LatestNotifications,
+  MyFee,
+  MyNextEvents,
   MyShifts,
   MyTasks,
   OpenPayments,
@@ -58,10 +59,11 @@ import {
 import { greetingFor, heroFigures, heroStage } from "@/modules/dashboard/hero";
 import { getDashboardLayout } from "@/modules/dashboard/layout-service";
 import { getOnboarding } from "@/modules/dashboard/onboarding";
-import { getDashboard } from "@/modules/dashboard/service";
+import { getDashboard, seesMemberFigures } from "@/modules/dashboard/service";
 import { dashboardSources } from "@/modules/dashboard/sources";
 import { openChargeTotals } from "@/modules/fees/run";
 import { canFinance } from "@/modules/finance/access";
+import { getMyFees } from "@/modules/fees/my-fees";
 import { getFinanceOverview } from "@/modules/finance/overview";
 import { SetupFrameSync } from "@/modules/setup/components/setup-frame";
 import {
@@ -98,12 +100,16 @@ export default async function DashboardPage({
   const now = new Date();
   // Mitglieder, Termine und Helferstunden brauchen Kennzahlen und Diagramme gleichermaßen – EINMAL geladen, beiden mitgegeben.
   const sources = dashboardSources(ctx, now);
+  // Rollen ohne Mitgliederzahlen (Mitglied, Helfer, Kassenprüfer) sehen in der Übersicht zuerst das Eigene: die nächsten Termine
+  // mit der eigenen Antwort, die Einsätze und den eigenen Beitrag (seit 09.12.2026) – statt der Kennzahlen-Karten.
+  const personal = !seesMemberFigures(ctx);
   // Lässt sich die eigene Einstellung nicht lesen (etwa weil ein laufender Server die neue Spalte noch nicht kennt), gilt die
-  // Standard-Ansicht – das Dashboard als Startseite soll daran nie scheitern.
-  const [data, layout, onboarding] = await Promise.all([
+  // Standard-Ansicht – das Dashboard als Startseite soll daran nie scheitern. Ebenso ohne Beitrag, falls der sich nicht lesen lässt.
+  const [data, layout, onboarding, myFees] = await Promise.all([
     getDashboard(ctx, now, sources),
     getDashboardLayout(ctx).catch(() => null),
     getOnboarding(ctx),
+    personal ? getMyFees(ctx).catch(() => null) : null,
   ]);
   const {
     members,
@@ -239,33 +245,37 @@ export default async function DashboardPage({
             ),
           }
         : {}),
-      // In der großen Fassung ordnet `StudioFrame` die Kennzahlen an (siehe `tabContent`); hier steht dann nur das Paar oben.
-      kennzahlen: studioTop ?? (
-        <KpiCarousel size={kpiSize}>
-          {members ? (
-            <MembersStat members={members} density={kpiSize} />
-          ) : (
-            <StatCard
-              density={kpiSize}
-              label="Ungelesen"
-              accent="blue" // Ungelesenes ist im ganzen Verein blau (Glocke, Punkt, „Neu“)
-              value={notifications.unread}
-              hint={notifications.unread === 1 ? "Benachrichtigung" : "Benachrichtigungen"}
-              href="/benachrichtigungen"
-              icon={<AREA_ICON.benachrichtigungen />}
-            />
-          )}
-          {events && <NextEventsStat events={events} density={kpiSize} />}
-          {shifts && <FreeShiftsStat shifts={shifts} density={kpiSize} />}
-          {shifts && <HelperHours hours={shifts.hours} density={kpiSize} />}
-        </KpiCarousel>
-      ),
+      // Kennzahlen nur mit Mitgliederzahlen. In der großen Fassung ordnet `StudioFrame` sie an (siehe `tabContent`); hier steht
+      // dann nur das Paar oben.
+      ...(members
+        ? {
+            kennzahlen: studioTop ?? (
+              <KpiCarousel size={kpiSize}>
+                <MembersStat members={members} density={kpiSize} />
+                {events && <NextEventsStat events={events} density={kpiSize} />}
+                {shifts && <FreeShiftsStat shifts={shifts} density={kpiSize} />}
+                {shifts && <HelperHours hours={shifts.hours} density={kpiSize} />}
+              </KpiCarousel>
+            ),
+          }
+        : {}),
       // Offene Zahlungen nur für Berechtigte (Vereinsadministrator, Vorstand; Kassenprüfer nur lesend) – vor „Für dich“,
       // weil Fristen drängen.
       ...(payments
         ? {
             zahlungen: (
               <OpenPayments payments={payments} size={sizeOf("uebersicht", "zahlungen")} />
+            ),
+          }
+        : {}),
+      ...(personal && events
+        ? {
+            "meine-termine": (
+              <MyNextEvents
+                events={events}
+                canRespond={can(ctx, "events:participate")}
+                size={sizeOf("uebersicht", "meine-termine")}
+              />
             ),
           }
         : {}),
@@ -282,6 +292,10 @@ export default async function DashboardPage({
         : {}),
       ...(shifts
         ? { einsaetze: <MyShifts shifts={shifts} size={sizeOf("uebersicht", "einsaetze")} /> }
+        : {}),
+      // Nur, wenn der Verein Beiträge in VereinsFlow führt und das Konto mit einem Mitglied verbunden ist.
+      ...(myFees?.active
+        ? { beitrag: <MyFee fees={myFees} size={sizeOf("uebersicht", "beitrag")} /> }
         : {}),
       benachrichtigungen: (
         <LatestNotifications
